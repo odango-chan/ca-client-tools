@@ -1,0 +1,144 @@
+name: NAS5GSM C Oracle (trusted branch)
+
+on:
+  push:
+    branches: [feat/nas5gsm-ue-modify-codec]
+    paths:
+      - .github/workflows/nas5gsm-c-oracle.yml
+
+# Deliberately no pull_request event: private source checkout must not be
+# reachable from forked or untrusted PR code. This workflow is review-only.
+permissions:
+  contents: read
+
+jobs:
+  openamsm-c-oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      EVIDENCE_DIR: ${{ github.workspace }}/oracle-evidence
+    steps:
+      - name: Checkout public tool repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify reviewed oracle inputs were not modified
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          PINNED_HEAD=5f7508a449d6f32d7ca2f22743e4d4c54229100a
+          if [[ "$(git rev-parse HEAD^)" != "$PINNED_HEAD" ]]; then
+            echo '[FAIL] This is not a single workflow-only commit on reviewed PR #26 head.'
+            exit 2
+          fi
+          unexpected="$(git diff --name-only "$PINNED_HEAD" HEAD | grep -v '^\.github/workflows/nas5gsm-c-oracle\.yml$' || true)"
+          if [[ -n "$unexpected" ]]; then
+            echo '[FAIL] PR #26 Oracle input drift from reviewed Head.'
+            exit 2
+          fi
+          bash -n tools/nas5gsm-oracle/run.sh
+          echo '[PASS] Reviewed tool source and oracle harness are unchanged.'
+
+      - name: Check private source read authorization
+        shell: bash
+        env:
+          PRIVATE_SOURCE_TOKEN: ${{ secrets.ENV_OPENAMSM_READ_TOKEN }}
+          REPO_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          token="${PRIVATE_SOURCE_TOKEN:-$REPO_TOKEN}"
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 30 \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer $token" \
+            https://api.github.com/repos/odango-chan/env-openamsm)"
+          if [[ "$code" != 200 ]]; then
+            echo "[BLOCKED] Private env-openamsm not readable by the configured CI credential (HTTP $code)."
+            if [[ -z "${PRIVATE_SOURCE_TOKEN:-}" ]]; then
+              echo '[BLOCKED] Add a read-only fine-grained PAT for env-openamsm as ENV_OPENAMSM_READ_TOKEN in ca-client-tools Actions secrets.'
+            else
+              echo '[BLOCKED] ENV_OPENAMSM_READ_TOKEN exists but cannot read env-openamsm.'
+            fi
+            printf '{"oracle":"NOT_RUN","blocker":"PRIVATE_SOURCE_READ_AUTH","http_code":"%s"}\n' "$code" > "$EVIDENCE_DIR/status.json"
+            exit 2
+          fi
+          echo '[PASS] Private env-openamsm read authorization confirmed.'
+
+      - name: Checkout pinned private OpenAMSM source (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: odango-chan/env-openamsm
+          ref: dc83ccbf5be54dcc7112dd43ba95ea6fa5975550
+          path: env-openamsm
+          token: ${{ secrets.ENV_OPENAMSM_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Install native Linux build toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake flex bison git curl tar pkg-config \
+            python3 python3-yaml meson ninja-build patch iproute2 kmod \
+            libyaml-dev libtalloc-dev libmongoc-dev libbson-dev \
+            libgnutls28-dev libgcrypt20-dev libssl-dev libidn11-dev \
+            libnghttp2-dev libmicrohttpd-dev libcurl4-gnutls-dev \
+            libsctp-dev libbpf-dev libmnl-dev libcap-dev libsystemd-dev \
+            libpcap-dev libnl-3-dev libnl-route-3-dev libunwind-dev
+          sudo modprobe tun || true
+          sudo modprobe sctp || true
+          if [[ ! -c /dev/net/tun ]]; then
+            sudo mkdir -p /dev/net
+            sudo mknod /dev/net/tun c 10 200 || true
+          fi
+
+      - name: Execute exact native OpenAMSM C oracle
+        shell: bash
+        env:
+          ENV_OPENAMSM_ROOT: ${{ github.workspace }}/env-openamsm
+          OPENAMSM_ORACLE_OUT: ${{ github.workspace }}/oracle-evidence
+          ENV_OPENAMSM_JOBS: '2'
+        run: |
+          set -uo pipefail
+          mkdir -p "$OPENAMSM_ORACLE_OUT"
+          set +e
+          bash tools/nas5gsm-oracle/run.sh > "$RUNNER_TEMP/openamsm-oracle.log" 2>&1
+          result=$?
+          set -e
+          if [[ "$result" -ne 0 ]]; then
+            echo '[FAIL] Native C oracle did not pass; last 40 log lines follow.'
+            tail -n 40 "$RUNNER_TEMP/openamsm-oracle.log"
+            printf '{"oracle":"NOT_RUN_OR_FAILED","exit_code":%s,"stage":"native_oracle"}\n' "$result" > "$OPENAMSM_ORACLE_OUT/status.json"
+            exit "$result"
+          fi
+          grep -F 'NAS_5GSM_MODIFY_OWNER_ORACLE_PASS' "$RUNNER_TEMP/openamsm-oracle.log"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ['OPENAMSM_ORACLE_OUT']) / 'manifest.json').read_text())
+          assert manifest['result'] == 'NAS_5GSM_MODIFY_OWNER_ORACLE_PASS'
+          assert set(manifest['cases']) == {'modify-request', 'modify-command', 'modify-complete'}
+          assert all(c['result'] == 'PASS' for c in manifest['cases'].values())
+          assert len(manifest['build']['patches']) == 19
+          assert manifest['build']['nas_source_unchanged_by_patches'] is True
+          assert manifest['environment']['env_openamsm_repo_commit'] == 'dc83ccbf5be54dcc7112dd43ba95ea6fa5975550'
+          print('[PASS] Native C oracle manifest and 3/3 fixture identities validated.')
+          PY
+          printf '{"oracle":"PASS","cases":3,"tool_pr_26_reviewed_head":"5f7508a449d6f32d7ca2f22743e4d4c54229100a"}\n' > "$OPENAMSM_ORACLE_OUT/status.json"
+
+      - name: Upload manifest and fixture results only (never private source)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nas5gsm-c-oracle-${{ github.run_id }}
+          path: |
+            oracle-evidence/manifest.json
+            oracle-evidence/status.json
+            oracle-evidence/modify-request.actual.json
+            oracle-evidence/modify-command.actual.json
+            oracle-evidence/modify-complete.actual.json
+          if-no-files-found: warn
+          retention-days: 14
