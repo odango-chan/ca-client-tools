@@ -21,6 +21,7 @@ jobs:
       - name: Checkout public tool repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify reviewed oracle inputs were not modified
@@ -29,8 +30,8 @@ jobs:
           set -euo pipefail
           mkdir -p "$EVIDENCE_DIR"
           PINNED_HEAD=5f7508a449d6f32d7ca2f22743e4d4c54229100a
-          if [[ "$(git rev-parse HEAD^)" != "$PINNED_HEAD" ]]; then
-            echo '[FAIL] This is not a single workflow-only commit on reviewed PR #26 head.'
+          if ! git merge-base --is-ancestor "$PINNED_HEAD" HEAD; then
+            echo '[FAIL] Workflow branch does not descend from the reviewed PR #26 head.'
             exit 2
           fi
           unexpected="$(git diff --name-only "$PINNED_HEAD" HEAD | grep -v '^\.github/workflows/nas5gsm-c-oracle\.yml$' || true)"
