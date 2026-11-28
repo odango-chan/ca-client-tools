@@ -227,6 +227,7 @@ fi
 ORACLE_BIN="$OUT_DIR/openamsm-oracle"
 "$CC" -std=gnu11 -D_GNU_SOURCE -O2 \
   -I"$BUILD_SOURCE_ROOT/lib" \
+  -I"$BUILD_SOURCE_ROOT/lib/core" \
   -I"$BUILD_SOURCE_ROOT/lib/nas/common" \
   -I"$BUILD_ROOT/lib" \
   "$SCRIPT_DIR/openamsm-oracle.c" \
