@@ -152,9 +152,13 @@ Covered cases:
   unversioned linker names on macOS/Linux. The manifest records patch,
   build-driver, library and harness hashes plus actual C output, but omits
   local absolute checkout paths;
-- **Oracle gate status:** `NOT_RUN` until a successful manifest is attached to
-  Issue #25 / PR #26. The existence of the runner and passing Go CI do not
-  constitute `NAS_5GSM_MODIFY_OWNER_ORACLE_PASS`;
+- **Oracle gate status:** `NAS_5GSM_MODIFY_OWNER_ORACLE_PASS=PASS` at PR #26
+  Head `9c6f9dc2c6f9ee7e8e7312ec6e4493adb06b6ad0`. Real pinned
+  OpenAMSM native C oracle [Run #46161385918](https://github.com/odango-chan/ca-client-tools/actions/runs/46161385918)
+  and [Artifact #15269556952](https://github.com/odango-chan/ca-client-tools/actions/runs/46161385918/artifacts/15269556952)
+  contain `manifest.json` and three actual C decoder outputs (0xC9/0xCB/0xCC);
+  all three fixtures passed. Go-only tests remain insufficient as independent
+  C-oracle evidence;
 - modification request/command fail-closed matrix (wrong EPD/type/PSI/PTI,
   missing/duplicate/truncated/overflowing IE, QFI 0, bad operation, delete with
   parameters, create without E, non-zero spare bits, duplicate/unknown

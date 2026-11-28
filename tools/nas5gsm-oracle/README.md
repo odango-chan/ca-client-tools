@@ -116,10 +116,27 @@ fixture hashes and actual C-decoder output, and prints
 
 ## Gate status
 
-The harness and immutable fixtures are checked in, but **adding a runner is not
-the same as running it**. Until a successful run manifest is attached to
-ca-client-tools Issue #25 / PR #26, the C-oracle gate remains `NOT_RUN` and PR
-#26 must not be merged on the strength of Go CI alone.
+**PASS (2026-11-28)**: [Native OpenAMSM C Oracle Run #46161385918](https://github.com/odango-chan/ca-client-tools/actions/runs/46161385918)
+completed with SUCCESS on Ubuntu for the original PR #26 codec/fixture baseline
+`5f7508a449d6f32d7ca2f22743e4d4c54229100a`, in tool Head
+`9c6f9dc2c6f9ee7e8e7312ec6e4493adb06b6ad0`.
 
-This is a protocol-codec oracle only. It does not claim the separate
-`OPENAMSM_A_UE_MODIFY_E2E_PASS` or `OPENAMSM_C_UE_MODIFY_E2E_PASS` gates.
+[Artifact #15269556952](https://github.com/odango-chan/ca-client-tools/actions/runs/46161385918/artifacts/15269556952)
+includes `manifest.json`, three native C decoder JSON outputs, and a PASS
+status. The manifest fixes the private `env-openamsm` commit
+`dc83ccbf5be54dcc7112dd43ba95ea6fa5975550`, original imported OpenAMSM
+2.8.0 tree SHA-256 `7dfe5a3db4d4bc920bfaa7b844b80336698f90f6c7086b060b93afa4c8556c8d`,
+all 19 patches and native library/harness identities. Independently checked
+all 3 output file SHA-256 values against the manifest. The latest same-Head
+[Go CI #46161391285](https://github.com/odango-chan/ca-client-tools/actions/runs/46161391285)
+also succeeded.
+
+**The Oracle PASS is limited to the scoped codec.** It does not claim the
+separate `OPENAMSM_A_UE_MODIFY_E2E_PASS` or
+`OPENAMSM_C_UE_MODIFY_E2E_PASS` gates.
+
+To repeat on a trusted GitHub branch, use the controlled workflow
+`.github/workflows/nas5gsm-c-oracle.yml` and the repository Actions Secret
+`ENV_OPENAMSM_READ_TOKEN` (read-only access to the private env repository).
+Never expose the token or private source in a public PR or artifact; revoke
+the temporary token when the cross-repository check is no longer needed.
