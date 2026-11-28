@@ -101,6 +101,10 @@ jobs:
           ENV_OPENAMSM_ROOT: ${{ github.workspace }}/env-openamsm
           OPENAMSM_ORACLE_OUT: ${{ github.workspace }}/oracle-evidence
           ENV_OPENAMSM_JOBS: '2'
+          # The pinned SMF patch has a GCC -Wlogical-op diagnostic unrelated to NAS.
+          # Keep the warning visible, but do not treat this one warning as a build error.
+          # The upstream snapshot, 19 patches, NAS decoder/parser and all oracle checks remain unchanged.
+          CFLAGS: '-Wno-error=logical-op'
         run: |
           set -uo pipefail
           mkdir -p "$OPENAMSM_ORACLE_OUT"
