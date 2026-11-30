@@ -79,7 +79,19 @@ Linux and Windows `go test` must both pass before the API is merged or pinned.
 
 ## Version pin
 
-The first immutable reference is the merge commit recorded on the T0 PR. After
-release, pin the first stable tag containing that merge; never pin a moving
-branch. The exact import path and API above are the complete symbol contract;
-consumers do not need to guess private symbols or a pseudo-package.
+Verified consumer pin for the T0 code commit:
+
+```text
+require github.com/odango-chan/ca-client-tools v1.2.1-0.20261130033715-1dbeee53c888
+```
+
+That pseudo-version resolves commit
+`1dbeee53c888012ef3448800daf04eddbc43f675`, which contains
+`ClassifyMessageType`. `go get github.com/odango-chan/ca-client-tools@1dbeee53c888012ef3448800daf04eddbc43f675`
+resolves the same immutable reference. `v1.2.0` predates this API and must not
+be used.
+
+After merge and release, pin the first stable tag containing the merge commit;
+never pin a moving branch. The exact import path and API above are the complete
+symbol contract; consumers do not need to guess private symbols or a
+pseudo-package.
