@@ -79,19 +79,17 @@ Linux and Windows `go test` must both pass before the API is merged or pinned.
 
 ## Version pin
 
-Verified consumer pin for the T0 code commit:
+Target module release: **`v1.3.0`** (Owner decision on #44), after merge and
+the required Linux/Windows CI.
 
-```text
-require github.com/odango-chan/ca-client-tools v1.2.1-0.20261130033715-1dbeee53c888
-```
+Interim pin after merge, before the release exists: use the merged commit or
+its Go module pseudo-version. Do not pin an unmerged PR branch.
 
-That pseudo-version resolves commit
-`1dbeee53c888012ef3448800daf04eddbc43f675`, which contains
-`ClassifyMessageType`. `go get github.com/odango-chan/ca-client-tools@1dbeee53c888012ef3448800daf04eddbc43f675`
-resolves the same immutable reference. `v1.2.0` predates this API and must not
-be used.
+Verification only: the candidate code commit
+`1dbeee53c888012ef3448800daf04eddbc43f675` was imported in a scratch module as
+pseudo-version `v1.2.1-0.20261130033715-1dbeee53c888`; the program returned
+`209` for `2e 05 01 d1`. That candidate is not the production pin until the
+commit is merged. `v1.2.0` predates this API.
 
-After merge and release, pin the first stable tag containing the merge commit;
-never pin a moving branch. The exact import path and API above are the complete
-symbol contract; consumers do not need to guess private symbols or a
-pseudo-package.
+The exact import path and API above are the complete symbol contract;
+consumers do not need to guess private symbols or a pseudo-package.
