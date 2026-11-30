@@ -52,6 +52,9 @@ if _, err := nas5gsm.ClassifyMessageType(n1); errors.Is(err, nas5gsm.ErrMalforme
 }
 ```
 
+Error text is diagnostic only. Callers must use `errors.Is` and must not parse
+the error string.
+
 The function is not a substitute for retaining the original N1 bytes. Host
 ingress must keep the exact bytes; the discriminator is a normalized pre-check.
 

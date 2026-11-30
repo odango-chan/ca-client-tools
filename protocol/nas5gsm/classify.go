@@ -15,7 +15,8 @@ import "fmt"
 // Request), 0xD1 (PDU Session Release Request) or 0xD4 (PDU Session Release
 // Complete). Short input and a wrong extended protocol discriminator wrap
 // ErrMalformed; any other message type wraps ErrUnsupported. Callers decide
-// which of the supported types their operation accepts.
+// which of the supported types their operation accepts. Error text is
+// diagnostic only: callers must use errors.Is and must not parse the message.
 //
 // ClassifyMessageType does not mutate, copy or retain n1, does not decode NAS
 // information elements and produces no business fields. It performs no I/O,
