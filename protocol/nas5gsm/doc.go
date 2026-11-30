@@ -19,6 +19,10 @@
 // descriptions, and the header-only Modification Complete (0xCC). Requested
 // QoS rules and every unsupported IE fail closed.
 //
+// ClassifyMessageType is the T0 pre-selection discriminator used by the
+// OpenAMSM Event Plugin. It validates only the four-octet 5GSM header (length,
+// EPD and octet 3) and returns 0xC9, 0xD1 or 0xD4; it never decodes IEs.
+//
 // Unknown optional IEs and malformed lengths fail closed. This package is a
 // protocol codec only: it performs no I/O, holds no state, is not an Agent
 // tool and does not authorize any NF mutation.

@@ -1,10 +1,11 @@
 # Scoped 5GSM codec (`protocol/nas5gsm`)
 
 Status: Accepted for the scoped slices (establishment, release, modification)
-Version: v0.3
-Date: 2026-11-22
+Version: v0.4
+Date: 2026-11-30
 Tracking: [ca-client-tools#18](https://github.com/odango-chan/ca-client-tools/issues/18),
-[ca-client-tools#25](https://github.com/odango-chan/ca-client-tools/issues/25)
+[ca-client-tools#25](https://github.com/odango-chan/ca-client-tools/issues/25),
+[ca-client-tools#44](https://github.com/odango-chan/ca-client-tools/issues/44)
 
 ## 1. Purpose and boundary
 
@@ -52,6 +53,7 @@ Wire layout follows TS 24.501 and the pinned OpenAMSM NAS sources
 | Message type Modification Request (`0xC9`) | Header + Requested QoS flow descriptions (`0x79`, TLV-E) |
 | Message type Modification Command (`0xCB`) | Header + Authorized QoS flow descriptions (`0x79`, TLV-E) |
 | Message type Modification Complete (`0xCC`) | Header-only encode/decode |
+| T0 message-type discriminator (`0xC9`/`0xD1`/`0xD4`) | Four-octet header validation; returns octet 3 without decoding IEs |
 | QoS flow description | QFI 1..63, operations create/delete/modify, E bit, parameters `5QI`, `GFBR uplink/downlink`, `MFBR uplink/downlink` |
 | Bitrate parameter | `unit` 1..25, 16-bit `value`; `QoSFlowBitrateFromKbps` rejects values the unit grammar cannot represent exactly |
 
@@ -108,13 +110,17 @@ func DecodeModificationRequest([]byte) (ModificationRequest, error)
 func EncodeModificationComplete(ModificationComplete) ([]byte, error)
 func DecodeModificationComplete([]byte) (ModificationComplete, error)
 func DecodeModificationCommand([]byte) (ModificationCommand, error)
+
+// T0 pre-selection discriminator; returns 0xC9, 0xD1 or 0xD4.
+func ClassifyMessageType([]byte) (uint8, error)
 ```
 
 The package is consumed across repositories at
 `github.com/odango-chan/ca-client-tools/protocol/nas5gsm`. It is a public
 compatibility commitment for this scoped API: additive changes are permitted;
 removing or changing existing fields/functions requires a coordinated consumer
-migration.
+migration. The T0 discriminator consumer contract is documented separately in
+[T0 5GSM message-type discriminator](nas5gsm-t0-classifier.md).
 
 ## 4. Verification
 
@@ -163,7 +169,10 @@ Covered cases:
   missing/duplicate/truncated/overflowing IE, QFI 0, bad operation, delete with
   parameters, create without E, non-zero spare bits, duplicate/unknown
   parameters, wrong parameter lengths, invalid bitrate units);
-- `QoSFlowBitrateFromKbps` rejects zero and non-exactly-representable values.
+- `QoSFlowBitrateFromKbps` rejects zero and non-exactly-representable values;
+- T0 discriminator: lengths 0..3, wrong EPD, normal `0xC9`/`0xD1`/`0xD4`,
+  unknown/unsupported types, trailing IEs, unchanged input bytes, no retention
+  and `errors.Is` separation between `ErrMalformed` and `ErrUnsupported`.
 
 Cross-repo acceptance is the `env-5gc-sim` Mock AMF import and its dynamic N1
 generation tests. That import proves the package is reachable without exporting
