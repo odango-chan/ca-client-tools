@@ -184,8 +184,9 @@ func New(config Config) (*Channel, error) {
 	return newChannel(config, "")
 }
 
-// NewV2 creates the no-hash ca-host.artifact-store/v2 channel. No SHA-256 or
-// digest is computed, transmitted, verified or accepted on this channel.
+// NewV2 creates the ca-host.artifact-store/v2 channel. No SHA-256 or digest
+// value is transmitted, verified or accepted on the v2 wire. StoreSlot may
+// still calculate local Attachment metadata for internal payload bookkeeping.
 func NewV2(config Config) (*Channel, error) {
 	return newChannel(config, APIVersionV2)
 }
@@ -285,9 +286,9 @@ func (c *Channel) CloseIdleConnections() {
 }
 
 // Input is one resolved input artifact stream. The metadata has already been
-// verified against the channel control headers; the streamed bytes are verified
-// against the advertised size and SHA-256 when the caller reads the body to
-// EOF. Body must always be closed.
+// verified against the channel control headers; streamed bytes are verified
+// against the advertised size and, on v1, SHA-256 when read to EOF. Body must
+// always be closed.
 type Input struct {
 	Body        io.ReadCloser
 	MediaType   string
@@ -297,10 +298,10 @@ type Input struct {
 }
 
 // Open resolves one Host input reference through the channel. It performs one
-// GET with the contract headers and verifies status, media type, Content-Length
-// and the advertised digest. The returned body verifies the streamed bytes'
-// size and SHA-256 at EOF and fails closed with ARTIFACT_TRANSFER_FAILED on any
-// mismatch. Reference/token/path/byte values never appear in errors.
+// GET with the contract headers and verifies status, media type and
+// Content-Length. v1 additionally verifies its advertised digest; v2 rejects
+// digest metadata. The returned body verifies streamed size and, on v1, SHA-256
+// at EOF. Reference/token/path/byte values never appear in errors.
 func (c *Channel) Open(ctx context.Context, reference, invocationID, slot string) (*Input, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -340,6 +341,11 @@ func (c *Channel) Open(ctx context.Context, reference, invocationID, slot string
 		cancel()
 		return nil, mapStatus(response.StatusCode)
 	}
+	if c.apiVersion == APIVersionV2 && len(response.Header.Values("X-CA-Artifact-Sha256")) != 0 {
+		drainAndClose(response.Body, maximumErrorBodyBytes)
+		cancel()
+		return nil, fault(FaultTransferFailed)
+	}
 
 	contentType := strings.TrimSpace(response.Header.Get("Content-Type"))
 	mediaType, _, mediaTypeErr := mime.ParseMediaType(contentType)
@@ -372,13 +378,17 @@ func (c *Channel) Open(ctx context.Context, reference, invocationID, slot string
 		}
 	}
 
+	var hasher hash.Hash
+	if digest != "" {
+		hasher = sha256.New()
+	}
 	body := &verifyingBody{
 		ctx:            ctx,
 		body:           response.Body,
 		cancel:         cancel,
 		expectedSize:   size,
 		expectedSHA256: digest,
-		hasher:         sha256.New(),
+		hasher:         hasher,
 	}
 	return &Input{
 		Body:        body,
@@ -562,17 +572,27 @@ func (s *Sink) StoreSlot(
 		return payload.Attachment{}, fault(FaultTransferFailed)
 	}
 	var staged struct {
-		ArtifactRef string `json:"artifactRef"`
-		Size        int64  `json:"size"`
-		SHA256      string `json:"sha256"`
+		ArtifactRef string          `json:"artifactRef"`
+		Size        int64           `json:"size"`
+		SHA256      json.RawMessage `json:"sha256"`
 	}
 	if err := json.Unmarshal(raw, &staged); err != nil || !ValidReferenceToken(staged.ArtifactRef) || staged.Size != size {
 		release()
 		return payload.Attachment{}, fault(FaultTransferFailed)
 	}
-	if s.channel.apiVersion != APIVersionV2 && staged.SHA256 != digestText {
-		release()
-		return payload.Attachment{}, fault(FaultTransferFailed)
+	if s.channel.apiVersion == APIVersionV2 {
+		// v2 is a closed no-digest wire contract: even a null/empty legacy
+		// sha256 member is forbidden, not merely ignored.
+		if len(staged.SHA256) != 0 {
+			release()
+			return payload.Attachment{}, fault(FaultTransferFailed)
+		}
+	} else {
+		var responseDigest string
+		if len(staged.SHA256) == 0 || json.Unmarshal(staged.SHA256, &responseDigest) != nil || responseDigest != digestText {
+			release()
+			return payload.Attachment{}, fault(FaultTransferFailed)
+		}
 	}
 
 	s.mutex.Lock()
@@ -676,7 +696,7 @@ func (r *contextReader) Read(buffer []byte) (int, error) {
 }
 
 // verifyingBody streams the stored artifact bytes and verifies the advertised
-// size and SHA-256 before reporting EOF.
+// size and, when present (v1), SHA-256 before reporting EOF.
 type verifyingBody struct {
 	ctx            context.Context
 	body           io.ReadCloser
@@ -703,7 +723,9 @@ func (b *verifyingBody) Read(buffer []byte) (int, error) {
 		if b.read > b.expectedSize {
 			return n, fault(FaultTransferFailed)
 		}
-		_, _ = b.hasher.Write(buffer[:n])
+		if b.hasher != nil {
+			_, _ = b.hasher.Write(buffer[:n])
+		}
 	}
 	if err != nil && !errors.Is(err, io.EOF) {
 		// A transport read failure or a truncated stream is an incomplete
