@@ -12,9 +12,10 @@ Package and Host acceptance **NOT_RUN**.
 rebase; the Issue's fixed design base is
 `7328778524786ab4ce995d3b5de1e156704a8757`)
 
-**Functional head:** `9fc37ec543e76aa1ae5dcef61f1ffbc703c7dbb6` (this evidence
-document is added in a docs-only follow-up commit; see the PR for the exact
-final head)
+**Functional head:** `9fc37ec543e76aa1ae5dcef61f1ffbc703c7dbb6`; the evidence
+document, its `WORK.md` pointer and the `providerfixture` no-hash channel
+migration follow in later commits on the same branch (see the PR for the exact
+final head).
 
 ## 1. Authorization and fixed design inputs
 
@@ -52,6 +53,9 @@ SHA-256 `3ae226587514205d1c303aeff747e1375a666030da87955fed8bd69320ae5e80`.
 - Provider `catalog` descriptor now projects `artifactSlots` for the typed
   Codec READ binding (not only for `genericSBI`), so the Host can compare
   `backendOperationId`, Effect and slots before invoke.
+- The acceptance-only `providerfixture` channel double was migrated to the
+  no-hash v2 channel (`/v2/artifacts`, no digest header); the integrity check
+  asserted there is the exact declared Content-Length and bounds.
 
 ## 3. Test evidence
 
@@ -70,10 +74,17 @@ native provider build            -> PASS (2.0.0-rc.1)
 ### 3.2 Linux
 
 ```text
-gofmt -l protocol internal cmd   -> no output
+gofmt -l .                       -> no output
 go test ./... -count=1           -> PASS (all packages)
-go vet ./...                     -> PASS
-CGO_ENABLED=0 provider build     -> PASS
+go test -tags providerfixture ./... -count=1                  -> PASS
+go vet ./...  |  go vet -tags providerfixture ./...           -> PASS
+go vet -tags acceptance ./scripts/acceptance/                 -> PASS
+go test -race ... (artifactchannel/provider/providerapp/executor/catalog) -> PASS
+go test -tags providerfixture -race ...                       -> PASS
+go build ./...                                                -> PASS
+CGO_ENABLED=0 provider build                                  -> PASS
+ca-skill-compiler v2.1.0 interface link gate (SHA-256 verified) -> PASS
+cross-build windows/amd64, linux/amd64, linux/arm64 + --version metadata -> PASS
 ```
 
 ### 3.3 Conformance case counts
