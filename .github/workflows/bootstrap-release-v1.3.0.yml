@@ -1,0 +1,50 @@
+name: Bootstrap ca-client-tools v1.3.0 release
+
+on:
+  push:
+    branches:
+      - automation/bootstrap-release-v1.3.0-20261201
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: bootstrap-ca-client-tools-v1.3.0
+  cancel-in-progress: false
+
+jobs:
+  create-annotated-tag-and-dispatch:
+    if: github.ref == 'refs/heads/automation/bootstrap-release-v1.3.0-20261201'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Create immutable annotated tag and dispatch official release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: 30b01a4bb442c1714edf06e8da3fa3d1945a7ee3
+          RELEASE_TAG: v1.3.0
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          main_sha="$(git rev-parse FETCH_HEAD)"
+          git cat-file -e "${TARGET_SHA}^{commit}"
+          git merge-base --is-ancestor "${TARGET_SHA}" "${main_sha}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "${RELEASE_TAG} already exists; refusing to move or replace it." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${RELEASE_TAG}" "${TARGET_SHA}" -m "ca-client-tools ${RELEASE_TAG}"
+          git push origin "refs/tags/${RELEASE_TAG}"
+          git fetch --force --no-tags origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          test "$(git cat-file -t "refs/tags/${RELEASE_TAG}")" = tag
+          tagged_commit="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+          test "${tagged_commit}" = "${TARGET_SHA}"
+          gh workflow run release.yml --repo "${GITHUB_REPOSITORY}" --ref main -f release_tag="${RELEASE_TAG}"
+          echo "Dispatched official release workflow for ${RELEASE_TAG} at ${tagged_commit}."
