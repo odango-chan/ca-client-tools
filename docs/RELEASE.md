@@ -1,4 +1,4 @@
-﻿# Release process
+# Release process
 
 Status: **v1.1.0 published.** The latest stable release is
 [v1.1.0](https://github.com/odango-chan/ca-client-tools/releases/tag/v1.1.0),
@@ -64,6 +64,21 @@ otherwise non-projectable.
 > release must publish the `/2` package described by the current
 > [release package contract](tool-provider-release-package-vnext.md).
 
+### Current `/2` Interface Package layout (Provider 2.0.0 candidate, not released)
+
+A future `v2.0.0` release publishes the `/2` package described by the release
+package contract and the [release readiness dossier](provider-2.0.0-release-readiness.md):
+
+```text
+interface/
+  package.json            # connectionagent.io/interface-package/2, files[]{path} only
+  schemas/*.schema.json   # stable Schema exports (no digest/checksum anywhere)
+```
+
+`tool-catalog.yaml` and `capabilities.json` are no longer generated, and
+`interface-package/v1alpha1` is removed. The archive listings below are the
+**historical v1.1.0 record only**; do not use them to predict a 2.0.0 asset layout.
+
 The tag-triggered workflow publishes:
 
 | Target | Archive |
@@ -73,6 +88,8 @@ The tag-triggered workflow publishes:
 | Linux arm64 | `ca-client-tools_1.1.0_linux_arm64.tar.gz` |
 | OS-neutral interface | `ca-client-tools_interface_1.1.0.zip` |
 | Checksums | `SHA256SUMS` |
+
+Historical v1.1.0 platform archive layout:
 
 Each platform archive contains:
 
