@@ -1,5 +1,52 @@
 # Work
 
+## Issue #47 Provider 2.0.0 candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
+
+`ca-client-tools#47` ([SR-026][T2]) implements the first 0xD1 Codec READ slice
+on `feat/issue-47-codec-read-20261201`, based on current `origin/main`
+`30b01a4bb442c1714edf06e8da3fa3d1945a7ee3` (rebased from the Issue's fixed
+design base `7328778524786ab4ce995d3b5de1e156704a8757`). The candidate is a private Provider
+closure plus a fixture Package; it is **not** a Provider 2.0.0 release and **not**
+a G0-06/07 PASS.
+
+Implemented:
+
+- Public 3/3 Capability↔Callable closure: `openamsm.smf.mas.context.read`,
+  `openamsm.nf.metrics.read` and
+  `protocol.nas.5gsm.release-request.decode`. The eight SMF context families and
+  three metrics resources are private selector values, not public Callables.
+- NAS-only Codec facade in `protocol/codec` over pinned
+  `github.com/free5gc/nas v1.3.1`: one 5GSM PDU Session Release Request (0xD1),
+  no NGAP/N2 import, no Python worker, no remote I/O and no Owner mutation.
+- The normative Output Schema and artifactSlots Schema are exported byte-for-byte
+  from the fixed design inputs (Git blob `049dda97…` and `ff78e057…`), and the
+  Codec Output conformance fixture
+  (`9da9f8e7…`) and artifactSlots fixture (`0e254a14…`) are byte-identical to
+  the design copies.
+- Private Catalog v3 (`ca-client-tools.provider-bindings/v3`) with the typed
+  `artifactSlots` input `n1Message` at pointer `/n1_sm`, media type
+  `application/vnd.3gpp.5gnas`.
+- Host Artifact Channel v2 bootstrap (`ca-host.artifact-store/v2`, seven closed
+  fields), `/v2/artifacts` GET/POST and no SHA-256/digest wire field; v1 is
+  rejected. The Host retains the raw N1 bytes; the Provider returns only the
+  closed observation.
+- Runtime Bindings v2 sidecar (`ca.tool-provider-runtime-bindings/v2`) generated
+  from the v3 public closure.
+- All 32 Codec Output conformance cases and all 15 artifactSlots conformance
+  cases execute in Go. The design-repo Python conformance runners agree
+  (32/32 and 15/15), and a Provider process test drives real
+  `initialize`/`catalog`/`invoke`, including the Host-visible `artifactSlots`
+  descriptor.
+
+Local gates: Windows and Linux `go test ./...`, `go vet ./...`, `gofmt` and a
+native build pass. The staged Package candidate
+(`dist/provider-2.0.0-rc.1`, ignored by Git) carries a `TEST_FIXTURE_ONLY`
+marker. `ca-client-tools-release generate|verify --test-fixture-only` accepts
+it. Formal Compiler `/2` Interface Package Build/Verify/Release is **NOT_RUN**;
+the Host SR-010 integration and official Provider 2.0.0 interoperability are
+also **NOT_RUN**. No Provider 2.0.0 release, merge or G0-06/07 PASS is claimed
+by this candidate.
+
 ## Runtime-only Development bindings (published in v1.2.0)
 
 `ca-client-tools#37` is implemented on the release path. The pinned OpenAMSM

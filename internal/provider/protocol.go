@@ -856,13 +856,17 @@ func describeBinding(binding Binding) map[string]any {
 			"operationId": binding.SourceOperationID,
 		},
 	}
+	// The artifact slot descriptor is a binding property, not a genericSBI
+	// property: the Codec READ binding is a typed handler that still declares
+	// one Host-injected input slot. The Host compares this exact descriptor
+	// against the runtime sidecar before any invoke.
+	if binding.ArtifactSlots.Configured() {
+		description["artifactSlots"] = describeArtifactSlots(binding.ArtifactSlots)
+	}
 	if binding.HandlerProfile == "genericSBI" {
 		// Generic bindings publish the closed nested invocation schema and omit
 		// the scalar typed argument list.
 		description["argumentSchema"] = binding.ArgumentSchema
-		if binding.ArtifactSlots.Configured() {
-			description["artifactSlots"] = describeArtifactSlots(binding.ArtifactSlots)
-		}
 		return description
 	}
 	arguments := make([]map[string]any, 0, len(binding.Arguments))
