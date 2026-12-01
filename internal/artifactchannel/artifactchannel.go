@@ -563,6 +563,11 @@ func (s *Sink) StoreSlot(
 		release()
 		return payload.Attachment{}, mapStatus(response.StatusCode)
 	}
+	if s.channel.apiVersion == APIVersionV2 && len(response.Header.Values("X-CA-Artifact-Sha256")) != 0 {
+		drainAndClose(response.Body, maximumErrorBodyBytes)
+		release()
+		return payload.Attachment{}, fault(FaultTransferFailed)
+	}
 	raw, err := readBounded(ctx, response.Body, maximumResponseBodyBytes)
 	if err != nil {
 		release()
