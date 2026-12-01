@@ -20,7 +20,7 @@ const SidecarV2APIVersion = "ca.tool-provider-runtime-bindings/v2"
 // GenerateV2 builds the Provider 2.0.0 sidecar from the Catalog v3 public
 // closure. The Schema references point at the Interface Package exports, so no
 // second Schema copy or digest is produced.
-func GenerateV2(loaded *catalog.Catalog, providerVersion string) (*Package, error) {
+func GenerateV2(loaded *catalog.Catalog, providerVersion, interfacePackageVersion string) (*Package, error) {
 	if loaded == nil {
 		return nil, fmt.Errorf("runtimebindings: a loaded v3 catalog is required")
 	}
@@ -29,6 +29,9 @@ func GenerateV2(loaded *catalog.Catalog, providerVersion string) (*Package, erro
 	}
 	if strings.TrimSpace(providerVersion) == "" {
 		return nil, fmt.Errorf("runtimebindings: provider version is required")
+	}
+	if strings.TrimSpace(interfacePackageVersion) == "" {
+		return nil, fmt.Errorf("runtimebindings: interface package version is required")
 	}
 	schemaPath := make(map[string]string, len(loaded.SchemaFiles))
 	for _, source := range loaded.SchemaFiles {
@@ -43,7 +46,7 @@ func GenerateV2(loaded *catalog.Catalog, providerVersion string) (*Package, erro
 	if loaded.Interface != nil {
 		document.InterfacePackage = &interfacePackageDocument{
 			PackageID: loaded.Interface.PackageID,
-			Version:   providerVersion,
+			Version:   interfacePackageVersion,
 		}
 	}
 	bindings := make([]bindingV2Document, 0, len(loaded.Tools))
@@ -108,8 +111,8 @@ func GenerateV2(loaded *catalog.Catalog, providerVersion string) (*Package, erro
 }
 
 // VerifyV2 regenerates the sidecar and requires a byte-identical staged file.
-func VerifyV2(outDir string, loaded *catalog.Catalog, providerVersion string) error {
-	generated, err := GenerateV2(loaded, providerVersion)
+func VerifyV2(outDir string, loaded *catalog.Catalog, providerVersion, interfacePackageVersion string) error {
+	generated, err := GenerateV2(loaded, providerVersion, interfacePackageVersion)
 	if err != nil {
 		return err
 	}
