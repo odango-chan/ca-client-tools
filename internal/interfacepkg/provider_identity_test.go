@@ -389,3 +389,35 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 		t.Fatalf("Host artifact GETs = %d, want exactly 1", artifactGets)
 	}
 }
+
+func TestRuntimeBindingsV2SeparatesPackageAndProviderVersions(t *testing.T) {
+	root := repoRoot(t)
+	const packageVersion = "1.6.0"
+	const providerVersion = "2.0.0-rc.2"
+
+	result, err := Generate(Options{
+		CatalogPath:     filepath.Join(root, CatalogPathV3),
+		PackageVersion:  packageVersion,
+		ProviderVersion: providerVersion,
+		TestFixtureOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	var sidecar struct {
+		ProviderVersion  string `yaml:"providerVersion"`
+		InterfacePackage struct {
+			Version string `yaml:"version"`
+		} `yaml:"interfacePackage"`
+	}
+	if err := yaml.Unmarshal(result.RuntimeBindingsManifest, &sidecar); err != nil {
+		t.Fatalf("decode runtime-bindings.yaml: %v", err)
+	}
+	if sidecar.ProviderVersion != providerVersion {
+		t.Fatalf("providerVersion = %q, want %q", sidecar.ProviderVersion, providerVersion)
+	}
+	if sidecar.InterfacePackage.Version != packageVersion {
+		t.Fatalf("interfacePackage.version = %q, want %q", sidecar.InterfacePackage.Version, packageVersion)
+	}
+}
