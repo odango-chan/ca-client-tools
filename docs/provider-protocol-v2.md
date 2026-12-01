@@ -1,6 +1,6 @@
 # Provider Process Protocol
 
-Implemented for the internal demo. The sole accepted wire identity is `ca-client-tools.provider/v2`. The suffix identifies the consolidated contract. The v1 path, version selection and fallback were removed in P0: a frame carrying any other identity is rejected with `PROTOCOL_VERSION_UNSUPPORTED`. P1 adds Host Artifact Store streaming inside this same protocol and Catalog; there is no second protocol, Catalog or compatibility layer. See [WORK](WORK.md) for the verified implementation state.
+Implemented for the internal demo. The sole accepted wire identity is `ca-client-tools.provider/v2`. The suffix identifies the consolidated contract. The v1 path, version selection and fallback were removed in P0: a frame carrying any other identity is rejected with `PROTOCOL_VERSION_UNSUPPORTED`. P1 adds Host Artifact Store streaming inside this same protocol and Catalog; there is no second protocol, Catalog or compatibility layer. The Provider 2.0.0 candidate (Issue #47) keeps this wire identity, moves the private Catalog to v3 with a 3/3 public closure and requires the v2 Host Artifact Channel; it adds no second protocol or v2→v3 compatibility layer. See [WORK](WORK.md) for the verified implementation state and the candidate's NOT_RUN boundaries.
 
 ## 1. Framing, envelope, correlation and lifecycle
 
@@ -63,14 +63,15 @@ source-verified HTTP/1.1 behavior through an explicit trusted transport profile.
 The same initialization fails closed on duplicate service keys, conflicting
 token profiles or an invalid service file.
 
-### 2.1 artifactChannel bootstrap (P1)
+### 2.1 artifactChannel bootstrap (Provider 2.0.0 candidate, Issue #47)
 
-`initialize` optionally accepts `params.artifactChannel`: the Host Artifact
-Store channel bootstrap of the pinned cross-repository contract
-`ca-host.artifact-store/v1` ([Host integration](host-integration.md)):
+The Provider 2.0.0 candidate accepts `params.artifactChannel` only as the
+seven-field Host Artifact Store v2 bootstrap
+`ca-host.artifact-store/v2` ([Host integration](host-integration.md)):
 
 ```json
 {
+  "apiVersion": "ca-host.artifact-store/v2",
   "baseUrl": "http://127.0.0.1:53211",
   "processToken": "<opaque bearer token>",
   "requestTimeoutMs": 3000,
@@ -80,7 +81,9 @@ Store channel bootstrap of the pinned cross-repository contract
 }
 ```
 
-- The object is closed: exactly these six members. `baseUrl` is
+- The object is closed: exactly these seven members. `apiVersion` must be
+  exactly `ca-host.artifact-store/v2`; the historical six-field v1 bootstrap
+  (no `apiVersion`) is rejected rather than adapted. `baseUrl` is
   `http://127.0.0.1:<port>` only (no path, query, fragment, userinfo or other
   scheme), `processToken` is an opaque secret of 1-512 printable ASCII
   characters, `requestTimeoutMs` is a positive integer bounded by the
@@ -89,6 +92,11 @@ Store channel bootstrap of the pinned cross-repository contract
   its own payload/transport bounds. A malformed channel is
   `PROVIDER_CONFIGURATION_INVALID` at `initialize`; it is never partially
   applied. The token is never logged or echoed.
+- The v2 channel resolves inputs with `GET /v2/artifacts/{artifactRef}` and
+  stages outputs with `POST /v2/artifacts`. It transmits and accepts no
+  `X-CA-Artifact-Sha256` or other digest field; size and quota checks remain.
+  Raw artifact bytes never enter NDJSON, are never Base64-encoded and are never
+  returned in an Observation.
 - Absent `artifactChannel` means artifact streaming is not configured:
   artifact-bearing bindings are `NOT_CONFIGURED` and artifact-bearing invokes
   are rejected before any remote I/O.
@@ -105,6 +113,11 @@ Store channel bootstrap of the pinned cross-repository contract
 
 The member is omitted when no channel is configured. Initialization still
 performs no implicit live health query.
+
+The released v1.2.0 Provider predates this candidate and still uses the pinned
+v1 contract; the v1 channel code remains only for acceptance fixtures and is
+not a deployed Provider 2.0.0 path. See [WORK](WORK.md) for the candidate's
+NOT_RUN formal Package and Host acceptance.
 
 ### 2a. Typed MAS Host scope
 
@@ -148,12 +161,20 @@ IDs exactly, preserving request order:
 }
 ```
 
+The historical v2 sample above shows private backend IDs. The Provider 2.0.0
+candidate reports `catalogVersion: "3"` and exactly the three public-closure
+backend IDs (`openamsm.smf.mas.context.read`, `openamsm.nf.metrics.read`,
+`protocol.nas.5gsm.release-request.decode`). An artifact-bearing binding's
+descriptor additionally carries the closed `artifactSlots` object, including
+for the typed Codec READ.
+
 `reason` is `NOT_IMPLEMENTED` (no such backend binding, or its declared response
 shape is neither projectable JSON nor an artifact-bearing contract) or
 `NOT_CONFIGURED` (binding exists but its trusted service is not configured, or
 the binding is artifact-bearing and the Host did not configure an
-`artifactChannel`). An artifact-bearing `genericSBI` binding is `NOT_CONFIGURED`
-without a channel and available with one; a `genericSBI` binding whose declared
+`artifactChannel`). An artifact-bearing binding (the generic `genericSBI` shape
+or the typed Codec READ) is `NOT_CONFIGURED` without a channel and available
+with one; a `genericSBI` binding whose declared
 response is neither JSON nor an artifact shape is reported `NOT_IMPLEMENTED` and
 rejected with `BACKEND_OPERATION_UNSUPPORTED`
 (`detail.reason: "NOT_IMPLEMENTED"`) before any remote I/O.

@@ -1,0 +1,23 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:wtlab:ca-client-tools:openamsm:metrics-read-query:v1
+title: OpenAMSM NF metrics read
+description: >-
+  Public query context of one OpenAMSM NF metrics read. `resourceKind` is a
+  closed selector over the three reviewed list resources and selects a private
+  backend route inside the Provider.
+type: object
+additionalProperties: false
+required: [resourceKind]
+properties:
+  resourceKind:
+    type: string
+    enum: [amf.ue-info, amf.gnb-info, smf.pdu-info]
+  page:
+    type: integer
+    minimum: 0
+    default: 0
+  pageSize:
+    type: integer
+    minimum: 1
+    maximum: 100
+    default: 100

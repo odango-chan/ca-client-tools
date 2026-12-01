@@ -13,6 +13,7 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 
+	"github.com/odango-chan/ca-client-tools/internal/catalog"
 	"github.com/odango-chan/ca-client-tools/internal/provider"
 )
 
@@ -80,7 +81,7 @@ func TestTypedMASBindingTableIsFixedAndAvailable(t *testing.T) {
 	found := 0
 	for _, id := range runtime.BindingIDs() {
 		if !strings.HasPrefix(id, "openamsm.smf.mas.") || strings.HasSuffix(id, ".query") ||
-			id == "openamsm.smf.mas.reconcile" {
+			id == "openamsm.smf.mas.reconcile" || id == catalog.ContextReadBackendID {
 			continue
 		}
 		found++

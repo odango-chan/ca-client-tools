@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -410,4 +411,116 @@ func TestDigestVectors(t *testing.T) {
 			t.Fatalf("%s: digest mismatch", vector.Name)
 		}
 	}
+}
+
+func TestV2RejectsDigestMetadata(t *testing.T) {
+	const reference = "art_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	newConfig := func(baseURL string) Config {
+		return Config{
+			BaseURL:           baseURL,
+			ProcessToken:      "fixture-token",
+			RequestTimeout:    3 * time.Second,
+			MaxArtifactBytes:  1 << 20,
+			MaxAggregateBytes: 4 << 20,
+			MaxAttachments:    8,
+		}
+	}
+
+	t.Run("GET response digest header", func(t *testing.T) {
+		host := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			if request.Method != http.MethodGet || request.URL.Path != "/v2/artifacts/"+reference {
+				http.Error(writer, "unexpected request", http.StatusBadRequest)
+				return
+			}
+			writer.Header().Set("Content-Type", "application/octet-stream")
+			writer.Header().Set("Content-Length", "5")
+			writer.Header().Set("X-CA-Artifact-Sha256", strings.Repeat("a", 64))
+			writer.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(writer, "bytes")
+		}))
+		defer host.Close()
+
+		channel, err := NewV2(newConfig(host.URL))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer channel.CloseIdleConnections()
+		_, err = channel.Open(context.Background(), reference, "inv-v2-get", "n1Message")
+		if code, ok := FaultCode(err); !ok || code != FaultTransferFailed {
+			t.Fatalf("fault = %v, want ARTIFACT_TRANSFER_FAILED", err)
+		}
+	})
+
+	t.Run("POST response digest member", func(t *testing.T) {
+		requestDigest := make(chan string, 1)
+		host := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			if request.Method != http.MethodPost || request.URL.Path != "/v2/artifacts" {
+				http.Error(writer, "unexpected request", http.StatusBadRequest)
+				return
+			}
+			requestDigest <- request.Header.Get("X-CA-Artifact-Sha256")
+			writer.Header().Set("Content-Type", "application/json")
+			writer.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(writer).Encode(map[string]any{
+				"artifactRef": reference,
+				"size":        5,
+				"sha256":      strings.Repeat("a", 64),
+			})
+		}))
+		defer host.Close()
+
+		channel, err := NewV2(newConfig(host.URL))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer channel.CloseIdleConnections()
+		sink := channel.NewSink("inv-v2-post", NewQuota(4<<20, 8))
+		_, err = sink.StoreSlot(context.Background(), "n2Response", "", "application/octet-stream", strings.NewReader("bytes"), 1<<20)
+		if code, ok := FaultCode(err); !ok || code != FaultTransferFailed {
+			t.Fatalf("fault = %v, want ARTIFACT_TRANSFER_FAILED", err)
+		}
+		if got := <-requestDigest; got != "" {
+			t.Fatalf("v2 POST sent X-CA-Artifact-Sha256 = %q", got)
+		}
+		if len(sink.Refs()) != 0 {
+			t.Fatalf("digest-bearing v2 response published a reference: %#v", sink.Refs())
+		}
+	})
+
+	t.Run("POST response digest header", func(t *testing.T) {
+		requestDigest := make(chan string, 1)
+		host := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			if request.Method != http.MethodPost || request.URL.Path != "/v2/artifacts" {
+				http.Error(writer, "unexpected request", http.StatusBadRequest)
+				return
+			}
+			requestDigest <- request.Header.Get("X-CA-Artifact-Sha256")
+			writer.Header().Set("Content-Type", "application/json")
+			writer.Header().Set("X-CA-Artifact-Sha256", strings.Repeat("a", 64))
+			writer.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(writer).Encode(map[string]any{
+				"artifactRef": reference,
+				"size":        5,
+			})
+		}))
+		defer host.Close()
+
+		channel, err := NewV2(newConfig(host.URL))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer channel.CloseIdleConnections()
+		sink := channel.NewSink("inv-v2-post-header", NewQuota(4<<20, 8))
+		_, err = sink.StoreSlot(context.Background(), "n2Response", "", "application/octet-stream", strings.NewReader("bytes"), 1<<20)
+		if code, ok := FaultCode(err); !ok || code != FaultTransferFailed {
+			t.Fatalf("fault = %v, want ARTIFACT_TRANSFER_FAILED", err)
+		}
+		if got := <-requestDigest; got != "" {
+			t.Fatalf("v2 POST sent X-CA-Artifact-Sha256 = %q", got)
+		}
+		if len(sink.Refs()) != 0 {
+			t.Fatalf("digest-header v2 response published a reference: %#v", sink.Refs())
+		}
+	})
+
 }

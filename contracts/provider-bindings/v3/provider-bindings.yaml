@@ -1,0 +1,226 @@
+apiVersion: ca-client-tools.provider-bindings/v3
+kind: ProviderBackendBindingCatalog
+# Provider 2.0.0 private Catalog v3. It is trusted package content embedded in
+# the Provider build, not a CapabilityContracts grant and not Skill-authored
+# input. The frozen v2 Catalog identity is unchanged and remains historical.
+#
+# The public surface is the frozen 3/3 closure: two selector dispatchers over
+# the previously separate read backends, plus the local NAS Codec READ. The
+# eight SMF context backend IDs and the three metrics backend IDs are private
+# routing values inside the two dispatchers; they are no longer Skill-facing
+# Callables.
+#
+# The selector dispatchers compose upstream operations that are still pinned in
+# metadata.sources. `source.operationId` names the private dispatcher identity,
+# not a new upstream OpenAPI operation.
+metadata:
+  providerId: ca-client-tools.sbi
+  catalogVersion: "3"
+  interface:
+    packageId: urn:wtlab:ca-client-tools:openamsm-sbi-interface
+    name: ca-client-tools-openamsm-sbi
+    publisher: ca-client-tools
+    owner: ca-client-tools
+  sources:
+    - sourceId: openamsm-mas-context-openapi
+      kind: openapi
+      repository: odango-chan/env-openamsm
+      commit: 594dec78b95bff4fdc34deac8a3a9681fb41228f
+      path: upstream/openamsm/tools/nw-agent/openapi/Nsmf_MasContextQuery.yaml
+      gitBlobSha: 46045c2f8f1cae31c6e6c98d5d20addbebe41969
+    - sourceId: openamsm-amf-init-c
+      kind: openamsm-source
+      repository: odango-chan/env-openamsm
+      commit: 594dec78b95bff4fdc34deac8a3a9681fb41228f
+      path: upstream/openamsm/src/amf/init.c
+      gitBlobSha: 1ee5c9b148c68ceb7ceb377a29e982b3c9985878
+    - sourceId: openamsm-smf-init-c
+      kind: openamsm-source
+      repository: odango-chan/env-openamsm
+      commit: 594dec78b95bff4fdc34deac8a3a9681fb41228f
+      path: upstream/openamsm/src/smf/init.c
+      gitBlobSha: ce8aea73ddcc0dddb84f6c839fe2f4b6c096a88b
+    - sourceId: free5gc-nas-v1.3.1
+      kind: go-module
+      repository: github.com/free5gc/nas
+      commit: ff5ea67383b7b5841247aab712889890b4c67d55
+      path: message/pdu_session_release_request.go
+      gitBlobSha: 04a984a78b479f94759a3be064f462bb3b522531
+spec:
+  schemas:
+    masContextResult:
+      type: object
+      additionalProperties: false
+      required: [masId, status, key, context]
+      properties:
+        masId:
+          type: string
+          enum: [SC, PA, UPN, SSM, IAM, UPS, CA, SAA]
+        status:
+          type: string
+          enum: [AVAILABLE, UNAVAILABLE]
+        key:
+          type: object
+        context:
+          type: object
+    metricsPage:
+      type: object
+      additionalProperties: false
+      required: [items, pager]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+        pager:
+          type: object
+          additionalProperties: false
+          required: [page, page_size, count]
+          properties:
+            page:
+              type: integer
+              minimum: 0
+            page_size:
+              type: integer
+              minimum: 1
+              maximum: 100
+            count:
+              type: integer
+              minimum: 0
+            next:
+              type: string
+            prev:
+              type: string
+            truncated:
+              type: boolean
+  bindings:
+    - backendOperationId: openamsm.smf.mas.context.read
+      effect: READ
+      handler: openamsmSMFContextRead
+      serviceKey: openamsm-smf-context
+      source:
+        sourceId: openamsm-mas-context-openapi
+        operationId: queryMasContext
+      request:
+        mediaType: application/json
+      response:
+        mediaTypes: [application/json]
+        schemaRef: masContextResult
+      arguments:
+        - name: supi
+          type: string
+          required: true
+          pattern: '^imsi-[0-9]{1,15}$'
+        - name: pduSessionId
+          type: integer
+          required: true
+          minimum: 0
+          maximum: 255
+        - name: contextKind
+          type: string
+          required: true
+          enum: [sc, pa, upn, ssm, iam, ups, ca, saa]
+
+    - backendOperationId: openamsm.nf.metrics.read
+      effect: READ
+      handler: openamsmMetricsRead
+      serviceKey: openamsm-nf-metrics
+      source:
+        sourceId: openamsm-amf-init-c
+        operationId: listMetricsResource
+        sourceSymbol: amf_dump_ue_info
+        method: GET
+        path: /metrics
+      request:
+        mediaType: application/json
+      response:
+        mediaTypes: [application/json]
+        schemaRef: metricsPage
+      arguments:
+        - name: resourceKind
+          type: string
+          required: true
+          enum: [amf.ue-info, amf.gnb-info, smf.pdu-info]
+        - name: page
+          type: integer
+          required: false
+          minimum: 0
+          default: 0
+        - name: pageSize
+          type: integer
+          required: false
+          minimum: 1
+          maximum: 100
+          default: 100
+
+    - backendOperationId: protocol.nas.5gsm.release-request.decode
+      effect: READ
+      handler: openamsmNASCodecRead
+      serviceKey: openamsm-nas-codec
+      source:
+        sourceId: free5gc-nas-v1.3.1
+        operationId: PDUSessRelReq
+      request:
+        mediaType: application/json
+      response:
+        mediaTypes: [application/json]
+      arguments:
+        - name: n1_sm
+          type: object
+          required: true
+      artifactSlots:
+        inputs:
+          - slot: n1Message
+            pointer: /n1_sm
+            mediaType: application/vnd.3gpp.5gnas
+            required: true
+        outputs: []
+
+  # Standalone JSON Schema sources of the public Tool contracts. The Codec
+  # output Schema is the normative F03.05 file exported byte-for-byte.
+  schemaFiles:
+    - id: urn:wtlab:ca-client-tools:openamsm:mas-context-read-query:v1
+      path: schemas/mas-context-read-query.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:mas-context-result:v1
+      path: schemas/mas-context-result.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:metrics-read-query:v1
+      path: schemas/metrics-read-query.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:metrics-page:v1
+      path: schemas/metrics-page.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-query:v1
+      path: schemas/codec-release-request-query.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-output:v1
+      path: schemas/codec/nas-pdu-session-release-request-output.schema.json
+  tools:
+    - callableId: ca-client-tools.openamsm.smf.mas.context.read
+      backendOperationId: openamsm.smf.mas.context.read
+      kind: observation
+      effect: READ
+      ownerOutcomes: [SUCCEEDED, FAILED]
+      capabilities: [openamsm.smf.mas.context.read]
+      queryContextSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:mas-context-read-query:v1
+      outputSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:mas-context-result:v1
+
+    - callableId: ca-client-tools.openamsm.nf.metrics.read
+      backendOperationId: openamsm.nf.metrics.read
+      kind: observation
+      effect: READ
+      ownerOutcomes: [SUCCEEDED, FAILED]
+      capabilities: [openamsm.nf.metrics.read]
+      queryContextSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:metrics-read-query:v1
+      outputSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:metrics-page:v1
+
+    - callableId: ca-client-tools.codec.nas.5gsm.release-request.decode
+      backendOperationId: protocol.nas.5gsm.release-request.decode
+      kind: observation
+      effect: READ
+      ownerOutcomes: [SUCCEEDED, FAILED]
+      capabilities: [protocol.nas.5gsm.release-request.decode]
+      queryContextSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-query:v1
+      outputSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-output:v1

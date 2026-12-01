@@ -1,0 +1,22 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:wtlab:ca-client-tools:openamsm:mas-context-read-query:v1
+title: OpenAMSM SMF MAS context read
+description: >-
+  Public query context of one OpenAMSM SMF MAS context read. `contextKind` is a
+  closed selector over the eight reviewed SMF context families; it selects a
+  private backend route inside the Provider and is never a Callable selector.
+type: object
+additionalProperties: false
+required: [supi, pduSessionId, contextKind]
+properties:
+  supi:
+    type: string
+    minLength: 6
+    maxLength: 20
+  pduSessionId:
+    type: integer
+    minimum: 0
+    maximum: 255
+  contextKind:
+    type: string
+    enum: [sc, pa, upn, ssm, iam, ups, ca, saa]

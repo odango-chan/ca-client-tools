@@ -199,4 +199,29 @@ The format above is implemented with these exact, tested boundaries:
 - **Release workflow.** Generates the package once, runs the real `ca-skill-compiler v2.1.0` link gate (including a broken-`$ref` negative), stages the identical `interface/` tree into all three platform archives, publishes the standalone interface ZIP, verifies archive/ZIP identity and includes every asset in `SHA256SUMS`. The publish job then downloads the released assets and re-verifies the checksums.
 - **Not implemented here.** Host-side package loading/registration is `ca-agent-demo#241`; Skill Studio ZIP import is `ca-skill-studio-demo#261`. This repository does not claim either. `BUILT` remains `NOT_ADMITTED`.
 
+### Provider 2.0.0 candidate (Issue #47)
+
+The Issue #47 candidate adds a second canonical source,
+`contracts/provider-bindings/v3/provider-bindings.yaml`, with the private
+Catalog identity `ca-client-tools.provider-bindings/v3` and the fixed 3/3
+public closure (SMF context READ, NF metrics READ, NAS 0xD1 Codec READ). The
+Codec output Schema is exported byte-for-byte from the normative design file,
+and the generated Runtime Bindings sidecar uses
+`ca.tool-provider-runtime-bindings/v2` with the typed `n1Message` artifact
+slot.
+
+Until the Compiler `/2` Interface Package contract is formally published, the
+generator refuses to build a v3 package unless `--test-fixture-only` is set.
+The staged package then carries a `TEST_FIXTURE_ONLY` marker, and `verify`
+requires the marker to be byte-identical. Such a candidate is a local runtime
+and conformance fixture only:
+
+- `ca-client-tools-release generate|verify --catalog contracts/provider-bindings/v3/provider-bindings.yaml --test-fixture-only`
+  proves deterministic Provider-side generation;
+- formal Compiler `/2` Build/Verify/Release, the Compiler link gate, Provider
+  2.0.0 publication and G0-06/07 PASS remain **NOT_RUN**;
+- the emitted package keeps the frozen `connectionagent.io/interface-package/v1alpha1`
+  fixture shape until the formal `/2` contract exists; this is not a claim that
+  the fixture is a formally linkable 1.6.0 package.
+
 **Release boundary:** no tag, binary publish, SDK behavior or compiler compatibility claim without the exact generated assets and the compiler link gate.

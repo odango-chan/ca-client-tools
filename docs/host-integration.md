@@ -35,6 +35,22 @@ example `smf.mas.sc.context.query`) are Host-owned names; the Provider's
 mapping or Skill dependency remains a Host/owner contract and is not
 introduced by this repository.
 
+## Provider 2.0.0 candidate: Host Artifact Channel v2 (Issue #47)
+
+The Provider 2.0.0 candidate consumes the no-hash
+`ca-host.artifact-store/v2` channel fixed by the SR-026 T2 design: a closed
+seven-field bootstrap (`apiVersion`, `baseUrl`, `processToken`,
+`requestTimeoutMs`, `maxArtifactBytes`, `maxAggregateBytes`, `maxAttachments`),
+`GET`/`POST` under `/v2/artifacts`, and no SHA-256 or digest wire field. The
+historical v1 six-field bootstrap and `/v1/artifacts` path are rejected; there
+is no v1↔v2 adapter or fallback. A missing channel makes artifact-bearing
+bindings `NOT_CONFIGURED` before any remote I/O.
+
+The v1 contract below remains the accepted historical record for the released
+v1.2.0 Provider. No external v2 fixture is vendored in this repository yet, and
+formal Host SR-010 integration against Provider 2.0.0 is **NOT_RUN**; this
+candidate proves only the Provider-side local channel behavior.
+
 ## P1 Host Artifact Store dependency: published and pinned
 
 The Host Artifact Store contract is now **published and pinned**. P1 is

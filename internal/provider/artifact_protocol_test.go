@@ -19,6 +19,7 @@ func (r *artifactLimitsRuntime) ArtifactLimits() (ArtifactLimits, bool) {
 
 func artifactChannelValue() map[string]any {
 	return map[string]any{
+		"apiVersion":        ArtifactChannelAPIVersionV2,
 		"baseUrl":           "http://127.0.0.1:53211",
 		"processToken":      "fixture-process-token-not-a-secret",
 		"requestTimeoutMs":  int64(3000),
@@ -68,7 +69,8 @@ func TestInitializeArtifactChannel(t *testing.T) {
 	} else {
 		t.Fatalf("effective artifact limits = %#v", channel)
 	}
-	if captured.BaseURL != "http://127.0.0.1:53211" || captured.ProcessToken != "fixture-process-token-not-a-secret" ||
+	if captured.APIVersion != ArtifactChannelAPIVersionV2 ||
+		captured.BaseURL != "http://127.0.0.1:53211" || captured.ProcessToken != "fixture-process-token-not-a-secret" ||
 		captured.MaxArtifactBytes != 1048576 || captured.MaxAttachments != 8 {
 		t.Fatalf("runtime channel config = %+v", captured)
 	}
@@ -97,6 +99,9 @@ func TestInitializeWithoutArtifactChannel(t *testing.T) {
 
 func TestInitializeArtifactChannelMalformed(t *testing.T) {
 	cases := map[string]func(map[string]any){
+		"missing api version":   func(value map[string]any) { delete(value, "apiVersion") },
+		"v1 api version":        func(value map[string]any) { value["apiVersion"] = "ca-host.artifact-store/v1" },
+		"empty api version":     func(value map[string]any) { value["apiVersion"] = "" },
 		"missing process token": func(value map[string]any) { delete(value, "processToken") },
 		"extra member":          func(value map[string]any) { value["origin"] = "http://127.0.0.1:1" },
 		"non-loopback host":     func(value map[string]any) { value["baseUrl"] = "http://0.0.0.0:53211" },

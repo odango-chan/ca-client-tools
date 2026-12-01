@@ -38,9 +38,10 @@ const (
 	artifactN1ResponseBytes     = "n1-response-bytes"
 )
 
-// fakeChannel is a deterministic in-process test double of the pinned Host
-// Artifact Store channel. It implements the contract GET/POST endpoints and the
-// stable error registry; no byte is ever written to a filesystem.
+// fakeChannel is a deterministic in-process test double of the Provider 2.0.0
+// Host Artifact Channel v2 (ca-host.artifact-store/v2, no-hash). It implements
+// the /v2/artifacts GET/POST endpoints and the stable error registry; no byte is
+// ever written to a filesystem and no digest is exchanged.
 type fakeChannel struct {
 	t      *testing.T
 	server *httptest.Server
@@ -79,6 +80,7 @@ func newFakeChannel(t *testing.T) *fakeChannel {
 
 func (c *fakeChannel) config() provider.ArtifactChannelConfig {
 	return provider.ArtifactChannelConfig{
+		APIVersion:        provider.ArtifactChannelAPIVersionV2,
 		BaseURL:           c.server.URL,
 		ProcessToken:      c.token,
 		RequestTimeout:    2 * time.Second,
@@ -110,8 +112,8 @@ func (c *fakeChannel) handle(writer http.ResponseWriter, request *http.Request) 
 		return
 	}
 	switch {
-	case request.Method == http.MethodGet && strings.HasPrefix(request.URL.EscapedPath(), "/v1/artifacts/"):
-		reference := strings.TrimPrefix(request.URL.EscapedPath(), "/v1/artifacts/")
+	case request.Method == http.MethodGet && strings.HasPrefix(request.URL.EscapedPath(), "/v2/artifacts/"):
+		reference := strings.TrimPrefix(request.URL.EscapedPath(), "/v2/artifacts/")
 		c.mutex.Lock()
 		c.getCount++
 		input, found := c.inputs[reference]
@@ -124,20 +126,21 @@ func (c *fakeChannel) handle(writer http.ResponseWriter, request *http.Request) 
 			writeFakeChannelError(writer, http.StatusNotFound, "ARTIFACT_NOT_FOUND")
 			return
 		}
-		digest := sha256.Sum256(input.body)
+		// The v2 channel is no-hash: media type, exact Content-Length and the
+		// bytes only. No digest header is produced or expected.
 		writer.Header().Set("Content-Type", input.mediaType)
 		writer.Header().Set("Content-Length", fmt.Sprintf("%d", len(input.body)))
-		writer.Header().Set("X-CA-Artifact-Sha256", hex.EncodeToString(digest[:]))
 		writer.WriteHeader(http.StatusOK)
 		_, _ = writer.Write(input.body)
-	case request.Method == http.MethodPost && request.URL.EscapedPath() == "/v1/artifacts":
+	case request.Method == http.MethodPost && request.URL.EscapedPath() == "/v2/artifacts":
 		body, _ := io.ReadAll(io.LimitReader(request.Body, 8<<20))
 		upload := fakeChannelUpload{
 			invocationID: request.Header.Get("X-CA-Invocation"),
 			slot:         request.Header.Get("X-CA-Slot"),
 			contentType:  request.Header.Get("Content-Type"),
 			body:         body,
-			digest:       request.Header.Get("X-CA-Artifact-Sha256"),
+			// Captured only to prove the v2 channel never sends a digest.
+			digest: request.Header.Get("X-CA-Artifact-Sha256"),
 		}
 		c.mutex.Lock()
 		c.postCount++
@@ -150,15 +153,14 @@ func (c *fakeChannel) handle(writer http.ResponseWriter, request *http.Request) 
 		c.uploads = append(c.uploads, upload)
 		index := len(c.uploads)
 		c.mutex.Unlock()
-		sum := sha256.Sum256(body)
 		tag := sha256.Sum256([]byte(fmt.Sprintf("staged-%d-%s", index, upload.slot)))
 		reference := "art_" + base64.RawURLEncoding.EncodeToString(tag[:32])
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
+		// No sha256 member: the v2 channel stages by reference, size and slot.
 		_ = json.NewEncoder(writer).Encode(map[string]any{
 			"artifactRef": reference,
 			"size":        len(body),
-			"sha256":      hex.EncodeToString(sum[:]),
 		})
 	default:
 		writeFakeChannelError(writer, http.StatusForbidden, "ARTIFACT_FORBIDDEN")
@@ -497,9 +499,9 @@ func TestRuntimeArtifactBinaryRoundtrip(t *testing.T) {
 		string(uploads[0].body) != artifactBinaryUpstreamBytes {
 		t.Fatalf("binary down upload = %+v", uploads)
 	}
-	expectedDigest := sha256.Sum256([]byte(artifactBinaryUpstreamBytes))
-	if uploads[0].digest != hex.EncodeToString(expectedDigest[:]) {
-		t.Fatalf("binary down digest = %q", uploads[0].digest)
+	// The v2 channel is no-hash: the Provider must not transmit a digest field.
+	if uploads[0].digest != "" {
+		t.Fatalf("binary down upload carried a digest header %q on the no-hash v2 channel", uploads[0].digest)
 	}
 }
 
@@ -714,19 +716,19 @@ func TestRuntimeArtifactTransferFailuresProduceNoResult(t *testing.T) {
 	runtime := artifactRuntimeWithChannel(t, upstream.server.URL, channel.config(), true)
 	reference, _ := channel.stageInput("application/octet-stream", []byte("stored-bytes"))
 
-	// Digest mismatch on the input stream.
+	// Size mismatch on the input stream: the v2 channel has no digest, so the
+	// exact declared Content-Length/bounds are the integrity check.
 	channel.getHook = func(writer http.ResponseWriter, _ *http.Request, _ string) bool {
 		writer.Header().Set("Content-Type", "application/octet-stream")
-		writer.Header().Set("Content-Length", "4")
-		writer.Header().Set("X-CA-Artifact-Sha256", strings.Repeat("0", 64))
+		writer.Header().Set("Content-Length", "9")
 		writer.WriteHeader(http.StatusOK)
 		_, _ = writer.Write([]byte("diff"))
 		return true
 	}
-	if _, err := runtime.Invoke(context.Background(), artifactBinaryUpID, "inv-digest", map[string]any{
+	if _, err := runtime.Invoke(context.Background(), artifactBinaryUpID, "inv-size-mismatch", map[string]any{
 		"body": map[string]any{"artifactRef": reference},
 	}); faultCode(t, err) != provider.CodeArtifactTransferFailed {
-		t.Fatalf("digest mismatch fault = %v", err)
+		t.Fatalf("size mismatch fault = %v", err)
 	}
 
 	// Output staging failure after a successful upstream response: no reference

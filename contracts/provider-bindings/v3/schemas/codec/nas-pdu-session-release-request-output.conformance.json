@@ -1,0 +1,1241 @@
+{
+  "schema": "nas-pdu-session-release-request-output.schema.json",
+  "description": "Normative conformance fixtures for the NAS 5GSM Release Request Codec READ output. The schema enforces structural and status/diagnostic joint constraints; x-ca-normative-invariants and this fixture set cover cross-field rules that standard JSON Schema cannot express.",
+  "normativeInvariants": [
+    "totalBits == rawLength * 8",
+    "consumedBits == 0 if status == INVALID",
+    "consumedBits == 32 for UNSUPPORTED_MESSAGE",
+    "32 <= consumedBits < totalBits for UNSUPPORTED_IE/DUPLICATE_IE",
+    "consumedBits == totalBits for SUCCESS, PARTIAL and NOT_QUALIFIED",
+    "PARTIAL requires non-empty ieToDo",
+    "SUCCESS/NOT_QUALIFIED/UNSUPPORTED_MESSAGE/UNSUPPORTED_IE/DUPLICATE_IE/INVALID require empty ieToDo",
+    "diagnostics contains exactly one RAW_BYTES_PRESERVED",
+    "SUCCESS implies all qualification flags true and ieToDo empty",
+    "status != SUCCESS implies qualified == false",
+    "reencodeVerified == true implies reencodeEligible == true",
+    "INVALID implies no header/message, messageType == UNKNOWN and messageTypeCode == 0"
+  ],
+  "cases": [
+    {
+      "id": "success_header_only_d1",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_truncated_3_octets",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "INVALID",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 0,
+        "rawLength": 3,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 0,
+          "totalBits": 24,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_LENGTH_INVALID",
+            "message": "nas_length_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid_wrong_epd",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "INVALID",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 0,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 0,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_HEADER_INVALID",
+            "message": "nas_header_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unsupported_message_d4",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "PDU_SESSION_RELEASE_COMPLETE",
+        "messageTypeCode": 212,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "MESSAGE_TYPE_OUT_OF_SCOPE",
+            "message": "message_type_out_of_scope"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 7
+        }
+      }
+    },
+    {
+      "id": "unsupported_message_unknown",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 193,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "MESSAGE_TYPE_UNKNOWN",
+            "message": "message_type_unknown"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "unsupported_ie",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_UNKNOWN_IEI",
+            "message": "nas_unknown_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "duplicate_ie",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "DUPLICATE_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 6,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 48,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_DUPLICATE_IEI",
+            "message": "nas_duplicate_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "partial_ie_todo",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "PARTIAL",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 40,
+          "ieToDo": [
+            123
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_IE_TODO",
+            "message": "nas_ie_todo"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "not_qualified",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "NOT_QUALIFIED",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_NOT_QUALIFIED",
+            "message": "nas_not_qualified"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "not_qualified_roundtrip_mismatch",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "protocol": "NAS",
+        "status": "NOT_QUALIFIED",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_ROUND_TRIP_MISMATCH",
+            "message": "nas_round_trip_mismatch"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_unsupported_message_d1_209",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "invalid_empty_diagnostics",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_with_header",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "INVALID",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 0,
+        "rawLength": 3,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 0,
+          "totalBits": 24,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_LENGTH_INVALID",
+            "message": "nas_length_invalid"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "invalid_success_without_eligible",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": false,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_unknown_with_out_of_scope",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 193,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "MESSAGE_TYPE_OUT_OF_SCOPE",
+            "message": "message_type_out_of_scope"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "invalid_partial_without_todo",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "PARTIAL",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 40,
+          "ieToDo": [
+            123
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_duplicate_raw_diagnostic",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_both_invalid_codes",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "INVALID",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 0,
+        "rawLength": 3,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 0,
+          "totalBits": 24,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_HEADER_INVALID",
+            "message": "nas_header_invalid"
+          },
+          {
+            "code": "NAS_LENGTH_INVALID",
+            "message": "nas_length_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid_unsupported_ie_with_message",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_UNKNOWN_IEI",
+            "message": "nas_unknown_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_duplicate_ie_with_message",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "DUPLICATE_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 6,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 48,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_DUPLICATE_IEI",
+            "message": "nas_duplicate_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_unsupported_message_with_message",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "PDU_SESSION_RELEASE_COMPLETE",
+        "messageTypeCode": 212,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "MESSAGE_TYPE_OUT_OF_SCOPE",
+            "message": "message_type_out_of_scope"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 7
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_partial_empty_ie_todo",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "PARTIAL",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_IE_TODO",
+            "message": "nas_ie_todo"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_unsupported_message_structural_false",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_MESSAGE",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 193,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "MESSAGE_TYPE_UNKNOWN",
+            "message": "message_type_unknown"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "invalid_not_qualified_with_todo",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "NOT_QUALIFIED",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": [
+            123
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_NOT_QUALIFIED",
+            "message": "nas_not_qualified"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_cursor_nonzero",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "INVALID",
+        "messageType": "UNKNOWN",
+        "messageTypeCode": 0,
+        "rawLength": 3,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": false,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 8,
+          "totalBits": 24,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_LENGTH_INVALID",
+            "message": "nas_length_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross_field_bad_total_bits",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 24,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "cross_field_bad_consumed_bits",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "invalid_success_consumed_below_32",
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "SUCCESS",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": true,
+          "qualified": true,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 16,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "cross_field_partial_cursor_not_total",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "PARTIAL",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 40,
+          "ieToDo": [
+            123
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_IE_TODO",
+            "message": "nas_ie_todo"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "cross_field_not_qualified_cursor_not_total",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "NOT_QUALIFIED",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": true,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": true,
+          "reencodeEligible": true,
+          "reencodeVerified": true,
+          "consumedBits": 32,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_NOT_QUALIFIED",
+            "message": "nas_not_qualified"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        },
+        "message": {}
+      }
+    },
+    {
+      "id": "cross_field_unsupported_ie_cursor_at_total",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "UNSUPPORTED_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 4,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 32,
+          "totalBits": 32,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_UNKNOWN_IEI",
+            "message": "nas_unknown_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    },
+    {
+      "id": "cross_field_duplicate_ie_cursor_at_total",
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "protocol": "NAS",
+        "status": "DUPLICATE_IE",
+        "messageType": "PDU_SESSION_RELEASE_REQUEST",
+        "messageTypeCode": 209,
+        "rawLength": 5,
+        "qualification": {
+          "complete": false,
+          "qualified": false,
+          "rawPreserved": true,
+          "structuralParse": true,
+          "projectionValid": false,
+          "reencodeEligible": false,
+          "reencodeVerified": false,
+          "consumedBits": 40,
+          "totalBits": 40,
+          "ieToDo": []
+        },
+        "diagnostics": [
+          {
+            "code": "RAW_BYTES_PRESERVED",
+            "message": "raw_bytes_preserved"
+          },
+          {
+            "code": "NAS_DUPLICATE_IEI",
+            "message": "nas_duplicate_iei"
+          }
+        ],
+        "header": {
+          "extendedProtocolDiscriminator": 46,
+          "pduSessionIdentity": 5,
+          "procedureTransactionIdentity": 1
+        }
+      }
+    }
+  ]
+}

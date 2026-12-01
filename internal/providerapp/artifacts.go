@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/odango-chan/ca-client-tools/internal/artifactchannel"
+	"github.com/odango-chan/ca-client-tools/internal/catalog"
 	"github.com/odango-chan/ca-client-tools/internal/provider"
 	"github.com/odango-chan/ca-client-tools/internal/sbi/executor"
 )
@@ -73,6 +74,27 @@ func artifactSlotsForOperation(operation executor.Operation) *provider.ArtifactS
 		return nil
 	}
 	return slots
+}
+
+// convertArtifactSlots converts a Catalog v3 typed-artifact descriptor into the
+// Provider-visible closed descriptor. No origin, path or token is carried.
+func convertArtifactSlots(slots *catalog.ArtifactSlots) *provider.ArtifactSlots {
+	if slots == nil {
+		return nil
+	}
+	convert := func(entries []catalog.ArtifactSlot) []provider.ArtifactSlot {
+		result := make([]provider.ArtifactSlot, 0, len(entries))
+		for _, entry := range entries {
+			result = append(result, provider.ArtifactSlot{
+				Slot:      entry.Slot,
+				Pointer:   entry.Pointer,
+				MediaType: entry.MediaType,
+				Required:  entry.Required,
+			})
+		}
+		return result
+	}
+	return &provider.ArtifactSlots{Inputs: convert(slots.Inputs), Outputs: convert(slots.Outputs)}
 }
 
 // publicationPointer derives the result location from the private catalog
