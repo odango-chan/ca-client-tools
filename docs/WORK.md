@@ -40,13 +40,19 @@ Implemented:
 
 Local gates: Windows and Linux `go test ./...`, `go vet ./...`, `gofmt` and a
 native build pass. The staged Package candidate
-(`dist/provider-2.0.0-rc.1`, ignored by Git) carries a `TEST_FIXTURE_ONLY`
-marker. `ca-client-tools-release generate|verify --test-fixture-only` accepts
-it. Formal Compiler `/2` Interface Package Build/Verify/Release is **NOT_RUN**;
-the Host SR-010 integration and official Provider 2.0.0 interoperability are
-also **NOT_RUN**. No Provider 2.0.0 release, merge or G0-06/07 PASS is claimed
-by this candidate. Full commands, digests and non-claims:
-[candidate evidence](evidence/provider-2-0-0-codec-read-20261201.md).
+(`dist/provider-2.0.0-rc.1`, ignored by Git) is a local runtime fixture; the
+generated Interface Package is now natively
+`connectionagent.io/interface-package/2` and is validated against the frozen
+Compiler `/2` schema. The real Compiler `/2` `check`/`build`/`verify` gate passed
+locally against Compiler 3.0.0 (`CA_SKILLC2`), and a legacy `v1alpha1` manifest
+fails closed with `API_VERSION_MISMATCH`; that gate is **NOT_RUN** in CI because
+Compiler 3.0.0 is a freeze candidate without a release binary. The Host SR-010
+integration and official Provider 2.0.0 interoperability remain **NOT_RUN**. No
+Provider 2.0.0 release, merge or G0-06/07 PASS is claimed by this candidate. The
+remaining release gates (including Provider release acceptance, `G0-06`) stay
+open. Full commands and non-claims:
+[candidate evidence](evidence/provider-2-0-0-codec-read-20261201.md) and
+[/2 emission evidence](evidence/issue-45-interface-package-2-20261201.md).
 
 ## Runtime-only Development bindings (published in v1.2.0)
 
@@ -129,10 +135,21 @@ Implemented in this release:
    `ca-client-tools_interface_<version>.zip` contains only the Interface
    Package; `SHA256SUMS` covers every asset. The workflow verifies the archive
    and ZIP identity before upload and re-verifies the published checksums.
-6. **Compiler link gate.** The release and CI workflows download the pinned
-   `ca-skill-compiler v2.1.0` binary (SHA-256 verified) and run
-   `build-development` against the generated package and the example Skill in
-   `examples/interface-package-skill/`. A broken `$ref` negative case must fail.
+6. **Compiler link gate (historical v1.1.0).** The v1.1.0 release and CI
+   workflows downloaded the pinned `ca-skill-compiler v2.1.0` binary
+   (SHA-256 verified) and ran `build-development` against the generated
+   package and the example Skill. That v1alpha5/v1alpha1 gate is **removed** on
+   current main: the generator emits only
+   `connectionagent.io/interface-package/2`, and the real Compiler `/2` gate is
+   `CA_SKILLC2=<skillc2> go test ./internal/interfacepkg -run TestCompiler2`.
+   It is **NOT_RUN** in CI until Compiler 3.0.0 releases.
+
+The v1.1.0 items above are historical. Current main emits the `/2` Interface
+Package from the Provider 2.0.0 catalog
+(`contracts/provider-bindings/v3/provider-bindings.yaml`) and no longer emits
+`tool-catalog.yaml`/`capabilities.json` or a `TEST_FIXTURE_ONLY` marker; see the
+Issue #47 candidate section above and
+[the release package contract](tool-provider-release-package-vnext.md).
 
 ### Typed MAS execution (Development, not Interface-published)
 

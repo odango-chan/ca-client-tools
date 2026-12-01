@@ -1,10 +1,17 @@
-# Provider 2.0.0 candidate evidence: 0xD1 Codec READ (2026-12-01)
+﻿# Provider 2.0.0 candidate evidence: 0xD1 Codec READ (2026-12-01)
 
 **Issue:** [ca-client-tools#47](https://github.com/odango-chan/ca-client-tools/issues/47)
 ([SR-026][T2], first 0xD1 PDU Session Release Request Codec READ slice)
 
 **Status:** IMPLEMENTED CANDIDATE / local gates PASS / formal Provider 2.0.0
 Package and Host acceptance **NOT_RUN**.
+
+**Note (2026-12-01, Issue #45):** this record documents the pre-`/2` fixture
+shape (`TEST_FIXTURE_ONLY` marker, `--test-fixture-only`, v1alpha1 package).
+Current main removes that generator path and emits
+`connectionagent.io/interface-package/2`; see
+[/2 emission evidence](issue-45-interface-package-2-20261201.md). The NOT_RUN and
+non-claim statements below remain accurate.
 
 **Branch:** `feat/issue-47-codec-read-20261201`
 

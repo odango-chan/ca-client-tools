@@ -181,6 +181,11 @@ type InterfaceIdentity struct {
 	Name      string
 	Publisher string
 	Owner     string
+	// PublisherID and PublisherKind are the Compiler `/2` Publisher identity the
+	// generated Interface Package manifest must declare. The frozen v1alpha1 wire
+	// carried only the bare Publisher name.
+	PublisherID   string
+	PublisherKind string
 }
 
 // SchemaSource is one standalone JSON Schema source file of a public Tool

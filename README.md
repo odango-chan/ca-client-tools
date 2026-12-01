@@ -41,6 +41,16 @@ commit-proof or reconcile contract for a Provider mutation binding.
 `ca-client-tools-release generate|verify` produces and checks the package
 deterministically. See [the release package contract](docs/tool-provider-release-package-vnext.md).
 
+> **Current main (Provider 2.0.0 candidate).** The release generator now emits
+> the native Compiler `/2` Interface Package
+> `connectionagent.io/interface-package/2` (`languageTarget=connectionagent.io/v1.6.0`)
+> from `contracts/provider-bindings/v3/provider-bindings.yaml`:
+> `interface/package.json` plus standalone JSON Schemas, with the `/2` export
+> kinds `capability`/`callable`/`schema` and no digest, checksum or signature.
+> The v1alpha1 generator path and `tool-catalog.yaml`/`capabilities.json` wire
+> files were removed; a v1alpha1 package fails `API_VERSION_MISMATCH` at the
+> Compiler. The v1.1.0 description above is the historical published release.
+
 The **Host-owned artifact channel is implemented**, not merely designed.
 With the published [Host Artifact Store contract](https://github.com/odango-chan/ca-agent/blob/2c0b07f2eaff3bc1020bfc6775ef9bf09e3052ae/docs/design/host-artifact-store-v1.md),
 the Provider accepts invocation-scoped artifact references at declared slots

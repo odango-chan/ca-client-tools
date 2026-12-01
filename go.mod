@@ -4,6 +4,7 @@ go 1.26.2
 
 require (
 	github.com/free5gc/nas v1.3.1
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.9
 	golang.org/x/net v0.62.0

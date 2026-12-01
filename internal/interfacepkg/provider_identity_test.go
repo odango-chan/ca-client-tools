@@ -57,7 +57,6 @@ func TestProviderManifestMatchesBinary(t *testing.T) {
 		CatalogPath:     filepath.Join(root, CatalogPathV3),
 		PackageVersion:  version,
 		ProviderVersion: version,
-		TestFixtureOnly: true,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -215,7 +214,6 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 		CatalogPath:     filepath.Join(root, CatalogPathV3),
 		PackageVersion:  version,
 		ProviderVersion: version,
-		TestFixtureOnly: true,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -399,7 +397,6 @@ func TestRuntimeBindingsV2SeparatesPackageAndProviderVersions(t *testing.T) {
 		CatalogPath:     filepath.Join(root, CatalogPathV3),
 		PackageVersion:  packageVersion,
 		ProviderVersion: providerVersion,
-		TestFixtureOnly: true,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)

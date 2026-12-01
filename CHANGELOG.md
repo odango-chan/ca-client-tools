@@ -4,6 +4,50 @@ All notable changes to CA Client Tools are documented here. Provider protocol
 versioning and the local CLI contract are separate; this changelog records
 product releases, not wire-protocol compatibility promises.
 
+## [Unreleased] — Provider 2.0.0 candidate: native `/2` Interface Package
+
+### Changed
+
+- The release generator now emits the Compiler `/2` Interface Package
+  `connectionagent.io/interface-package/2`
+  (`languageTarget=connectionagent.io/v1.6.0`) natively from
+  `contracts/provider-bindings/v3/provider-bindings.yaml`: one closed manifest
+  (`package.json`) plus standalone JSON Schema exports. The `/2` export kinds
+  are `capability`, `callable`, `schema` and optional `evidenceGuarantee`, with
+  `publisher {id, kind}` and `files[]{path}`.
+- The package carries **no** digest, `sha256`, checksum, signature or trust
+  field; export IDs are stable Schema/Callable/Capability identities, not
+  catalog file paths.
+- The legacy `connectionagent.io/interface-package/v1alpha1` generator branch,
+  the `tool-catalog.yaml`/`capabilities.json` wire files and the
+  `TEST_FIXTURE_ONLY` marker/`--test-fixture-only` flag were **removed**. The
+  Compiler has no v1alpha1 compatibility path, so a legacy manifest fails
+  `API_VERSION_MISMATCH`.
+- The v3 Catalog `metadata.interface` now declares the `/2` Publisher identity
+  (`publisherId: urn:wtlab:ca-client-tools`, `publisherKind: provider`).
+- `provider.yaml` remains the Host runtime binding (version, protocol, snapshot
+  digest, public→private binding map); its digest is not a `/2` package field.
+
+### Added
+
+- Pinned frozen Compiler `/2` schema copy
+  `contracts/interface-package-2.schema.json` (source note with compiler commit
+  `0edefe7` and exact SHA-256) validated with
+  `github.com/santhosh-tekuri/jsonschema/v6`.
+- Contract/schema-conformance and negative tests (digest rejection, Capability/
+  Callable cardinality, observation⇒READ, Schema-only package rules) and a real
+  Compiler `/2` `skillc2 check`/`build`/`verify` gate (`CA_SKILLC2`) plus a
+  v1alpha1 `API_VERSION_MISMATCH` negative.
+- `examples/interface-package-2-skill/` CA-SL 1.6.0 consumer fixture replacing
+  the removed v1alpha5 example.
+
+### Deliberate limitations
+
+- Compiler 3.0.0 is a freeze candidate without a release binary, so the `/2`
+  link gate is **NOT_RUN** in CI. A package that passes `skillc2 check` is
+  consumable, not qualified: Provider 2.0.0 acceptance (`G0-06`) stays MISSING.
+- No Provider 2.0.0 tag, release or merge is created by this change.
+
 ## [1.1.0] — Compiler Interface Package and runtime binding
 
 ### Included

@@ -1,4 +1,4 @@
-# Release process
+﻿# Release process
 
 Status: **v1.1.0 published.** The latest stable release is
 [v1.1.0](https://github.com/odango-chan/ca-client-tools/releases/tag/v1.1.0),
@@ -57,6 +57,12 @@ artifact-bearing genericSBI operation whose response media could be mixed or
 otherwise non-projectable.
 
 ## Release artifacts
+
+> **Historical v1.1.0 record.** The v1.1.0 artifacts below were the published
+> v1alpha1/v1alpha5 shape. Current main emits `connectionagent.io/interface-package/2`
+> and no longer generates `tool-catalog.yaml`/`capabilities.json`; the next
+> release must publish the `/2` package described by the current
+> [release package contract](tool-provider-release-package-vnext.md).
 
 The tag-triggered workflow publishes:
 
@@ -141,22 +147,26 @@ go test -tags providerfixture -race -count=1 ./internal/providerapp/ ./internal/
 go build ./...
 ```
 
-Generate and verify the release package:
+Generate and verify the release package (current main emits the Compiler `/2`
+Interface Package from the Provider 2.0.0 catalog; `.` is ignored by Git):
 
 ```bash
-go run ./cmd/ca-client-tools-release generate --out /tmp/release --version 1.1.0 --provider-version 1.1.0
-go run ./cmd/ca-client-tools-release verify   --out /tmp/release --version 1.1.0 --provider-version 1.1.0
+go run ./cmd/ca-client-tools-release generate --catalog contracts/provider-bindings/v3/provider-bindings.yaml --out /tmp/release --version 1.1.0 --provider-version 1.1.0
+go run ./cmd/ca-client-tools-release verify   --catalog contracts/provider-bindings/v3/provider-bindings.yaml --out /tmp/release --version 1.1.0 --provider-version 1.1.0
 ```
 
-Run the real Compiler link gate (downloads the pinned `ca-skill-compiler
-v2.1.0` binary; verify its SHA-256 before use):
+Run the real Compiler `/2` link gate. Compiler 3.0.0 is a freeze candidate with
+no release binary, so this gate is **NOT_RUN** in CI and must be run locally
+against a Compiler checkout (never fake a PASS):
 
 ```bash
-curl -sSLo /tmp/skillc https://github.com/odango-chan/ca-skill-compiler/releases/download/v2.1.0/skillc-v2.1.0-linux-amd64
-echo "11da056ae5fff416de1fcfacd0a3535a4392a2b2d7349d928f41e1928398b568  /tmp/skillc" | sha256sum -c -
-chmod +x /tmp/skillc
-CA_SKILLC=/tmp/skillc go test ./internal/interfacepkg -count=1 -v
+(cd /path/to/ca-skill-compiler && go build -o /tmp/skillc2 ./cmd/skillc2)
+CA_SKILLC2=/tmp/skillc2 go test ./internal/interfacepkg -run TestCompiler2 -count=1 -v
 ```
+
+A package that passes `skillc2 check` is **consumable, not qualified**; Provider
+2.0.0 acceptance (`G0-06`) stays MISSING. The legacy `ca-skill-compiler v2.1.0`
+`build-development` gate was removed with the deleted v1alpha1/v1alpha5 wire.
 
 Live acceptance is separate from these local gates. Use the exact procedures and
 pinned inputs in the dated evidence records. Never convert a missing lab,
