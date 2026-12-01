@@ -271,3 +271,36 @@ func hasDiagnostic(diagnostics []Diagnostic, code string) bool {
 	}
 	return false
 }
+
+func TestDecodeReleaseRequestRejectsMalformedNestedEPCO(t *testing.T) {
+	// The outer TLV-E framing is valid (length=5), but the nested EPCO option
+	// declares five value octets while only one remains. The pinned Free5GC
+	// decoder must reject this instead of the facade calling it NOT_QUALIFIED.
+	input := []byte{0x2e, 0x05, 0x01, 0xd1, 0x7b, 0x00, 0x05, 0x80, 0x00, 0x01, 0x05, 0x00}
+	result := DecodeReleaseRequest(input)
+	if result.Status != StatusInvalid {
+		t.Fatalf("status = %s, want INVALID: %+v", result.Status, result)
+	}
+	if result.Complete || result.ProjectionValid || result.StructuralParse {
+		t.Fatalf("malformed EPCO was marked complete/valid: %+v", result)
+	}
+	if result.Header != nil || result.MessageType != MessageTypeUnknown || result.MessageTypeCode != 0 {
+		t.Fatalf("malformed EPCO retained a parsed message header: %+v", result)
+	}
+	if result.ConsumedBits != 0 || result.TotalBits != len(input)*8 {
+		t.Fatalf("cursor = %d/%d, want 0/%d", result.ConsumedBits, result.TotalBits, len(input)*8)
+	}
+	if !hasDiagnostic(result.Diagnostics, DiagNASLengthInvalid) {
+		t.Fatalf("diagnostics = %+v, want NAS_LENGTH_INVALID", result.Diagnostics)
+	}
+	encoded, err := MarshalOutput(RenderOutput(result))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if err := CheckSchema(encoded); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	if err := CheckInvariants(encoded); err != nil {
+		t.Fatalf("invariants: %v", err)
+	}
+}
