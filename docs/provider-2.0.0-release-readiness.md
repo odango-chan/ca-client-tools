@@ -45,6 +45,7 @@
 `.github/workflows/release.yml` 增加了授权门禁：
 
 - 触发：`v*` tag push（真实发布）或 `workflow_dispatch`（新增 `dry_run` 默认 true、`confirm_release` 默认 false）；
+- dry-run 可指定 `dry_run_ref`（branch/commit，仅 `dry_run=true` 时允许）：检出未发布源码、使用合成版本 `v0.0.0` 构建并跑真实 Compiler `/2` 门禁，绝不发布；`release_tag` 的 tag 校验仅在非 dry-run-ref 路径执行。
 - **发布前必须**：仓库变量 `PROVIDER_RELEASE_APPROVED = "true"`（显式发布授权，由总控设置）；dispatch 还必须 `dry_run=false` 且 `confirm_release=true`；
 - 未满足授权：tag push 直接 `::error::` 失败；dispatch 默认只构建/校验并上传 workflow artifact，不创建 Release；
 - 已入仓的真实编译器 `/2` 门禁与 verify/字节一致性检查在构建阶段继续执行。
