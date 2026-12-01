@@ -1,7 +1,10 @@
 # Runtime-only Provider binding sidecar (v1)
 
-Status: **implemented release contract**. First published by `ca-client-tools`
-v1.2.0. Tracked by [ca-client-tools#37](https://github.com/odango-chan/ca-client-tools/issues/37).
+Status: **historical v1 contract** (Provider 2.0.0 emits
+`ca.tool-provider-runtime-bindings/v2` with `$ref` into the public
+`interface/schemas/*`; the separate `runtime/schemas/` tree is not produced by
+the native `/2` generator). First published by `ca-client-tools` v1.2.0;
+tracked by [ca-client-tools#37](https://github.com/odango-chan/ca-client-tools/issues/37).
 
 The sidecar is the thin, private execution mapping between the Host Runtime and
 the Provider process. It is **not** a public ToolCatalog:

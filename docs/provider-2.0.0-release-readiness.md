@@ -11,10 +11,10 @@
 |---|---|
 | 语言目标 | `connectionagent.io/v1.6.0`（仅此一项） |
 | Interface Package | `connectionagent.io/interface-package/2`（`publisher{id,kind=provider}`，`capability`/`callable`/`schema` exports，`files[]{path}` 无 digest） |
-| Provider 运行时绑定 | `provider.yaml`（Host runtime binding：版本/协议/snapshot digest/public→private binding map）+ `runtime-bindings.yaml` + `runtime/schemas/`（Runtime-only，不是公开 Tool） |
+| Provider 运行时绑定 | `provider.yaml`（Host runtime binding：版本/协议/snapshot digest/public→private binding map）+ `runtime-bindings.yaml`（`ca.tool-provider-runtime-bindings/v2`；`$ref` 指向公开 `interface/schemas/*`，无独立 `runtime/` 树） |
 | 生成输入 | `contracts/provider-bindings/v3/provider-bindings.yaml`（v2 catalog 因单 Callable/Capability 规则被拒绝生成） |
 | 可执行资产 | `ca-client-tools` windows/amd64、linux/amd64、linux/arm64（`CGO_ENABLED=0`，`-trimpath -buildvcs=false`） |
-| 归档 | 平台 zip/tar.gz（含二进制 + `interface/` + `provider.yaml` + `runtime-bindings.yaml` + `runtime/schemas/` + README/CHANGELOG）、OS-neutral `ca-client-tools_interface_<ver>.zip`（仅 `/2` Interface Package）、`SHA256SUMS` |
+| 归档 | 平台 zip/tar.gz（含二进制 + `interface/` + `provider.yaml` + `runtime-bindings.yaml` + README/CHANGELOG）、OS-neutral `ca-client-tools_interface_<ver>.zip`（仅 `/2` Interface Package）、`SHA256SUMS` |
 | **BREAKING** | 移除 `interface-package/v1alpha1` 输出、`tool-catalog.yaml`/`capabilities.json` wire、`TEST_FIXTURE_ONLY` 标记与 `--test-fixture-only`；Compiler 无 v1alpha1 兼容路径 |
 
 ## 2. 验证矩阵（当前真实证据）
