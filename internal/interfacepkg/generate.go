@@ -1,10 +1,18 @@
 // Package interfacepkg deterministically generates the Compiler Interface
 // Package and the Provider runtime manifest from the single canonical Tool
-// definition source: contracts/provider-bindings/v2/provider-bindings.yaml and
+// definition source: contracts/provider-bindings/v3/provider-bindings.yaml and
 // its standalone Schema source files.
 //
+// The generated Interface Package is natively
+// connectionagent.io/interface-package/2 with
+// languageTarget=connectionagent.io/v1.6.0. There is no compatibility path:
+// the Compiler rejects the legacy connectionagent.io/interface-package/v1alpha1
+// wire with API_VERSION_MISMATCH, and this generator no longer emits it. The
+// legacy v1alpha1 generation branch and its ToolCatalog/CapabilityCatalog wire
+// files were removed rather than kept as a dual track.
+//
 // Nothing in this package authors public Tool data. Every callable identity,
-// Schema reference, Effect, Owner outcome, Capability membership and private
+// Schema reference, Effect, Callable kind, Capability membership and private
 // backend binding is read from the catalog; the generator only formats the two
 // frozen views (Compiler Interface Package and Host runtime binding).
 package interfacepkg
@@ -19,6 +27,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -31,31 +40,32 @@ import (
 // Frozen interface identities. The generated package must use exactly these;
 // changing them requires a new Compiler contract, not a generator tweak.
 const (
-	InterfacePackageAPIVersion = "connectionagent.io/interface-package/v1alpha1"
-	LanguageTarget             = "connectionagent.io/v1alpha5"
-	ToolCatalogAPIVersion      = "connectionagent.io/toolcatalog/v1alpha4"
-	ToolCatalogKind            = "ToolCatalog"
-	RuntimeBindingAPIVersion   = "ca.tool-provider-runtime-binding/v1"
+	// InterfacePackageAPIVersion is the only Interface Package API this
+	// generator emits. It is the frozen Compiler `/2` contract.
+	InterfacePackageAPIVersion = "connectionagent.io/interface-package/2"
+	// LanguageTarget is the only CA-SL language target of the `/2` surface.
+	LanguageTarget             = "connectionagent.io/v1.6.0"
 	RuntimeBindingAPIVersionV2 = "ca.tool-provider-runtime-binding/v2"
 	ProviderProtocol           = "ca-client-tools.provider/v2"
 	InterfacePackagePath       = "interface"
 	ProviderManifestName       = "provider.yaml"
 	PackageManifestName        = "package.json"
-	ToolCatalogName            = "tool-catalog.yaml"
-	CapabilitiesName           = "capabilities.json"
 	snapshotDigestDomain       = "CA-SKILL-DEPENDENCY-SNAPSHOT\x00v1\x00"
 )
 
-// CatalogPath is the frozen v1.2.0 canonical Tool definition.
+// CatalogPath is the frozen v1.2.0 canonical Tool definition. It is the legacy
+// v1alpha1 Catalog; the `/2` generator rejects it explicitly.
 const CatalogPath = "contracts/provider-bindings/v2/provider-bindings.yaml"
 
-// CatalogPathV3 is the Provider 2.0.0 canonical Tool definition.
+// CatalogPathV3 is the Provider 2.0.0 canonical Tool definition. It is the only
+// Catalog the `/2` generator accepts.
 const CatalogPathV3 = "contracts/provider-bindings/v3/provider-bindings.yaml"
 
-// TestFixtureMarkerName marks a staged package generated before the Compiler
-// `/2` formal Interface Package contract exists. Such a package is a runtime
-// fixture candidate only: it is not a formal Build/Verify/Release PASS.
-const TestFixtureMarkerName = "TEST_FIXTURE_ONLY"
+// Compiler `/2` Schema dialects accepted by this generator.
+const (
+	SchemaDialectG4        = "g4"
+	SchemaDialectOpenAPI30 = "openapi-3.0"
+)
 
 // Options are the exact inputs of one deterministic generation.
 type Options struct {
@@ -65,13 +75,6 @@ type Options struct {
 	PackageVersion string
 	// ProviderVersion is the Provider binary identity reported by initialize.
 	ProviderVersion string
-	// OwnerDir is the pinned OpenAMSM Owner publication directory. When empty
-	// the repository default is used.
-	OwnerDir string
-	// TestFixtureOnly marks the staged package as a pre-Compiler-`/2` runtime
-	// fixture candidate. It is required for a v3 Catalog package until the
-	// formal Compiler Interface Package contract is published.
-	TestFixtureOnly bool
 }
 
 // Result is the generated package plus the identities the release must publish.
@@ -86,7 +89,6 @@ type Result struct {
 	RuntimeBindingsManifest []byte
 	RuntimeBindingsDigest   string
 	RuntimeBindingsFiles    []GeneratedFile
-	TestFixtureOnly         bool
 }
 
 // GeneratedFile is one deterministic interface file (path is package-relative).
@@ -114,6 +116,11 @@ func Generate(options Options) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("interfacepkg: %w", err)
 	}
+	if loaded.APIVersion != catalog.APIVersionV3 {
+		return nil, fmt.Errorf(
+			"interfacepkg: catalog %q is not the Provider 2.0.0 catalog %q; the legacy connectionagent.io/interface-package/v1alpha1 emission was removed and only connectionagent.io/interface-package/2 is emitted",
+			loaded.APIVersion, catalog.APIVersionV3)
+	}
 	if loaded.Interface == nil {
 		return nil, fmt.Errorf("interfacepkg: catalog does not declare a public interface identity")
 	}
@@ -126,65 +133,43 @@ func Generate(options Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	toolCatalog, err := renderToolCatalog(loaded)
-	if err != nil {
-		return nil, err
-	}
-	capabilities, err := renderCapabilities(loaded)
+	exports, err := buildExports(loaded, schemaByID)
 	if err != nil {
 		return nil, err
 	}
 
-	files := make([]GeneratedFile, 0, len(schemaFiles)+2)
-	files = append(files, GeneratedFile{Path: ToolCatalogName, Bytes: toolCatalog})
-	files = append(files, GeneratedFile{Path: CapabilitiesName, Bytes: capabilities})
-	for _, schema := range schemaFiles {
-		files = append(files, GeneratedFile{Path: schema.Path, Bytes: schema.Bytes})
-	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
-
-	exports := make([]packageExport, 0, len(loaded.Tools)+len(loaded.SchemaFiles)+1)
-	for _, tool := range loaded.Tools {
-		exports = append(exports, packageExport{Kind: "CallableCatalog", ID: tool.CallableID, Path: ToolCatalogName})
-	}
-	capabilityIDs := capabilityIDs(loaded)
-	for _, capability := range capabilityIDs {
-		exports = append(exports, packageExport{Kind: "CapabilityCatalog", ID: capability, Path: CapabilitiesName})
-	}
-	schemaIDs := make([]string, 0, len(schemaByID))
-	for id := range schemaByID {
-		schemaIDs = append(schemaIDs, id)
-	}
-	sort.Strings(schemaIDs)
-	for _, id := range schemaIDs {
-		exports = append(exports, packageExport{Kind: "Schema", ID: id, Path: schemaByID[id].Path})
-	}
-
-	digests := make([]packageFile, 0, len(files))
-	for _, file := range files {
-		digests = append(digests, packageFile{Path: file.Path, SHA256: "sha256:" + sha256Hex(file.Bytes)})
+	declaredFiles := make([]packageFile, 0, len(schemaFiles))
+	for _, file := range schemaFiles {
+		declaredFiles = append(declaredFiles, packageFile{Path: file.Path})
 	}
 	manifest := packageManifest{
 		APIVersion:     InterfacePackageAPIVersion,
 		PackageID:      loaded.Interface.PackageID,
 		Version:        options.PackageVersion,
 		LanguageTarget: LanguageTarget,
-		Publisher:      loaded.Interface.Publisher,
-		Dependencies:   []packageDependency{},
-		Exports:        exports,
-		Files:          digests,
+		Publisher: packagePublisher{
+			ID:   loaded.Interface.PublisherID,
+			Kind: loaded.Interface.PublisherKind,
+		},
+		Dependencies: []packageDependency{},
+		Exports:      exports,
+		Files:        declaredFiles,
+	}
+	if err := validateManifest(&manifest); err != nil {
+		return nil, fmt.Errorf("interfacepkg: generated Interface Package is not a valid /2 contract: %w", err)
 	}
 	manifestBytes, err := encodeJSON(manifest)
 	if err != nil {
 		return nil, err
 	}
-	all := append([]GeneratedFile{{Path: PackageManifestName, Bytes: manifestBytes}}, files...)
+	all := append([]GeneratedFile{{Path: PackageManifestName, Bytes: manifestBytes}}, schemaFiles...)
 	sort.Slice(all, func(i, j int) bool { return all[i].Path < all[j].Path })
 	snapshotDigest := SnapshotDigest(all)
 
 	// The Host compares the manifest digest with the running Provider. The
 	// Provider reports the base artifact digest extended by the fixed typed MAS
-	// closure, exactly as newRuntime computes it at startup.
+	// closure, exactly as newRuntime computes it at startup. This digest is a
+	// Host runtime-binding value; it is never part of the `/2` package manifest.
 	if err := catalog.InstallTypedMASBindings(loaded); err != nil {
 		return nil, fmt.Errorf("interfacepkg: typed MAS closure: %w", err)
 	}
@@ -196,35 +181,12 @@ func Generate(options Options) (*Result, error) {
 		})
 	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].PublicCallableID < bindings[j].PublicCallableID })
-	providerAPIVersion := RuntimeBindingAPIVersion
-	var runtimePackage *runtimebindings.Package
-	if loaded.APIVersion == catalog.APIVersionV3 {
-		if !options.TestFixtureOnly {
-			return nil, fmt.Errorf("interfacepkg: a v3 package requires TestFixtureOnly until the Compiler /2 Interface Package contract is published")
-		}
-		providerAPIVersion = RuntimeBindingAPIVersionV2
-		runtimePackage, err = runtimebindings.GenerateV2(loaded, options.ProviderVersion, options.PackageVersion)
-		if err != nil {
-			return nil, fmt.Errorf("interfacepkg: %w", err)
-		}
-	} else {
-		ownerDir := options.OwnerDir
-		if ownerDir == "" {
-			// The canonical catalog lives at <root>/contracts/provider-bindings/v2,
-			// so the repository root is two levels above its directory. This keeps
-			// the default independent of the process working directory.
-			ownerDir = filepath.Join(filepath.Dir(options.CatalogPath), "..", "..", "..", filepath.FromSlash(runtimebindings.OwnerDirectory))
-		}
-		runtimePackage, err = runtimebindings.Generate(runtimebindings.Options{
-			OwnerDir:        ownerDir,
-			ProviderVersion: options.ProviderVersion,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("interfacepkg: %w", err)
-		}
+	runtimePackage, err := runtimebindings.GenerateV2(loaded, options.ProviderVersion, options.PackageVersion)
+	if err != nil {
+		return nil, fmt.Errorf("interfacepkg: %w", err)
 	}
 	provider := providerManifest{
-		APIVersion:              providerAPIVersion,
+		APIVersion:              RuntimeBindingAPIVersionV2,
 		ProviderID:              "ca-client-tools.sbi",
 		ProviderVersion:         options.ProviderVersion,
 		Protocol:                ProviderProtocol,
@@ -255,8 +217,94 @@ func Generate(options Options) (*Result, error) {
 		RuntimeBindingsManifest: runtimePackage.Sidecar,
 		RuntimeBindingsDigest:   sha256Digest(runtimePackage.Sidecar),
 		RuntimeBindingsFiles:    runtimeFiles,
-		TestFixtureOnly:         options.TestFixtureOnly,
 	}, nil
+}
+
+// buildExports formats the `/2` export set from the canonical Tool/Schema
+// source. It fails closed on anything the Compiler `/2` golden rules cannot
+// express: exactly one Callable per Capability, exactly one Capability claim per
+// Callable, observation => READ, and resolvable input/output Schema references.
+func buildExports(loaded *catalog.Catalog, schemaByID map[string]GeneratedFile) ([]packageExport, error) {
+	owner := loaded.Interface.Owner
+	exports := make([]packageExport, 0, 2*len(loaded.Tools)+len(schemaByID))
+	claimed := make(map[string]string, len(loaded.Tools))
+	callableIDs := make(map[string]bool, len(loaded.Tools))
+	for _, tool := range loaded.Tools {
+		if len(tool.Capabilities) != 1 {
+			return nil, fmt.Errorf(
+				"interfacepkg: Tool %q declares %d Capabilities; Compiler /2 requires exactly one Capability per Callable",
+				tool.CallableID, len(tool.Capabilities))
+		}
+		capabilityID := tool.Capabilities[0]
+		if previous, duplicate := claimed[capabilityID]; duplicate {
+			return nil, fmt.Errorf(
+				"interfacepkg: Capability %q is claimed by Callable %q and Callable %q; Compiler /2 requires exactly one Callable per Capability",
+				capabilityID, previous, tool.CallableID)
+		}
+		claimed[capabilityID] = tool.CallableID
+		if callableIDs[tool.CallableID] {
+			return nil, fmt.Errorf("interfacepkg: duplicate Callable identity %q", tool.CallableID)
+		}
+		callableIDs[tool.CallableID] = true
+		if tool.Kind != "operation" && tool.Kind != "observation" {
+			return nil, fmt.Errorf("interfacepkg: Tool %q declares callableKind %q; /2 accepts operation or observation", tool.CallableID, tool.Kind)
+		}
+		if tool.Effect != catalog.EffectRead && tool.Effect != catalog.EffectMutation {
+			return nil, fmt.Errorf("interfacepkg: Tool %q declares effect %q; /2 accepts READ or MUTATION", tool.CallableID, tool.Effect)
+		}
+		if tool.Kind == "observation" && tool.Effect != catalog.EffectRead {
+			return nil, fmt.Errorf("interfacepkg: observation Tool %q must have Effect=READ", tool.CallableID)
+		}
+		inputRef := tool.InputSchemaID
+		if tool.Kind == "observation" {
+			// An observation's Compiler callable input is its query-context
+			// Schema; the catalog rejects an observation that declares
+			// inputSchema instead.
+			inputRef = tool.QueryContextSchemaID
+		}
+		if inputRef == "" {
+			return nil, fmt.Errorf("interfacepkg: Tool %q does not declare an input Schema", tool.CallableID)
+		}
+		if _, declared := schemaByID[inputRef]; !declared {
+			return nil, fmt.Errorf("interfacepkg: Tool %q input Schema %q is not exported", tool.CallableID, inputRef)
+		}
+		if _, declared := schemaByID[tool.OutputSchemaID]; !declared {
+			return nil, fmt.Errorf("interfacepkg: Tool %q output Schema %q is not exported", tool.CallableID, tool.OutputSchemaID)
+		}
+		exports = append(exports,
+			packageExport{Kind: "capability", ID: capabilityID, Owner: owner, Callables: []string{tool.CallableID}},
+			packageExport{
+				Kind:            "callable",
+				ID:              tool.CallableID,
+				Owner:           owner,
+				CallableKind:    tool.Kind,
+				Effect:          string(tool.Effect),
+				InputSchemaRef:  inputRef,
+				OutputSchemaRef: tool.OutputSchemaID,
+			},
+		)
+	}
+	schemaIDs := make([]string, 0, len(schemaByID))
+	for id := range schemaByID {
+		schemaIDs = append(schemaIDs, id)
+	}
+	sort.Strings(schemaIDs)
+	for _, id := range schemaIDs {
+		exports = append(exports, packageExport{
+			Kind:    "schema",
+			ID:      id,
+			Owner:   owner,
+			Dialect: SchemaDialectG4,
+			Path:    schemaByID[id].Path,
+		})
+	}
+	sort.Slice(exports, func(i, j int) bool {
+		if exports[i].Kind != exports[j].Kind {
+			return exports[i].Kind < exports[j].Kind
+		}
+		return exports[i].ID < exports[j].ID
+	})
+	return exports, nil
 }
 
 // Write stages one generated package: <out>/interface/* and <out>/provider.yaml.
@@ -283,20 +331,8 @@ func (result *Result) Write(out string) error {
 			return err
 		}
 	}
-	if result.TestFixtureOnly {
-		if err := os.WriteFile(filepath.Join(out, TestFixtureMarkerName), []byte(testFixtureMarkerText), 0o644); err != nil {
-			return err
-		}
-	}
 	return os.WriteFile(filepath.Join(out, ProviderManifestName), result.ProviderManifest, 0o644)
 }
-
-// testFixtureMarkerText is deliberately explicit: this is not a formal
-// Compiler `/2` Interface Package and not a Provider 2.0.0 release PASS.
-const testFixtureMarkerText = "TEST_FIXTURE_ONLY\n" +
-	"Compiler /2 Interface Package contract is not published.\n" +
-	"Provider 2.0.0 formal Build/Verify/Release: NOT_RUN.\n" +
-	"This staged package is for local runtime and conformance tests only.\n"
 
 // Verify checks an already staged package against a fresh generation from the
 // same canonical catalog. Any difference is a hard failure.
@@ -315,15 +351,11 @@ func Verify(out string, options Options) (*Result, error) {
 			return nil, fmt.Errorf("interfacepkg: staged %s differs from the canonical generation", file.Path)
 		}
 	}
-	entries, err := os.ReadDir(interfaceDir)
-	if err != nil {
-		return nil, err
-	}
 	expectedPaths := make(map[string]bool, len(expected.Files))
 	for _, file := range expected.Files {
 		expectedPaths[file.Path] = true
 	}
-	actualPaths := make([]string, 0, len(entries))
+	actualPaths := make([]string, 0)
 	var walk func(string, string) error
 	walk = func(root, relative string) error {
 		children, err := os.ReadDir(filepath.Join(root, relative))
@@ -366,24 +398,16 @@ func Verify(out string, options Options) (*Result, error) {
 			return nil, fmt.Errorf("interfacepkg: staged runtime file %s differs from the canonical generation", file.Path)
 		}
 	}
-	markerPath := filepath.Join(out, TestFixtureMarkerName)
-	if expected.TestFixtureOnly {
-		actual, err := os.ReadFile(markerPath)
-		if err != nil {
-			return nil, fmt.Errorf("interfacepkg: staged fixture package is missing %s: %w", TestFixtureMarkerName, err)
-		}
-		if string(actual) != testFixtureMarkerText {
-			return nil, fmt.Errorf("interfacepkg: staged %s differs from the canonical marker", TestFixtureMarkerName)
-		}
-	} else if _, err := os.Stat(markerPath); err == nil {
-		return nil, fmt.Errorf("interfacepkg: staged package contains an unexpected %s marker", TestFixtureMarkerName)
-	}
 	return expected, nil
 }
 
 // SnapshotDigest computes the frozen CA-SKILL-DEPENDENCY-SNAPSHOT v1 digest.
 // Paths are sorted by their raw bytes; every file, including package.json, is
 // covered. Input order is not significant.
+//
+// The digest is a Host runtime-binding value, not a `/2` package field: the
+// Interface Package contract deliberately defines no digest and the manifest
+// must not carry one.
 func SnapshotDigest(files []GeneratedFile) string {
 	ordered := append([]GeneratedFile(nil), files...)
 	sort.Slice(ordered, func(i, j int) bool { return ordered[i].Path < ordered[j].Path })
@@ -405,15 +429,24 @@ func SnapshotDigest(files []GeneratedFile) string {
 	return "sha256:" + hex.EncodeToString(hash.Sum(nil))
 }
 
+// packageManifest is the closed connectionagent.io/interface-package/2 wire
+// shape. Every object is emitted without unknown or optional-absent fields, so
+// the serialized manifest satisfies the frozen additionalProperties:false
+// schema.
 type packageManifest struct {
 	APIVersion     string              `json:"apiVersion"`
 	PackageID      string              `json:"packageId"`
 	Version        string              `json:"version"`
 	LanguageTarget string              `json:"languageTarget"`
-	Publisher      string              `json:"publisher"`
+	Publisher      packagePublisher    `json:"publisher"`
 	Dependencies   []packageDependency `json:"dependencies"`
 	Exports        []packageExport     `json:"exports"`
 	Files          []packageFile       `json:"files"`
+}
+
+type packagePublisher struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
 }
 
 type packageDependency struct {
@@ -422,15 +455,200 @@ type packageDependency struct {
 	Version   string `json:"version"`
 }
 
+// packageExport is the union of the four `/2` export kinds. Kind selects which
+// optional fields are emitted; a zero field is omitted so that a capability
+// export never serializes callable fields and vice versa.
 type packageExport struct {
-	Kind string `json:"kind"`
-	ID   string `json:"id"`
-	Path string `json:"path"`
+	Kind            string   `json:"kind"`
+	ID              string   `json:"id"`
+	Owner           string   `json:"owner"`
+	Callables       []string `json:"callables,omitempty"`
+	CallableKind    string   `json:"callableKind,omitempty"`
+	Effect          string   `json:"effect,omitempty"`
+	InputSchemaRef  string   `json:"inputSchemaRef,omitempty"`
+	OutputSchemaRef string   `json:"outputSchemaRef,omitempty"`
+	ScopePolicyRef  string   `json:"scopePolicyRef,omitempty"`
+	Dialect         string   `json:"dialect,omitempty"`
+	Path            string   `json:"path,omitempty"`
+	Pointer         string   `json:"pointer,omitempty"`
 }
 
 type packageFile struct {
-	Path   string `json:"path"`
-	SHA256 string `json:"sha256"`
+	Path string `json:"path"`
+}
+
+var (
+	packageIDPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+	posixPathPattern = regexp.MustCompile(`^[^/\\:][^/\\:]*(?:/[^/\\:]+)*$`)
+	pointerPattern   = regexp.MustCompile(`^(#|#/.*)$`)
+)
+
+// validateManifest enforces the `/2` rules the JSON Schema cannot express plus
+// the closed shape this generator emits. It is deliberately independent of the
+// pinned Schema file so it can be unit-tested with synthetic manifests.
+func validateManifest(manifest *packageManifest) error {
+	if manifest.APIVersion != InterfacePackageAPIVersion {
+		return fmt.Errorf("apiVersion must be %s", InterfacePackageAPIVersion)
+	}
+	if manifest.LanguageTarget != LanguageTarget {
+		return fmt.Errorf("languageTarget must be %s", LanguageTarget)
+	}
+	if !packageIDPattern.MatchString(manifest.PackageID) || len(manifest.PackageID) > 512 {
+		return fmt.Errorf("packageId %q is not a stable package identity", manifest.PackageID)
+	}
+	if manifest.Version == "" || len(manifest.Version) > 80 {
+		return fmt.Errorf("version must be non-empty and at most 80 characters")
+	}
+	if manifest.Publisher.ID == "" || len(manifest.Publisher.ID) > 240 {
+		return fmt.Errorf("publisher.id must be non-empty and at most 240 characters")
+	}
+	switch manifest.Publisher.Kind {
+	case catalog.PublisherKindOwner, catalog.PublisherKindProvider,
+		catalog.PublisherKindHostContext, catalog.PublisherKind3GPPCommon:
+	default:
+		return fmt.Errorf("publisher.kind %q is not a /2 Publisher kind", manifest.Publisher.Kind)
+	}
+	if manifest.Dependencies == nil {
+		return fmt.Errorf("dependencies must be an explicit array (possibly empty)")
+	}
+	if manifest.Exports == nil || len(manifest.Exports) == 0 {
+		return fmt.Errorf("exports must contain at least one export")
+	}
+	if manifest.Files == nil || len(manifest.Files) == 0 {
+		return fmt.Errorf("files must contain at least one file")
+	}
+	aliases := make(map[string]bool, len(manifest.Dependencies))
+	for _, dependency := range manifest.Dependencies {
+		if dependency.Alias == "" || len(dependency.Alias) > 128 {
+			return fmt.Errorf("dependency alias must be non-empty and at most 128 characters")
+		}
+		if aliases[dependency.Alias] {
+			return fmt.Errorf("duplicate dependency alias %q", dependency.Alias)
+		}
+		aliases[dependency.Alias] = true
+		if !packageIDPattern.MatchString(dependency.PackageID) || dependency.Version == "" {
+			return fmt.Errorf("dependency %q identity is incomplete", dependency.Alias)
+		}
+	}
+	files := make(map[string]bool, len(manifest.Files))
+	for _, file := range manifest.Files {
+		if !posixPathPattern.MatchString(file.Path) || len(file.Path) > 240 {
+			return fmt.Errorf("file path %q is not a normalized POSIX package path", file.Path)
+		}
+		if files[file.Path] {
+			return fmt.Errorf("duplicate file path %q", file.Path)
+		}
+		files[file.Path] = true
+	}
+	callables := make(map[string]packageExport, len(manifest.Exports))
+	schemas := make(map[string]packageExport, len(manifest.Exports))
+	claimed := make(map[string]string, len(manifest.Exports))
+	seen := make(map[string]bool, len(manifest.Exports))
+	capabilityCount, callableCount, schemaCount, evidenceCount := 0, 0, 0, 0
+	for _, export := range manifest.Exports {
+		if export.ID == "" || export.Owner == "" {
+			return fmt.Errorf("export id and owner are required")
+		}
+		key := export.Kind + "\x00" + export.ID
+		if seen[key] {
+			return fmt.Errorf("duplicate %s export %q", export.Kind, export.ID)
+		}
+		seen[key] = true
+		switch export.Kind {
+		case "capability":
+			capabilityCount++
+			if len(export.Callables) != 1 {
+				return fmt.Errorf("Capability %q must have exactly one Callable membership", export.ID)
+			}
+			if export.CallableKind != "" || export.Effect != "" || export.InputSchemaRef != "" ||
+				export.OutputSchemaRef != "" || export.ScopePolicyRef != "" || export.Dialect != "" ||
+				export.Path != "" || export.Pointer != "" {
+				return fmt.Errorf("Capability %q carries fields of another export kind", export.ID)
+			}
+			callableID := export.Callables[0]
+			if previous, duplicate := claimed[callableID]; duplicate && previous != export.ID {
+				return fmt.Errorf("Callable %q belongs to more than one Capability", callableID)
+			}
+			claimed[callableID] = export.ID
+		case "callable":
+			callableCount++
+			if export.CallableKind != "operation" && export.CallableKind != "observation" {
+				return fmt.Errorf("Callable %q callableKind must be operation or observation", export.ID)
+			}
+			if export.Effect != "READ" && export.Effect != "MUTATION" {
+				return fmt.Errorf("Callable %q effect must be READ or MUTATION", export.ID)
+			}
+			if export.CallableKind == "observation" && export.Effect != "READ" {
+				return fmt.Errorf("observation Callable %q must have Effect=READ", export.ID)
+			}
+			if export.InputSchemaRef == "" || export.OutputSchemaRef == "" {
+				return fmt.Errorf("Callable %q input/output Schema references are required", export.ID)
+			}
+			if len(export.Callables) != 0 || export.Dialect != "" || export.Path != "" || export.Pointer != "" {
+				return fmt.Errorf("Callable %q carries fields of another export kind", export.ID)
+			}
+			callables[export.ID] = export
+		case "schema":
+			schemaCount++
+			if export.Dialect != SchemaDialectG4 && export.Dialect != SchemaDialectOpenAPI30 {
+				return fmt.Errorf("Schema %q dialect must be g4 or openapi-3.0", export.ID)
+			}
+			if export.Path == "" || !files[export.Path] {
+				return fmt.Errorf("Schema %q path is not declared in files", export.ID)
+			}
+			if export.Pointer != "" && !pointerPattern.MatchString(export.Pointer) {
+				return fmt.Errorf("Schema %q pointer is not an RFC 6901 fragment", export.ID)
+			}
+			if len(export.Callables) != 0 || export.CallableKind != "" || export.Effect != "" ||
+				export.InputSchemaRef != "" || export.OutputSchemaRef != "" {
+				return fmt.Errorf("Schema %q carries fields of another export kind", export.ID)
+			}
+			schemas[export.ID] = export
+		case "evidenceGuarantee":
+			evidenceCount++
+			if export.Path == "" || !files[export.Path] {
+				return fmt.Errorf("evidenceGuarantee %q path is not declared in files", export.ID)
+			}
+			if len(export.Callables) != 0 || export.CallableKind != "" || export.Effect != "" ||
+				export.InputSchemaRef != "" || export.OutputSchemaRef != "" ||
+				export.Dialect != "" || export.Pointer != "" {
+				return fmt.Errorf("evidenceGuarantee %q carries fields of another export kind", export.ID)
+			}
+		default:
+			return fmt.Errorf("unknown export kind %q", export.Kind)
+		}
+	}
+	for _, capability := range manifest.Exports {
+		if capability.Kind != "capability" || len(capability.Callables) != 1 {
+			continue
+		}
+		if _, ok := callables[capability.Callables[0]]; !ok {
+			return fmt.Errorf("Capability %q membership does not resolve to a Callable", capability.ID)
+		}
+	}
+	for _, callable := range callables {
+		if _, resolved := claimed[callable.ID]; !resolved {
+			return fmt.Errorf("Callable %q is not claimed by exactly one Capability", callable.ID)
+		}
+		if _, ok := schemas[callable.InputSchemaRef]; !ok {
+			return fmt.Errorf("Callable %q input Schema %q is not exported", callable.ID, callable.InputSchemaRef)
+		}
+		if _, ok := schemas[callable.OutputSchemaRef]; !ok {
+			return fmt.Errorf("Callable %q output Schema %q is not exported", callable.ID, callable.OutputSchemaRef)
+		}
+	}
+	// Schema-only package rules: zero Capability and zero Callable is legal, but
+	// then at least one Schema must be exported and no evidenceGuarantee may be
+	// present. An empty or evidence-only package is not schema-only.
+	if capabilityCount == 0 && callableCount == 0 {
+		if schemaCount == 0 {
+			return fmt.Errorf("Schema-only Interface Package must export at least one Schema")
+		}
+		if evidenceCount > 0 {
+			return fmt.Errorf("Schema-only Interface Package must not export evidenceGuarantee")
+		}
+	}
+	return nil
 }
 
 type providerManifest struct {
@@ -455,109 +673,6 @@ type transportBinding struct {
 type runtimeBinding struct {
 	PublicCallableID   string `yaml:"publicCallableId"`
 	BackendOperationID string `yaml:"backendOperationId"`
-}
-
-func renderToolCatalog(loaded *catalog.Catalog) ([]byte, error) {
-	document := toolCatalog{
-		APIVersion: ToolCatalogAPIVersion,
-		Kind:       ToolCatalogKind,
-	}
-	document.Metadata.Name = loaded.Interface.Name
-	document.Metadata.Owner = loaded.Interface.Owner
-	document.Spec.Contracts = make([]toolContract, 0, len(loaded.Tools))
-	for _, tool := range loaded.Tools {
-		contract := toolContract{
-			Kind:          tool.Kind,
-			ID:            tool.CallableID,
-			Effect:        string(tool.Effect),
-			OwnerOutcomes: append([]string(nil), tool.OwnerOutcomes...),
-		}
-		if tool.InputSchemaID != "" {
-			contract.InputSchema = &schemaRef{Ref: tool.InputSchemaID}
-		}
-		if tool.QueryContextSchemaID != "" {
-			contract.QueryContextSchema = &schemaRef{Ref: tool.QueryContextSchemaID}
-		}
-		contract.OutputSchema = &schemaRef{Ref: tool.OutputSchemaID}
-		if tool.ReceiptSchemaID != "" {
-			contract.ReceiptSchema = &schemaRef{Ref: tool.ReceiptSchemaID}
-		}
-		document.Spec.Contracts = append(document.Spec.Contracts, contract)
-	}
-	return encodeYAML(document)
-}
-
-type toolCatalog struct {
-	APIVersion string `yaml:"apiVersion"`
-	Kind       string `yaml:"kind"`
-	Metadata   struct {
-		Name  string `yaml:"name"`
-		Owner string `yaml:"owner"`
-	} `yaml:"metadata"`
-	Spec struct {
-		Contracts []toolContract `yaml:"contracts"`
-	} `yaml:"spec"`
-}
-
-type toolContract struct {
-	Kind               string     `yaml:"kind"`
-	ID                 string     `yaml:"id"`
-	Effect             string     `yaml:"effect"`
-	OwnerOutcomes      []string   `yaml:"ownerOutcomes"`
-	InputSchema        *schemaRef `yaml:"inputSchema,omitempty"`
-	QueryContextSchema *schemaRef `yaml:"queryContextSchema,omitempty"`
-	OutputSchema       *schemaRef `yaml:"outputSchema,omitempty"`
-	ReceiptSchema      *schemaRef `yaml:"receiptSchema,omitempty"`
-}
-
-type schemaRef struct {
-	Ref string `yaml:"$ref"`
-}
-
-func renderCapabilities(loaded *catalog.Catalog) ([]byte, error) {
-	ids := capabilityIDs(loaded)
-	document := capabilityDocument{Capabilities: make([]capability, 0, len(ids))}
-	for _, id := range ids {
-		members := make([]capabilityMember, 0)
-		for _, tool := range loaded.Tools {
-			for _, capabilityID := range tool.Capabilities {
-				if capabilityID == id {
-					members = append(members, capabilityMember{CallableID: tool.CallableID})
-				}
-			}
-		}
-		sort.Slice(members, func(i, j int) bool { return members[i].CallableID < members[j].CallableID })
-		document.Capabilities = append(document.Capabilities, capability{ID: id, Members: members})
-	}
-	return encodeJSON(document)
-}
-
-type capabilityDocument struct {
-	Capabilities []capability `json:"capabilities"`
-}
-
-type capability struct {
-	ID      string             `json:"id"`
-	Members []capabilityMember `json:"members"`
-}
-
-type capabilityMember struct {
-	CallableID string `json:"callableId"`
-}
-
-func capabilityIDs(loaded *catalog.Catalog) []string {
-	seen := make(map[string]bool)
-	ids := make([]string, 0)
-	for _, tool := range loaded.Tools {
-		for _, id := range tool.Capabilities {
-			if !seen[id] {
-				seen[id] = true
-				ids = append(ids, id)
-			}
-		}
-	}
-	sort.Strings(ids)
-	return ids
 }
 
 // loadSchemaSources reads every declared standalone Schema source, converts it

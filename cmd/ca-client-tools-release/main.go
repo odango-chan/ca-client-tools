@@ -33,7 +33,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: ca-client-tools-release generate|verify --out DIR --version VERSION --provider-version VERSION [--catalog PATH] [--test-fixture-only]")
+	fmt.Fprintln(os.Stderr, "usage: ca-client-tools-release generate|verify --out DIR --version VERSION --provider-version VERSION [--catalog PATH]")
 }
 
 func generate(arguments []string) {
@@ -62,8 +62,7 @@ func parse(arguments []string) (interfacepkg.Options, string) {
 	out := flags.String("out", "", "staging directory")
 	version := flags.String("version", "", "Interface Package version (release tag without the leading v)")
 	providerVersion := flags.String("provider-version", "", "Provider binary version reported by initialize")
-	catalogPath := flags.String("catalog", interfacepkg.CatalogPath, "canonical Tool definition")
-	testFixtureOnly := flags.Bool("test-fixture-only", false, "mark a pre-Compiler-/2 package as TEST_FIXTURE_ONLY")
+	catalogPath := flags.String("catalog", interfacepkg.CatalogPathV3, "canonical Provider 2.0.0 Tool definition")
 	if err := flags.Parse(arguments); err != nil {
 		fail(err)
 	}
@@ -78,7 +77,6 @@ func parse(arguments []string) (interfacepkg.Options, string) {
 		CatalogPath:     *catalogPath,
 		PackageVersion:  *version,
 		ProviderVersion: *providerVersion,
-		TestFixtureOnly: *testFixtureOnly,
 	}, *out
 }
 
@@ -90,7 +88,6 @@ func report(result *interfacepkg.Result) {
 		"backendCatalogDigest":    result.BackendCatalogDigest,
 		"interfaceSnapshotDigest": result.InterfaceSnapshotDigest,
 		"files":                   len(result.Files),
-		"testFixtureOnly":         result.TestFixtureOnly,
 	}
 	encoded, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {

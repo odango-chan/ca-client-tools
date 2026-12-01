@@ -1,0 +1,4 @@
+dependencies:
+  ca: urn:wtlab:ca-client-tools:openamsm-sbi-interface
+capabilities:
+  - openamsm.nf.metrics.read

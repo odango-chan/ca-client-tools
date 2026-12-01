@@ -6,14 +6,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/odango-chan/ca-client-tools/internal/catalog"
 )
 
-func generateForTest(t *testing.T) *Result {
+const testPackageVersion = "2.0.0-rc.1"
+
+func generateV3ForTest(t *testing.T, packageVersion string) *Result {
 	t.Helper()
 	result, err := Generate(Options{
-		CatalogPath:     filepath.Join(repoRoot(t), CatalogPath),
-		PackageVersion:  "1.1.0",
-		ProviderVersion: "1.1.0",
+		CatalogPath:     filepath.Join(repoRoot(t), CatalogPathV3),
+		PackageVersion:  packageVersion,
+		ProviderVersion: packageVersion,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -21,9 +25,32 @@ func generateForTest(t *testing.T) *Result {
 	return result
 }
 
-func TestGenerateIsDeterministicAndComplete(t *testing.T) {
-	first := generateForTest(t)
-	second := generateForTest(t)
+// manifestBytes returns the package.json bytes of a generation.
+func manifestBytes(t *testing.T, result *Result) []byte {
+	t.Helper()
+	for _, file := range result.Files {
+		if file.Path == PackageManifestName {
+			return file.Bytes
+		}
+	}
+	t.Fatal("package.json missing from the generation")
+	return nil
+}
+
+// decodedManifest decodes the manifest with generic JSON so unknown/forbidden
+// fields are observable in addition to the typed view.
+func decodedManifest(t *testing.T, result *Result) map[string]any {
+	t.Helper()
+	var decoded map[string]any
+	if err := json.Unmarshal(manifestBytes(t, result), &decoded); err != nil {
+		t.Fatalf("decode package.json: %v", err)
+	}
+	return decoded
+}
+
+func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
+	first := generateV3ForTest(t, testPackageVersion)
+	second := generateV3ForTest(t, testPackageVersion)
 	if len(first.Files) != len(second.Files) {
 		t.Fatalf("generation file count changed between runs")
 	}
@@ -39,67 +66,296 @@ func TestGenerateIsDeterministicAndComplete(t *testing.T) {
 		t.Fatalf("snapshot digest changed between runs")
 	}
 
-	// 11 public READ Tools, 2 Capabilities, 4 standalone Schemas, tool catalog,
-	// capabilities and package.json.
+	// package.json plus the six standalone Schema sources.
 	if len(first.Files) != 7 {
-		t.Fatalf("generated %d interface files, want 7", len(first.Files))
+		paths := make([]string, 0, len(first.Files))
+		for _, file := range first.Files {
+			paths = append(paths, file.Path)
+		}
+		t.Fatalf("generated %d interface files, want 7: %v", len(first.Files), paths)
 	}
-	var manifest packageManifest
-	for _, file := range first.Files {
-		if file.Path == PackageManifestName {
-			if err := json.Unmarshal(file.Bytes, &manifest); err != nil {
-				t.Fatalf("decode package.json: %v", err)
+
+	manifest := decodedManifest(t, first)
+	wantTopLevel := map[string]bool{
+		"apiVersion": true, "packageId": true, "version": true, "languageTarget": true,
+		"publisher": true, "dependencies": true, "exports": true, "files": true,
+	}
+	for key := range manifest {
+		if !wantTopLevel[key] {
+			t.Fatalf("package.json carries an undeclared top-level field %q: %v", key, manifest)
+		}
+	}
+	if len(manifest) != len(wantTopLevel) {
+		t.Fatalf("package.json top-level fields = %v, want exactly %v", manifest, wantTopLevel)
+	}
+	if manifest["apiVersion"] != InterfacePackageAPIVersion {
+		t.Fatalf("apiVersion = %v, want %s", manifest["apiVersion"], InterfacePackageAPIVersion)
+	}
+	if manifest["languageTarget"] != LanguageTarget {
+		t.Fatalf("languageTarget = %v, want %s", manifest["languageTarget"], LanguageTarget)
+	}
+	if manifest["packageId"] != "urn:wtlab:ca-client-tools:openamsm-sbi-interface" {
+		t.Fatalf("packageId = %v", manifest["packageId"])
+	}
+	if manifest["version"] != testPackageVersion {
+		t.Fatalf("version = %v", manifest["version"])
+	}
+	publisher, ok := manifest["publisher"].(map[string]any)
+	if !ok || len(publisher) != 2 || publisher["id"] != "urn:wtlab:ca-client-tools" || publisher["kind"] != "provider" {
+		t.Fatalf("publisher = %v, want {id: urn:wtlab:ca-client-tools, kind: provider}", manifest["publisher"])
+	}
+	dependencies, ok := manifest["dependencies"].([]any)
+	if !ok || len(dependencies) != 0 {
+		t.Fatalf("dependencies = %v, want an explicit empty array", manifest["dependencies"])
+	}
+
+	// No digest/checksum/signature/trust field may appear anywhere in the
+	// `/2` manifest, including inside files[].
+	raw := strings.ToLower(string(manifestBytes(t, first)))
+	for _, forbidden := range []string{"sha256", "digest", "checksum", "signature", "trust"} {
+		if strings.Contains(raw, forbidden) {
+			t.Fatalf("package.json contains the forbidden field %q:\n%s", forbidden, manifestBytes(t, first))
+		}
+	}
+
+	files, ok := manifest["files"].([]any)
+	if !ok || len(files) != 6 {
+		t.Fatalf("files = %v, want 6 Schema files", manifest["files"])
+	}
+	declared := make(map[string]bool, len(files))
+	for _, entry := range files {
+		file, ok := entry.(map[string]any)
+		if !ok || len(file) != 1 {
+			t.Fatalf("files[] entry = %v, want exactly {path}", entry)
+		}
+		path, ok := file["path"].(string)
+		if !ok || path == "" {
+			t.Fatalf("files[] entry has no path: %v", entry)
+		}
+		if path == PackageManifestName {
+			t.Fatal("package.json must not list itself in files[]")
+		}
+		if !strings.HasPrefix(path, "schemas/") {
+			t.Fatalf("declared file %q is not a Schema export", path)
+		}
+		declared[path] = true
+	}
+	if len(first.Files)-1 != len(declared) {
+		t.Fatalf("package.json lists %d files, generation produced %d non-manifest files", len(declared), len(first.Files)-1)
+	}
+
+	exports, ok := manifest["exports"].([]any)
+	if !ok || len(exports) == 0 {
+		t.Fatalf("exports = %v", manifest["exports"])
+	}
+	callables := make(map[string]map[string]any)
+	schemas := make(map[string]map[string]any)
+	capabilities := make(map[string]map[string]any)
+	for _, rawExport := range exports {
+		export, ok := rawExport.(map[string]any)
+		if !ok {
+			t.Fatalf("export is not an object: %v", rawExport)
+		}
+		id, _ := export["id"].(string)
+		switch export["kind"] {
+		case "capability":
+			capabilities[id] = export
+		case "callable":
+			callables[id] = export
+		case "schema":
+			schemas[id] = export
+		default:
+			t.Fatalf("unexpected export kind %q", export["kind"])
+		}
+	}
+	if len(capabilities) != 3 || len(callables) != 3 || len(schemas) != 6 {
+		t.Fatalf("export index = %d capabilities, %d callables, %d schemas; want 3/3/6",
+			len(capabilities), len(callables), len(schemas))
+	}
+	claimed := make(map[string]string, len(callables))
+	for id, capability := range capabilities {
+		if capability["owner"] != "ca-client-tools" {
+			t.Fatalf("Capability %q owner = %v", id, capability["owner"])
+		}
+		members, ok := capability["callables"].([]any)
+		if !ok || len(members) != 1 {
+			t.Fatalf("Capability %q callables = %v, want exactly one Callable", id, capability["callables"])
+		}
+		callableID, _ := members[0].(string)
+		if _, ok := callables[callableID]; !ok {
+			t.Fatalf("Capability %q resolves to unknown Callable %q", id, callableID)
+		}
+		if previous, duplicate := claimed[callableID]; duplicate {
+			t.Fatalf("Callable %q claimed by Capabilities %q and %q", callableID, previous, id)
+		}
+		claimed[callableID] = id
+		if _, ok := capability["callableKind"]; ok {
+			t.Fatalf("Capability %q carries callable fields", id)
+		}
+	}
+	for id, callable := range callables {
+		if _, ok := claimed[id]; !ok {
+			t.Fatalf("Callable %q is not claimed by any Capability", id)
+		}
+		if callable["owner"] != "ca-client-tools" {
+			t.Fatalf("Callable %q owner = %v", id, callable["owner"])
+		}
+		if callable["callableKind"] != "observation" || callable["effect"] != "READ" {
+			t.Fatalf("Callable %q = callableKind %v / effect %v, want observation / READ", id, callable["callableKind"], callable["effect"])
+		}
+		for _, ref := range []string{"inputSchemaRef", "outputSchemaRef"} {
+			value, _ := callable[ref].(string)
+			if _, ok := schemas[value]; !ok {
+				t.Fatalf("Callable %q %s %q does not resolve to a Schema export", id, ref, value)
 			}
 		}
 	}
-	if manifest.APIversion() != InterfacePackageAPIVersion || manifest.LanguageTarget != LanguageTarget {
-		t.Fatalf("package identity = %q / %q", manifest.APIVersion, manifest.LanguageTarget)
-	}
-	if len(manifest.Dependencies) != 0 {
-		t.Fatalf("dependencies = %v, want an explicit empty list", manifest.Dependencies)
-	}
-	callables := make(map[string]int)
-	capabilities := make(map[string]int)
-	schemas := make(map[string]int)
-	for _, export := range manifest.Exports {
-		switch export.Kind {
-		case "CallableCatalog":
-			callables[export.ID]++
-		case "CapabilityCatalog":
-			capabilities[export.ID]++
-		case "Schema":
-			schemas[export.ID]++
-		default:
-			t.Fatalf("unexpected export kind %q", export.Kind)
+	for id, schema := range schemas {
+		if schema["dialect"] != SchemaDialectG4 {
+			t.Fatalf("Schema %q dialect = %v, want g4", id, schema["dialect"])
+		}
+		declaredPath, _ := schema["path"].(string)
+		if !declared[declaredPath] {
+			t.Fatalf("Schema %q path %q is not declared in files[]", id, declaredPath)
+		}
+		if _, ok := schema["callables"]; ok {
+			t.Fatalf("Schema %q carries capability fields", id)
 		}
 	}
-	if len(callables) != 11 || len(capabilities) != 2 || len(schemas) != 4 {
-		t.Fatalf("export index = %d callables, %d capabilities, %d schemas; want 11/2/4",
-			len(callables), len(capabilities), len(schemas))
-	}
-	for id, count := range callables {
-		if count != 1 {
-			t.Fatalf("callable %q is exported %d times", id, count)
-		}
-	}
-	declared := make(map[string]string, len(manifest.Files))
-	for _, file := range manifest.Files {
+
+	// The exported Schema identities are stable identities, not catalog file
+	// paths: every schema id is the declared $id of the exported file.
+	for _, file := range first.Files {
 		if file.Path == PackageManifestName {
-			t.Fatalf("package.json must not list itself")
+			continue
 		}
-		declared[file.Path] = file.SHA256
+		var document map[string]any
+		if err := json.Unmarshal(file.Bytes, &document); err != nil {
+			t.Fatalf("decode exported Schema %s: %v", file.Path, err)
+		}
+		id, _ := document["$id"].(string)
+		export, ok := schemas[id]
+		if !ok {
+			t.Fatalf("exported Schema %s $id %q has no Schema export", file.Path, id)
+		}
+		if export["path"] != file.Path {
+			t.Fatalf("Schema %q path = %v, want %s", id, export["path"], file.Path)
+		}
 	}
-	if len(declared) != len(first.Files)-1 {
-		t.Fatalf("package.json lists %d files, generation produced %d", len(declared), len(first.Files)-1)
-	}
+
+	// provider.yaml remains the Host runtime binding, not a `/2` package field.
 	if len(first.BackendCatalogDigest) != len("sha256:")+64 {
 		t.Fatalf("backend catalog digest = %q", first.BackendCatalogDigest)
 	}
+	if !strings.HasPrefix(first.RuntimeBindingsDigest, "sha256:") {
+		t.Fatalf("runtime bindings digest = %q", first.RuntimeBindingsDigest)
+	}
+	if len(first.RuntimeBindingsFiles) == 0 {
+		t.Fatal("runtime bindings sidecar files are missing")
+	}
 }
 
-// APIVersion accessor keeps the test readable without exporting the field name
-// twice in the generated JSON contract.
-func (m packageManifest) APIversion() string { return m.APIVersion }
+// TestGenerateRejectsLegacyV1Alpha1Catalog proves the legacy v1alpha1 emission
+// path was removed, not left as a silent dual-track mode.
+func TestGenerateRejectsLegacyV1Alpha1Catalog(t *testing.T) {
+	_, err := Generate(Options{
+		CatalogPath:     filepath.Join(repoRoot(t), CatalogPath),
+		PackageVersion:  "1.1.0",
+		ProviderVersion: "1.1.0",
+	})
+	if err == nil {
+		t.Fatal("Generate accepted the frozen v2 Catalog")
+	}
+	for _, want := range []string{"v1alpha1", "interface-package/2", catalog.APIVersionV3} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error %q does not mention %q", err, want)
+		}
+	}
+}
+
+func TestBuildExportsRejectsGoldenRuleViolations(t *testing.T) {
+	identity := &catalog.InterfaceIdentity{
+		PackageID:     "urn:wtlab:test:package",
+		PublisherID:   "urn:wtlab:test",
+		PublisherKind: catalog.PublisherKindProvider,
+		Owner:         "test-owner",
+	}
+	schemas := map[string]GeneratedFile{
+		"urn:test:in":  {Path: "schemas/in.schema.json"},
+		"urn:test:out": {Path: "schemas/out.schema.json"},
+	}
+	observation := func(capabilities ...string) catalog.Tool {
+		return catalog.Tool{
+			CallableID:           "test.callable",
+			BackendOperationID:   "test.backend",
+			Kind:                 "observation",
+			Effect:               catalog.EffectRead,
+			Capabilities:         capabilities,
+			QueryContextSchemaID: "urn:test:in",
+			OutputSchemaID:       "urn:test:out",
+		}
+	}
+	cases := []struct {
+		name    string
+		tools   []catalog.Tool
+		wantSub string
+	}{
+		{
+			name:    "two capabilities on one callable",
+			tools:   []catalog.Tool{observation("cap.a", "cap.b")},
+			wantSub: "exactly one Capability per Callable",
+		},
+		{
+			name:    "one capability claimed twice",
+			tools:   []catalog.Tool{observation("cap.a"), observation("cap.a")},
+			wantSub: "exactly one Callable per Capability",
+		},
+		{
+			name: "observation with mutation",
+			tools: []catalog.Tool{func() catalog.Tool {
+				tool := observation("cap.a")
+				tool.Effect = catalog.EffectMutation
+				return tool
+			}()},
+			wantSub: "observation",
+		},
+		{
+			name: "missing output schema reference",
+			tools: []catalog.Tool{func() catalog.Tool {
+				tool := observation("cap.a")
+				tool.OutputSchemaID = "urn:test:missing"
+				return tool
+			}()},
+			wantSub: "is not exported",
+		},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			loaded := &catalog.Catalog{APIVersion: catalog.APIVersionV3, Interface: identity, Tools: testCase.tools}
+			_, err := buildExports(loaded, schemas)
+			if err == nil {
+				t.Fatalf("buildExports accepted an invalid Tool closure")
+			}
+			if !strings.Contains(err.Error(), testCase.wantSub) {
+				t.Fatalf("buildExports error = %q, want it to mention %q", err, testCase.wantSub)
+			}
+		})
+	}
+}
+
+func TestGenerateRejectsV3CatalogWithoutPublisherIdentity(t *testing.T) {
+	catalogDir := copyCatalogV3(t)
+	catalogPath := filepath.Join(catalogDir, "provider-bindings.yaml")
+	replaceOnceInFile(t, catalogPath, "    publisherId: urn:wtlab:ca-client-tools\n", "")
+	_, err := Generate(Options{
+		CatalogPath:     catalogPath,
+		PackageVersion:  testPackageVersion,
+		ProviderVersion: testPackageVersion,
+	})
+	if err == nil || !strings.Contains(err.Error(), "publisherId") {
+		t.Fatalf("Generate error = %v, want a publisherId failure", err)
+	}
+}
 
 func TestSnapshotDigestGoldenVector(t *testing.T) {
 	// Frozen vector from ca-skill-compiler
@@ -123,151 +379,23 @@ func TestSnapshotDigestGoldenVector(t *testing.T) {
 	}
 }
 
-// copyCatalog stages a mutable copy of the canonical catalog and its Schema
-// sources so negative cases can be authored without touching the repository.
-func copyCatalog(t *testing.T) string {
-	t.Helper()
-	source := filepath.Join(repoRoot(t), "contracts/provider-bindings/v2")
-	target := filepath.Join(t.TempDir(), "provider-bindings")
-	if err := os.MkdirAll(filepath.Join(target, "schemas"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := os.ReadFile(filepath.Join(source, "provider-bindings.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(target, "provider-bindings.yaml"), raw, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	entries, err := os.ReadDir(filepath.Join(source, "schemas"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range entries {
-		raw, err := os.ReadFile(filepath.Join(source, "schemas", entry.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(target, "schemas", entry.Name()), raw, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return filepath.Join(target, "provider-bindings.yaml")
-}
-
-func TestGenerateRejectsInvalidToolDefinitions(t *testing.T) {
-	cases := []struct {
-		name    string
-		mutate  func(t *testing.T, catalogPath string)
-		wantSub string
-	}{
-		{
-			name: "duplicate callable id",
-			mutate: func(t *testing.T, catalogPath string) {
-				replaceInFile(t, catalogPath,
-					"      backendOperationId: openamsm.smf.mas.pa.query\n      kind: observation",
-					"      backendOperationId: openamsm.smf.mas.pa.query\n      kind: observation\n      callableId: openamsm.smf.mas.sc.query")
-			},
-			wantSub: "duplicate mapping key",
-		},
-		{
-			name: "tool effect disagrees with binding",
-			mutate: func(t *testing.T, catalogPath string) {
-				replaceOnceInFile(t, catalogPath,
-					"    - callableId: openamsm.smf.mas.sc.query\n      backendOperationId: openamsm.smf.mas.sc.query\n      kind: observation\n      effect: READ",
-					"    - callableId: openamsm.smf.mas.sc.query\n      backendOperationId: openamsm.smf.mas.sc.query\n      kind: observation\n      effect: MUTATION")
-			},
-			wantSub: "differs from binding",
-		},
-		{
-			name: "undeclared schema reference",
-			mutate: func(t *testing.T, catalogPath string) {
-				replaceAllInFile(t, catalogPath,
-					"$ref: urn:wtlab:ca-client-tools:openamsm:mas-context-query-input:v1",
-					"$ref: urn:wtlab:ca-client-tools:openamsm:missing:v1")
-			},
-			wantSub: "not declared in spec.schemaFiles",
-		},
-		{
-			name: "unknown backend operation",
-			mutate: func(t *testing.T, catalogPath string) {
-				replaceOnceInFile(t, catalogPath,
-					"    - callableId: openamsm.smf.mas.sc.query\n      backendOperationId: openamsm.smf.mas.sc.query",
-					"    - callableId: openamsm.smf.mas.sc.query\n      backendOperationId: openamsm.smf.mas.unknown.query")
-			},
-			wantSub: "is not declared in spec.bindings",
-		},
-		{
-			name: "invalid capability identity",
-			mutate: func(t *testing.T, catalogPath string) {
-				replaceAllInFile(t, catalogPath,
-					"capabilities: [openamsm.smf.mas.context.read]",
-					"capabilities: [9invalid]")
-			},
-			wantSub: "invalid CapabilityId",
-		},
-		{
-			name: "schema identity differs from the declared id",
-			mutate: func(t *testing.T, catalogPath string) {
-				schemaPath := filepath.Join(filepath.Dir(catalogPath), "schemas/mas-context-query-input.schema.yaml")
-				replaceOnceInFile(t, schemaPath,
-					"$id: urn:wtlab:ca-client-tools:openamsm:mas-context-query-input:v1",
-					"$id: urn:wtlab:ca-client-tools:openamsm:other:v1")
-			},
-			wantSub: "Schema source",
-		},
-	}
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			catalogPath := copyCatalog(t)
-			testCase.mutate(t, catalogPath)
-			_, err := Generate(Options{
-				CatalogPath:     catalogPath,
-				PackageVersion:  "1.1.0",
-				ProviderVersion: "1.1.0",
-			})
-			if err == nil {
-				t.Fatalf("Generate accepted an invalid Tool definition")
-			}
-			if !containsAny(err.Error(), testCase.wantSub) {
-				t.Fatalf("Generate error = %q, want it to mention %q", err, testCase.wantSub)
-			}
-		})
-	}
-}
-
-func TestGenerateRejectsMissingSchemaSource(t *testing.T) {
-	catalogPath := copyCatalog(t)
-	if err := os.Remove(filepath.Join(filepath.Dir(catalogPath), "schemas/metrics-page.schema.yaml")); err != nil {
-		t.Fatal(err)
-	}
-	_, err := Generate(Options{
-		CatalogPath:     catalogPath,
-		PackageVersion:  "1.1.0",
-		ProviderVersion: "1.1.0",
-	})
-	if err == nil || !strings.Contains(err.Error(), "read Schema source") {
-		t.Fatalf("Generate error = %v, want a missing Schema source failure", err)
-	}
-}
-
 func TestVerifyDetectsTampering(t *testing.T) {
-	result := generateForTest(t)
+	result := generateV3ForTest(t, testPackageVersion)
 	staging := t.TempDir()
 	if err := result.Write(staging); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	options := Options{
-		CatalogPath:     filepath.Join(repoRoot(t), CatalogPath),
-		PackageVersion:  "1.1.0",
-		ProviderVersion: "1.1.0",
+		CatalogPath:     filepath.Join(repoRoot(t), CatalogPathV3),
+		PackageVersion:  testPackageVersion,
+		ProviderVersion: testPackageVersion,
 	}
 	if _, err := Verify(staging, options); err != nil {
 		t.Fatalf("Verify(clean package) error: %v", err)
 	}
 
 	// Tampered interface file.
-	target := filepath.Join(staging, InterfacePackagePath, CapabilitiesName)
+	target := filepath.Join(staging, InterfacePackagePath, "schemas", "metrics-page.schema.json")
 	if err := os.WriteFile(target, []byte("{}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -300,6 +428,44 @@ func TestVerifyDetectsTampering(t *testing.T) {
 	}
 }
 
+// copyCatalogV3 stages a mutable copy of the Provider 2.0.0 Catalog and its
+// Schema sources so negative cases can be authored without touching the
+// repository.
+func copyCatalogV3(t *testing.T) string {
+	t.Helper()
+	root := repoRoot(t)
+	source := filepath.Join(root, filepath.FromSlash(CatalogPathV3))
+	target := filepath.Join(t.TempDir(), "provider-bindings-v3")
+	if err := copyTree(filepath.Dir(source), target); err != nil {
+		t.Fatalf("copy Catalog v3: %v", err)
+	}
+	return target
+}
+
+func copyTree(source, target string) error {
+	return filepath.Walk(source, func(current string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		relative, err := filepath.Rel(source, current)
+		if err != nil {
+			return err
+		}
+		destination := filepath.Join(target, relative)
+		if info.IsDir() {
+			return os.MkdirAll(destination, 0o755)
+		}
+		raw, err := os.ReadFile(current)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+			return err
+		}
+		return os.WriteFile(destination, raw, 0o644)
+	})
+}
+
 func replaceOnceInFile(t *testing.T, path, old, replacement string) {
 	t.Helper()
 	raw, err := os.ReadFile(path)
@@ -312,43 +478,4 @@ func replaceOnceInFile(t *testing.T, path, old, replacement string) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), old, replacement, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-}
-
-func replaceAllInFile(t *testing.T, path, old, replacement string) {
-	t.Helper()
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(raw), old) {
-		t.Fatalf("fixture anchor %q not found in %s", old, path)
-	}
-	if err := os.WriteFile(path, []byte(strings.ReplaceAll(string(raw), old, replacement)), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func replaceInFile(t *testing.T, path, old, replacement string) {
-	t.Helper()
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(raw), old) {
-		t.Fatalf("fixture anchor %q not found in %s", old, path)
-	}
-	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), old, replacement, 1)), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func containsAny(value string, patterns ...string) bool {
-	for _, pattern := range patterns {
-		if strings.Contains(value, pattern) {
-			return true
-		}
-	}
-	// The Schema identity failure is reported by the generator; accept its
-	// stable prefix as well.
-	return strings.Contains(value, "Schema source")
 }

@@ -80,6 +80,26 @@ func validExportIDForFile(file *v2File, value string) bool {
 	return value == frozenCodecCallableID || value == frozenCodecCapabilityID
 }
 
+// Compiler `/2` Publisher kinds fixed by
+// connectionagent.io/interface-package/2.
+const (
+	PublisherKindOwner       = "owner"
+	PublisherKindProvider    = "provider"
+	PublisherKindHostContext = "host-context"
+	PublisherKind3GPPCommon  = "3gpp-common"
+
+	// maxPublisherIDLength bounds the manifest publisher id.
+	maxPublisherIDLength = 240
+)
+
+func validPublisherKind(value string) bool {
+	switch value {
+	case PublisherKindOwner, PublisherKindProvider, PublisherKindHostContext, PublisherKind3GPPCommon:
+		return true
+	}
+	return false
+}
+
 func validateV2Tools(file *v2File) (*InterfaceIdentity, []Tool, []SchemaSource, error) {
 	if file.Metadata.Interface == nil {
 		if len(file.Spec.Tools) != 0 || len(file.Spec.SchemaFiles) != 0 {
@@ -88,16 +108,31 @@ func validateV2Tools(file *v2File) (*InterfaceIdentity, []Tool, []SchemaSource, 
 		return nil, nil, nil, nil
 	}
 	identity := &InterfaceIdentity{
-		PackageID: file.Metadata.Interface.PackageID,
-		Name:      file.Metadata.Interface.Name,
-		Publisher: file.Metadata.Interface.Publisher,
-		Owner:     file.Metadata.Interface.Owner,
+		PackageID:     file.Metadata.Interface.PackageID,
+		Name:          file.Metadata.Interface.Name,
+		Publisher:     file.Metadata.Interface.Publisher,
+		Owner:         file.Metadata.Interface.Owner,
+		PublisherID:   file.Metadata.Interface.PublisherID,
+		PublisherKind: file.Metadata.Interface.PublisherKind,
 	}
 	if !validSchemaURI(identity.PackageID) {
 		return nil, nil, nil, catalogError("metadata.interface.packageId must be an absolute URI")
 	}
 	if identity.Name == "" || identity.Publisher == "" || identity.Owner == "" {
 		return nil, nil, nil, catalogError("metadata.interface name, publisher and owner must not be empty")
+	}
+	if file.APIVersion == APIVersionV3 {
+		// The Provider 2.0.0 Interface Package is consumed as Compiler
+		// connectionagent.io/interface-package/2, whose Publisher is a closed
+		// {id, kind} object; there is no compatibility path for a bare name.
+		if identity.PublisherID == "" || len(identity.PublisherID) > maxPublisherIDLength {
+			return nil, nil, nil, catalogError("metadata.interface.publisherId must be a non-empty Publisher identity of at most 240 characters")
+		}
+		if !validPublisherKind(identity.PublisherKind) {
+			return nil, nil, nil, catalogError("metadata.interface.publisherKind must be owner, provider, host-context or 3gpp-common")
+		}
+	} else if identity.PublisherID != "" || identity.PublisherKind != "" {
+		return nil, nil, nil, catalogError("metadata.interface.publisherId/publisherKind are only permitted in a v3 Catalog")
 	}
 
 	schemaIDs := make(map[string]struct{}, len(file.Spec.SchemaFiles))

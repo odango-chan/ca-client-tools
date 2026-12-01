@@ -1,0 +1,9 @@
+start: n1
+nodes:
+  n1:
+    observation:
+      capability: openamsm.nf.metrics.read
+      arguments:
+        resourceKind: amf.ue-info
+      routes:
+        SUCCEEDED: SUCCEEDED

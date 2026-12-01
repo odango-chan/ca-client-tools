@@ -29,6 +29,11 @@ type v2Interface struct {
 	Name      string `yaml:"name"`
 	Publisher string `yaml:"publisher"`
 	Owner     string `yaml:"owner"`
+	// PublisherID and PublisherKind are the Compiler `/2` Publisher identity.
+	// They are required by a v3 Catalog and rejected by the frozen v2 Catalog,
+	// whose v1alpha1 wire carried only the bare Publisher name.
+	PublisherID   string `yaml:"publisherId"`
+	PublisherKind string `yaml:"publisherKind"`
 }
 
 type v2Source struct {

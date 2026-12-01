@@ -20,6 +20,10 @@ metadata:
     packageId: urn:wtlab:ca-client-tools:openamsm-sbi-interface
     name: ca-client-tools-openamsm-sbi
     publisher: ca-client-tools
+    # Compiler `/2` Publisher identity. The package is published by the
+    # Provider itself; placeholder or invented trust identities are forbidden.
+    publisherId: urn:wtlab:ca-client-tools
+    publisherKind: provider
     owner: ca-client-tools
   sources:
     - sourceId: openamsm-mas-context-openapi
