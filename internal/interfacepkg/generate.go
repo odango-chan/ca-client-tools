@@ -203,7 +203,7 @@ func Generate(options Options) (*Result, error) {
 			return nil, fmt.Errorf("interfacepkg: a v3 package requires TestFixtureOnly until the Compiler /2 Interface Package contract is published")
 		}
 		providerAPIVersion = RuntimeBindingAPIVersionV2
-		runtimePackage, err = runtimebindings.GenerateV2(loaded, options.ProviderVersion)
+		runtimePackage, err = runtimebindings.GenerateV2(loaded, options.ProviderVersion, options.PackageVersion)
 		if err != nil {
 			return nil, fmt.Errorf("interfacepkg: %w", err)
 		}
