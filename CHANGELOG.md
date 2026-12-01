@@ -43,9 +43,12 @@ product releases, not wire-protocol compatibility promises.
 
 ### Deliberate limitations
 
-- Compiler 3.0.0 is a freeze candidate without a release binary, so the `/2`
-  link gate is **NOT_RUN** in CI. A package that passes `skillc2 check` is
-  consumable, not qualified: Provider 2.0.0 acceptance (`G0-06`) stays MISSING.
+- Compiler 3.0.0 is a freeze candidate without a release binary, so CI checks
+  out the public Compiler repository at a pinned commit
+  (`996b536bae8583ac1481b8ad18680b0445d44740`) and builds `skillc2` from source
+  to run the real `/2` link gate on linux and windows. A package that passes
+  `skillc2 check` is consumable, not qualified: Provider 2.0.0 acceptance
+  (`G0-06`) stays MISSING.
 - No Provider 2.0.0 tag, release or merge is created by this change.
 
 ## [1.1.0] — Compiler Interface Package and runtime binding

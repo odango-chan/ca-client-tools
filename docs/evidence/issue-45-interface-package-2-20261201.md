@@ -6,8 +6,8 @@
 **Base:** `origin/main` `950067baee55e32ef7f57c92518ee6163bd8f333` (Issue #47 candidate merged as PR #48)
 
 **Status:** IMPLEMENTED CANDIDATE / local gates PASS / CI Compiler `/2` gate
-**NOT_RUN** / Provider 2.0.0 acceptance (`G0-06`) **MISSING** / no tag, release or
-merge.
+**PASS** (pinned Compiler commit built from source, linux + windows) /
+Provider 2.0.0 acceptance (`G0-06`) **MISSING** / no tag, release or merge.
 
 ## 1. Frozen contract pin
 
@@ -110,9 +110,13 @@ CA_SKILLC2=<skillc2> GOWORK=off go test ./internal/interfacepkg -run TestCompile
 
 ## 6. What is NOT_RUN / not claimed
 
-- Compiler `/2` gate in GitHub Actions CI: **NOT_RUN** (Compiler 3.0.0 has no
-  release binary). `ci.yml`/`release.yml` now state this explicitly; the removed
-  legacy Compiler v2.1.0 step is **not** reported as PASS.
+- Compiler `/2` gate in GitHub Actions CI: **PASS** in both linux and windows
+  jobs. `ci.yml`/`release.yml` check out the public Compiler repository at the
+  pinned commit `996b536bae8583ac1481b8ad18680b0445d44740`, build `skillc2` from
+  source and run `TestCompiler2` (`check`/`build`/`verify` plus the v1alpha1
+  `API_VERSION_MISMATCH` negative). Compiler 3.0.0 still has no release binary;
+  the pin is what makes the gate reproducible. The removed legacy Compiler
+  v2.1.0 step is **not** reported as PASS.
 - Provider 2.0.0 tag, release publication, PR merge: **NOT_DONE**.
 - Host SR-010 integration and official Provider 2.0.0 interoperability:
   **NOT_RUN**.

@@ -156,7 +156,8 @@ go run ./cmd/ca-client-tools-release verify   --catalog contracts/provider-bindi
 ```
 
 Run the real Compiler `/2` link gate. Compiler 3.0.0 is a freeze candidate with
-no release binary, so this gate is **NOT_RUN** in CI and must be run locally
+no release binary, so CI checks out the public Compiler repository at a pinned
+commit and builds `skillc2` from source; the same command can be run locally
 against a Compiler checkout (never fake a PASS):
 
 ```bash

@@ -76,16 +76,29 @@ jobs:
           go run ./cmd/ca-client-tools-release generate --catalog contracts/provider-bindings/v3/provider-bindings.yaml --out "$RUNNER_TEMP/release" --version 0.0.0 --provider-version 0.0.0
           go run ./cmd/ca-client-tools-release verify --catalog contracts/provider-bindings/v3/provider-bindings.yaml --out "$RUNNER_TEMP/release" --version 0.0.0 --provider-version 0.0.0
       # The published package is connectionagent.io/interface-package/2. The real
-      # Compiler /2 link gate (CA_SKILLC2, skillc2 check/build/verify) is NOT_RUN
-      # here because Compiler 3.0.0 is still a freeze candidate and has no release
-      # binary. The legacy Compiler v2.1.0 gate was removed: it consumes the
-      # deleted v1alpha1 wire and would assert a shape this repository no longer
-      # emits. A package that passes the /2 gate is consumable, not Provider
-      # 2.0.0 accepted; G0-06 stays MISSING.
-      - name: Compiler /2 interface link gate (NOT_RUN)
+      # Compiler /2 link gate runs against a pinned Compiler commit checked out
+      # from source: Compiler 3.0.0 has no release binary yet, so pinning the
+      # public source at a fixed commit is the only reproducible way to execute
+      # skillc2 check/build/verify here. The legacy Compiler v2.1.0 gate was
+      # removed: it consumes the deleted v1alpha1 wire. A package that passes the
+      # /2 gate is consumable, not Provider 2.0.0 accepted; G0-06 stays MISSING.
+      - name: Checkout pinned Compiler /2 consumer
+        uses: actions/checkout@v4
+        with:
+          repository: odango-chan/ca-skill-compiler
+          ref: 996b536bae8583ac1481b8ad18680b0445d44740
+          path: .compiler
+          fetch-depth: 1
+      - name: Build pinned Compiler skillc2
+        shell: bash
         run: |
-          echo "NOT_RUN: Compiler 3.0.0 is a freeze candidate without a release binary."
-          echo "Local gate: CA_SKILLC2=<skillc2> go test ./internal/interfacepkg -run TestCompiler2 -count=1 -v"
+          set -euo pipefail
+          # Pinned Compiler main: contracts/2/interface-package.schema.json is
+          # blob f3ae1fdc161e50619401d5291b484c3b03f8c386, identical to the
+          # pinned copy in contracts/interface-package-2.schema.json.
+          (cd .compiler && GOWORK=off CGO_ENABLED=0 go build -o "$GITHUB_WORKSPACE/skillc2" ./cmd/skillc2)
+      - name: Compiler /2 interface link gate
+        run: CA_SKILLC2="${GITHUB_WORKSPACE}/skillc2" go test ./internal/interfacepkg -run TestCompiler2 -count=1 -v
       - name: Cross-build release targets and verify version metadata
         shell: bash
         run: |
@@ -121,6 +134,24 @@ jobs:
         run: go vet -tags acceptance ./scripts/acceptance/
       - name: Build
         run: go build ./...
+      # Real Compiler /2 link gate: pinned public Compiler source, built locally
+      # (Compiler 3.0.0 has no release binary yet). Passing this gate makes the
+      # package consumable, not Provider 2.0.0 accepted; G0-06 stays MISSING.
+      - name: Checkout pinned Compiler /2 consumer
+        uses: actions/checkout@v4
+        with:
+          repository: odango-chan/ca-skill-compiler
+          ref: 996b536bae8583ac1481b8ad18680b0445d44740
+          path: .compiler
+          fetch-depth: 1
+      - name: Build pinned Compiler skillc2
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd .compiler && GOWORK=off CGO_ENABLED=0 go build -o "$GITHUB_WORKSPACE/skillc2.exe" ./cmd/skillc2)
+      - name: Compiler /2 interface link gate
+        shell: bash
+        run: CA_SKILLC2="${GITHUB_WORKSPACE}/skillc2.exe" go test ./internal/interfacepkg -run TestCompiler2 -count=1 -v
       - name: Build and run versioned Windows executable
         shell: pwsh
         run: |
