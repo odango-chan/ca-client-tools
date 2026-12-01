@@ -40,6 +40,21 @@
 | 5 | G0-06 评估口径 | 发布包被 Compiler/下游真实消费+验收前 **仍 MISSING** |
 | 6 | Tag/Release 后的回归证据（从 tag 重建并重跑 §2 门禁） | 待授权后执行 |
 
+## 3.1 受保护发布流水线（已加入 fail-closed 授权门禁）与运营配置项
+
+`.github/workflows/release.yml` 增加了授权门禁：
+
+- 触发：`v*` tag push（真实发布）或 `workflow_dispatch`（新增 `dry_run` 默认 true、`confirm_release` 默认 false）；
+- **发布前必须**：仓库变量 `PROVIDER_RELEASE_APPROVED = "true"`（显式发布授权，由总控设置）；dispatch 还必须 `dry_run=false` 且 `confirm_release=true`；
+- 未满足授权：tag push 直接 `::error::` 失败；dispatch 默认只构建/校验并上传 workflow artifact，不创建 Release；
+- 已入仓的真实编译器 `/2` 门禁与 verify/字节一致性检查在构建阶段继续执行。
+
+**授权时需要设置的运营项（当前未设置）**：
+
+| 项 | 类型 | 设置者 | 作用 |
+|---|---|---|---|
+| `PROVIDER_RELEASE_APPROVED` | repo variable | 总控 | 显式发布授权；未设置则 tag push 一律拒绝发布 |
+
 ## 4. 建议发布步骤骨架（仅在授权后执行）
 
 1. 版本确认：`2.0.0`（tag `v2.0.0`）；

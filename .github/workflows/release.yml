@@ -10,6 +10,14 @@ on:
         description: Existing annotated stable tag; required when dispatching from main
         required: false
         type: string
+      dry_run:
+        description: Build and verify release assets without publishing a GitHub Release
+        type: boolean
+        default: true
+      confirm_release:
+        description: Explicitly request publication (still requires PROVIDER_RELEASE_APPROVED=true)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,6 +43,42 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      # Fail-closed authorization gate: a real Release requires the explicit
+      # repository variable PROVIDER_RELEASE_APPROVED=true. Dispatches default to
+      # dry_run and must also set confirm_release=true to publish. Nothing is
+      # published unless the gate says publish=true.
+      - name: Release authorization gate
+        id: authorization
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          APPROVED: ${{ vars.PROVIDER_RELEASE_APPROVED }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          CONFIRM: ${{ inputs.confirm_release }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT}" == "push" ]]; then
+            if [[ "${APPROVED:-false}" != "true" ]]; then
+              echo "::error::Refusing to publish: repository variable PROVIDER_RELEASE_APPROVED is not 'true'. Provider 2.0.0 / Interface Package /2 needs explicit release authorization."
+              exit 1
+            fi
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "authorization: tag push + explicit approval variable -> publish"
+            exit 0
+          fi
+          if [[ "${DRY_RUN:-true}" == "true" || "${CONFIRM:-false}" != "true" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "authorization: dry run / no explicit confirmation -> assets verified only, no Release"
+            exit 0
+          fi
+          if [[ "${APPROVED:-false}" != "true" ]]; then
+            echo "::error::Refusing to publish: explicit confirmation requested but PROVIDER_RELEASE_APPROVED is not 'true'."
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "authorization: explicit confirmation + approval variable -> publish"
+
       - name: Validate stable semantic version tag and main ancestry
         shell: bash
         run: |
@@ -240,7 +284,15 @@ jobs:
             done
             sha256sum "${assets[@]}" > SHA256SUMS
           )
+      - name: Upload release assets (workflow artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ca-client-tools-release-assets
+          path: dist
+          if-no-files-found: error
+
       - name: Publish GitHub Release
+        if: steps.authorization.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -252,6 +304,7 @@ jobs:
             ${{ steps.mas.outputs.record }}
             dist/SHA256SUMS
       - name: Verify published release assets and checksums
+        if: steps.authorization.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
