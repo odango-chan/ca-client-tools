@@ -45,7 +45,8 @@ marker. `ca-client-tools-release generate|verify --test-fixture-only` accepts
 it. Formal Compiler `/2` Interface Package Build/Verify/Release is **NOT_RUN**;
 the Host SR-010 integration and official Provider 2.0.0 interoperability are
 also **NOT_RUN**. No Provider 2.0.0 release, merge or G0-06/07 PASS is claimed
-by this candidate.
+by this candidate. Full commands, digests and non-claims:
+[candidate evidence](evidence/provider-2-0-0-codec-read-20261201.md).
 
 ## Runtime-only Development bindings (published in v1.2.0)
 
