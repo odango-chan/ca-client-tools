@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wtlab:ca-client-tools:provider:artifact-slots:v1",
+  "$comment": "Normative shape of the private Provider Backend Binding Catalog v3 artifactSlots object. The rest of a v3 binding keeps the existing v2 descriptor fields.",
+  "title": "Provider Backend Binding Catalog v3 artifactSlots",
+  "description": "Closed private descriptor for typed artifact input/output slots. Host and Provider conformance must additionally enforce same-direction slot uniqueness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "inputs",
+    "outputs"
+  ],
+  "properties": {
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slot"
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slot"
+      }
+    }
+  },
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "pointer",
+        "mediaType",
+        "required"
+      ],
+      "properties": {
+        "slot": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "pointer": {
+          "type": "string",
+          "minLength": 2,
+          "pattern": "^(?:/(?:[^~/]|~[01])*)+$",
+          "description": "RFC 6901 JSON Pointer; only ~0/~1 escapes are valid."
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 3,
+          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "x-ca-normative-invariants": [
+    "inputs[].slot values are unique",
+    "outputs[].slot values are unique",
+    "for the Codec binding, inputs is exactly [{slot:n1Message,pointer:/n1_sm,mediaType:application/vnd.3gpp.5gnas,required:true}] and outputs is exactly []",
+    "artifactSlots never appears in a public Capability Input Schema"
+  ]
+}

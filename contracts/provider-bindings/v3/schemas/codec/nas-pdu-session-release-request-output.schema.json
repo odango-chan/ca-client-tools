@@ -1,0 +1,930 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-output:v1",
+  "$comment": "Normative source in ca-agent-next. The Provider Interface Package must export this file verbatim at package-relative path schemas/codec/nas-pdu-session-release-request-output.schema.json.",
+  "title": "NAS 5GSM PDU Session Release Request Codec READ Output",
+  "description": "Closed public Observation for protocol.nas.5gsm.release-request.decode. The first batch is the header-only NAS 5GSM PDU Session Release Request 0xD1. Raw N1 bytes are retained by the Host ArtifactStore and never returned here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "status",
+    "messageType",
+    "messageTypeCode",
+    "rawLength",
+    "qualification",
+    "diagnostics"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "NAS"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESS",
+        "PARTIAL",
+        "UNSUPPORTED_MESSAGE",
+        "UNSUPPORTED_IE",
+        "DUPLICATE_IE",
+        "INVALID",
+        "NOT_QUALIFIED"
+      ]
+    },
+    "messageType": {
+      "type": "string",
+      "enum": [
+        "PDU_SESSION_RELEASE_REQUEST",
+        "PDU_SESSION_RELEASE_COMPLETE",
+        "UNKNOWN"
+      ]
+    },
+    "messageTypeCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "rawLength": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extendedProtocolDiscriminator",
+        "pduSessionIdentity",
+        "procedureTransactionIdentity"
+      ],
+      "properties": {
+        "extendedProtocolDiscriminator": {
+          "const": 46
+        },
+        "pduSessionIdentity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "procedureTransactionIdentity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "description": "Required for SUCCESS, PARTIAL and NOT_QUALIFIED; omitted for INVALID and for out-of-scope/unsupported/duplicate outcomes. First-batch projection is always {} because the qualified golden vector 2e 05 01 d1 is header-only; optional IEs such as Cause5GSM and ePCO are not first-batch fields."
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "qualified",
+        "rawPreserved",
+        "structuralParse",
+        "projectionValid",
+        "reencodeEligible",
+        "reencodeVerified",
+        "consumedBits",
+        "totalBits",
+        "ieToDo"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "qualified": {
+          "type": "boolean"
+        },
+        "rawPreserved": {
+          "const": true
+        },
+        "structuralParse": {
+          "type": "boolean"
+        },
+        "projectionValid": {
+          "type": "boolean"
+        },
+        "reencodeEligible": {
+          "type": "boolean"
+        },
+        "reencodeVerified": {
+          "type": "boolean",
+          "description": "True only when the decoded structure re-encodes to bytes identical to the original input. True implies reencodeEligible is true."
+        },
+        "consumedBits": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bit cursor consumed from the start of the original N1 message by the structural parser. For 2e 05 01 d1 this is 32. For INVALID, it points at the first unconsumed or illegal bit position."
+        },
+        "totalBits": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "rawLength multiplied by 8. For 2e 05 01 d1 this is 32."
+        },
+        "ieToDo": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "uniqueItems": true,
+          "description": "Always an array. Empty array when no IE remains to do; never omitted or null."
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NAS_HEADER_INVALID",
+              "NAS_LENGTH_INVALID",
+              "MESSAGE_TYPE_UNKNOWN",
+              "MESSAGE_TYPE_OUT_OF_SCOPE",
+              "NAS_UNKNOWN_IEI",
+              "NAS_DUPLICATE_IEI",
+              "NAS_IE_TODO",
+              "NAS_NOT_QUALIFIED",
+              "NAS_ROUND_TRIP_MISMATCH",
+              "RAW_BYTES_PRESERVED"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Non-normative diagnostic text. Consumers must not parse it."
+          },
+          "iei": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "x-ca-normative-invariants": [
+    "totalBits == rawLength * 8",
+    "consumedBits == 0 if status == INVALID (no accepted structural header)",
+    "consumedBits == 32 for UNSUPPORTED_MESSAGE (valid header parsed, message out of scope)",
+    "32 <= consumedBits < totalBits for UNSUPPORTED_IE/DUPLICATE_IE; consumedBits is the bit offset of the offending IE header start",
+    "consumedBits == totalBits for SUCCESS, PARTIAL with framing complete, and structurally complete NOT_QUALIFIED",
+    "status == PARTIAL implies ieToDo is non-empty and contains the actual upstream IEIs still to do",
+    "status == SUCCESS or NOT_QUALIFIED implies ieToDo == []",
+    "status == UNSUPPORTED_MESSAGE/UNSUPPORTED_IE/DUPLICATE_IE/INVALID implies ieToDo == []",
+    "complete == true only for SUCCESS and structurally complete NOT_QUALIFIED; PARTIAL/UNSUPPORTED_*/INVALID are incomplete",
+    "structuralParse == true for SUCCESS/PARTIAL/UNSUPPORTED_MESSAGE/UNSUPPORTED_IE/DUPLICATE_IE/NOT_QUALIFIED; false for INVALID",
+    "diagnostics contains exactly one RAW_BYTES_PRESERVED for every result",
+    "SUCCESS diagnostics is exactly [RAW_BYTES_PRESERVED]",
+    "PARTIAL diagnostics is [RAW_BYTES_PRESERVED, NAS_IE_TODO]",
+    "UNSUPPORTED_MESSAGE diagnostics is [RAW_BYTES_PRESERVED, MESSAGE_TYPE_UNKNOWN] for an unknown message type, or [RAW_BYTES_PRESERVED, MESSAGE_TYPE_OUT_OF_SCOPE] for D4",
+    "UNSUPPORTED_IE diagnostics is [RAW_BYTES_PRESERVED, NAS_UNKNOWN_IEI]",
+    "DUPLICATE_IE diagnostics is [RAW_BYTES_PRESERVED, NAS_DUPLICATE_IEI]",
+    "INVALID diagnostics is [RAW_BYTES_PRESERVED, NAS_HEADER_INVALID] or [RAW_BYTES_PRESERVED, NAS_LENGTH_INVALID]",
+    "NOT_QUALIFIED diagnostics is [RAW_BYTES_PRESERVED, NAS_NOT_QUALIFIED] or [RAW_BYTES_PRESERVED, NAS_ROUND_TRIP_MISMATCH]",
+    "status == SUCCESS implies messageType == PDU_SESSION_RELEASE_REQUEST and messageTypeCode == 209",
+    "status == INVALID implies messageType == UNKNOWN and messageTypeCode == 0",
+    "status == INVALID implies no header and no message",
+    "status != INVALID implies a complete header",
+    "status == SUCCESS implies all qualification flags are true and ieToDo is empty",
+    "status != SUCCESS implies qualified == false",
+    "reencodeVerified == true implies reencodeEligible == true"
+  ],
+  "allOf": [
+    {
+      "properties": {
+        "diagnostics": {
+          "contains": {
+            "properties": {
+              "code": {
+                "const": "RAW_BYTES_PRESERVED"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "minContains": 1
+        }
+      }
+    },
+    {
+      "not": {
+        "properties": {
+          "diagnostics": {
+            "contains": {
+              "properties": {
+                "code": {
+                  "const": "RAW_BYTES_PRESERVED"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            },
+            "minContains": 2
+          }
+        },
+        "required": [
+          "diagnostics"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qualification": {
+            "properties": {
+              "reencodeVerified": {
+                "const": true
+              }
+            },
+            "required": [
+              "reencodeVerified"
+            ]
+          }
+        },
+        "required": [
+          "qualification"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qualification": {
+            "properties": {
+              "reencodeEligible": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "SUCCESS"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header",
+          "message"
+        ],
+        "properties": {
+          "messageType": {
+            "const": "PDU_SESSION_RELEASE_REQUEST"
+          },
+          "messageTypeCode": {
+            "const": 209
+          },
+          "qualification": {
+            "properties": {
+              "complete": {
+                "const": true
+              },
+              "qualified": {
+                "const": true
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "projectionValid": {
+                "const": true
+              },
+              "reencodeEligible": {
+                "const": true
+              },
+              "reencodeVerified": {
+                "const": true
+              },
+              "ieToDo": {
+                "maxItems": 0
+              },
+              "consumedBits": {
+                "minimum": 32
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 1,
+            "items": {
+              "properties": {
+                "code": {
+                  "const": "RAW_BYTES_PRESERVED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "PARTIAL"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header",
+          "message"
+        ],
+        "properties": {
+          "messageType": {
+            "const": "PDU_SESSION_RELEASE_REQUEST"
+          },
+          "messageTypeCode": {
+            "const": 209
+          },
+          "qualification": {
+            "properties": {
+              "complete": {
+                "const": false
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "consumedBits": {
+                "minimum": 32
+              },
+              "ieToDo": {
+                "minItems": 1
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 2,
+            "contains": {
+              "properties": {
+                "code": {
+                  "const": "NAS_IE_TODO"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            },
+            "not": {
+              "contains": {
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "NAS_HEADER_INVALID",
+                      "NAS_LENGTH_INVALID",
+                      "MESSAGE_TYPE_UNKNOWN",
+                      "MESSAGE_TYPE_OUT_OF_SCOPE",
+                      "NAS_UNKNOWN_IEI",
+                      "NAS_DUPLICATE_IEI",
+                      "NAS_NOT_QUALIFIED",
+                      "NAS_ROUND_TRIP_MISMATCH"
+                    ]
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "UNSUPPORTED_MESSAGE"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header"
+        ],
+        "properties": {
+          "message": false,
+          "qualification": {
+            "properties": {
+              "complete": {
+                "const": false
+              },
+              "qualified": {
+                "const": false
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "consumedBits": {
+                "minimum": 32
+              },
+              "ieToDo": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "messageType": {
+                "const": "UNKNOWN"
+              },
+              "messageTypeCode": {
+                "not": {
+                  "enum": [
+                    209,
+                    212
+                  ]
+                }
+              },
+              "diagnostics": {
+                "maxItems": 2,
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "MESSAGE_TYPE_UNKNOWN"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "MESSAGE_TYPE_OUT_OF_SCOPE"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "messageType": {
+                "const": "PDU_SESSION_RELEASE_COMPLETE"
+              },
+              "messageTypeCode": {
+                "const": 212
+              },
+              "diagnostics": {
+                "maxItems": 2,
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "MESSAGE_TYPE_OUT_OF_SCOPE"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "MESSAGE_TYPE_UNKNOWN"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "UNSUPPORTED_IE"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header"
+        ],
+        "properties": {
+          "message": false,
+          "messageType": {
+            "const": "PDU_SESSION_RELEASE_REQUEST"
+          },
+          "messageTypeCode": {
+            "const": 209
+          },
+          "qualification": {
+            "properties": {
+              "qualified": {
+                "const": false
+              },
+              "complete": {
+                "const": false
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "consumedBits": {
+                "minimum": 32
+              },
+              "ieToDo": {
+                "maxItems": 0
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 2,
+            "contains": {
+              "properties": {
+                "code": {
+                  "const": "NAS_UNKNOWN_IEI"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            },
+            "not": {
+              "contains": {
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "NAS_HEADER_INVALID",
+                      "NAS_LENGTH_INVALID",
+                      "MESSAGE_TYPE_UNKNOWN",
+                      "MESSAGE_TYPE_OUT_OF_SCOPE",
+                      "NAS_DUPLICATE_IEI",
+                      "NAS_IE_TODO",
+                      "NAS_NOT_QUALIFIED",
+                      "NAS_ROUND_TRIP_MISMATCH"
+                    ]
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "DUPLICATE_IE"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header"
+        ],
+        "properties": {
+          "message": false,
+          "messageType": {
+            "const": "PDU_SESSION_RELEASE_REQUEST"
+          },
+          "messageTypeCode": {
+            "const": 209
+          },
+          "qualification": {
+            "properties": {
+              "qualified": {
+                "const": false
+              },
+              "complete": {
+                "const": false
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "consumedBits": {
+                "minimum": 32
+              },
+              "ieToDo": {
+                "maxItems": 0
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 2,
+            "contains": {
+              "properties": {
+                "code": {
+                  "const": "NAS_DUPLICATE_IEI"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            },
+            "not": {
+              "contains": {
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "NAS_HEADER_INVALID",
+                      "NAS_LENGTH_INVALID",
+                      "MESSAGE_TYPE_UNKNOWN",
+                      "MESSAGE_TYPE_OUT_OF_SCOPE",
+                      "NAS_UNKNOWN_IEI",
+                      "NAS_IE_TODO",
+                      "NAS_NOT_QUALIFIED",
+                      "NAS_ROUND_TRIP_MISMATCH"
+                    ]
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "INVALID"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "messageType": {
+            "const": "UNKNOWN"
+          },
+          "messageTypeCode": {
+            "const": 0
+          },
+          "header": false,
+          "message": false,
+          "qualification": {
+            "properties": {
+              "complete": {
+                "const": false
+              },
+              "qualified": {
+                "const": false
+              },
+              "structuralParse": {
+                "const": false
+              },
+              "projectionValid": {
+                "const": false
+              },
+              "reencodeEligible": {
+                "const": false
+              },
+              "reencodeVerified": {
+                "const": false
+              },
+              "consumedBits": {
+                "const": 0
+              },
+              "ieToDo": {
+                "maxItems": 0
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "NAS_HEADER_INVALID"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "NAS_LENGTH_INVALID"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "NAS_LENGTH_INVALID"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "NAS_HEADER_INVALID"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "NOT_QUALIFIED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "header",
+          "message"
+        ],
+        "properties": {
+          "messageType": {
+            "const": "PDU_SESSION_RELEASE_REQUEST"
+          },
+          "messageTypeCode": {
+            "const": 209
+          },
+          "qualification": {
+            "properties": {
+              "qualified": {
+                "const": false
+              },
+              "complete": {
+                "const": true
+              },
+              "structuralParse": {
+                "const": true
+              },
+              "consumedBits": {
+                "minimum": 32
+              },
+              "ieToDo": {
+                "maxItems": 0
+              }
+            }
+          },
+          "diagnostics": {
+            "maxItems": 2,
+            "oneOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "NAS_NOT_QUALIFIED"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "NAS_ROUND_TRIP_MISMATCH"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "code": {
+                      "const": "NAS_ROUND_TRIP_MISMATCH"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "code": {
+                        "const": "NAS_NOT_QUALIFIED"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "PARTIAL",
+              "UNSUPPORTED_MESSAGE",
+              "UNSUPPORTED_IE",
+              "DUPLICATE_IE",
+              "INVALID",
+              "NOT_QUALIFIED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qualification": {
+            "properties": {
+              "qualified": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

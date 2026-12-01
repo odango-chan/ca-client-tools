@@ -1,0 +1,292 @@
+{
+  "schema": "artifact-slots.schema.json",
+  "description": "Conformance fixtures for the private Catalog v3 artifactSlots object. Schema checks JSON types/requiredness/RFC 6901 pointer syntax; the runner checks same-direction slot uniqueness and the Codec fixed mapping that JSON Schema cannot express.",
+  "normativeInvariants": [
+    "inputs[].slot values are unique",
+    "outputs[].slot values are unique",
+    "for codec cases, inputs is exactly [{slot:n1Message,pointer:/n1_sm,mediaType:application/vnd.3gpp.5gnas,required:true}] and outputs is exactly []",
+    "artifactSlots never appears in a public Capability Input Schema"
+  ],
+  "cases": [
+    {
+      "id": "codec_valid",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "valid_generic_multiple_inputs",
+      "codec": false,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": true,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "firstInput",
+            "pointer": "/first",
+            "mediaType": "application/octet-stream",
+            "required": true
+          },
+          {
+            "slot": "secondInput",
+            "pointer": "/second",
+            "mediaType": "application/octet-stream",
+            "required": false
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "invalid_pointer_escape",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm~2",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "invalid_pointer_relative",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "invalid_missing_outputs",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid_extra_field",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true,
+            "extra": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "invalid_empty_media_type",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "invalid_non_boolean_required",
+      "codec": true,
+      "expectSchemaValid": false,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": "true"
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_duplicate_input_slot",
+      "codec": false,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "sameSlot",
+            "pointer": "/first",
+            "mediaType": "application/octet-stream",
+            "required": true
+          },
+          {
+            "slot": "sameSlot",
+            "pointer": "/second",
+            "mediaType": "application/octet-stream",
+            "required": false
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_duplicate_output_slot",
+      "codec": false,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [],
+        "outputs": [
+          {
+            "slot": "sameSlot",
+            "pointer": "/first",
+            "mediaType": "application/octet-stream",
+            "required": true
+          },
+          {
+            "slot": "sameSlot",
+            "pointer": "/second",
+            "mediaType": "application/octet-stream",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cross_field_codec_wrong_slot",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1SM",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_codec_wrong_pointer",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_codec_wrong_media_type",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/json",
+            "required": true
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_codec_required_false",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": false
+          }
+        ],
+        "outputs": []
+      }
+    },
+    {
+      "id": "cross_field_codec_outputs_nonempty",
+      "codec": true,
+      "expectSchemaValid": true,
+      "expectInvariantsValid": false,
+      "instance": {
+        "inputs": [
+          {
+            "slot": "n1Message",
+            "pointer": "/n1_sm",
+            "mediaType": "application/vnd.3gpp.5gnas",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "slot": "unexpectedOutput",
+            "pointer": "/out",
+            "mediaType": "application/octet-stream",
+            "required": false
+          }
+        ]
+      }
+    }
+  ]
+}
