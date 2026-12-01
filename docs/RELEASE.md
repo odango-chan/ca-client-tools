@@ -73,7 +73,13 @@ package contract and the [release readiness dossier](provider-2.0.0-release-read
 interface/
   package.json            # connectionagent.io/interface-package/2, files[]{path} only
   schemas/*.schema.json   # stable Schema exports (no digest/checksum anywhere)
+provider.yaml             # private Host runtime binding
+runtime-bindings.yaml     # ca.tool-provider-runtime-bindings/v2, $ref -> interface/schemas/*
 ```
+
+The native `/2` generator does **not** emit the historical `runtime/` tree; the
+v2 runtime bindings reference the public `interface/schemas/*` files, and the
+release workflow fails closed if the generated layout drifts from this list.
 
 `tool-catalog.yaml` and `capabilities.json` are no longer generated, and
 `interface-package/v1alpha1` is removed. The archive listings below are the
@@ -108,24 +114,25 @@ ca-client-tools_<version>_<os>_<arch>/
   CHANGELOG.md
 ```
 
-`runtime-bindings.yaml` and `runtime/schemas/` are the private Runtime-only
-execution bindings described by
-[the sidecar contract](runtime-bindings-v1.md). They are not public Tools.
+Historical v1.1.0 archives also carried a private `runtime/schemas/` tree.
+The native `/2` generator emits `runtime-bindings.yaml` only; its bindings
+reference the public `interface/schemas/*` files. These Runtime-only bindings
+are not public Tools.
 
 The standalone interface ZIP contains only the Interface Package, with
 `package.json` at the archive root: `package.json`, `tool-catalog.yaml`,
 `capabilities.json` and `schemas/*.schema.json`. It never contains the Go
-executable, `provider.yaml`, `runtime-bindings.yaml`, `runtime/schemas/`,
+executable, `provider.yaml`, `runtime-bindings.yaml`,
 credentials or private backend bindings.
 
 Requirements enforced by the workflow:
 
 - The Interface Package is generated **once** per tagged release and the same
   directory is copied into every platform staging tree.
-- Each archive's `interface/` tree, `provider.yaml`, `runtime-bindings.yaml` and
-  `runtime/schemas/` are byte-identical to the canonical generation, and the
-  standalone ZIP's uncompressed bytes are identical to every platform archive's
-  `interface/` tree.
+- Each archive's `interface/` tree, `provider.yaml` and `runtime-bindings.yaml`
+  are byte-identical to the canonical generation; the standalone ZIP's
+  uncompressed bytes are identical to every platform archive's `interface/` tree;
+  and the workflow asserts the generated layout (no stale `runtime/` tree).
 - `provider.yaml` identity/version/catalog digest match the binary's
   `initialize` response, and every published public binding and every
   Runtime-only binding resolves in `catalog` with the declared Effect.
