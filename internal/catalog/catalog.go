@@ -33,13 +33,21 @@ const (
 	HandlerAMFMetricsList  = "openamsmAMFMetricsList"
 	HandlerSMFMetricsList  = "openamsmSMFMetricsList"
 	HandlerGenericSBI      = "genericSBI"
+
+	// Provider 2.0.0 selector dispatchers and the local Codec READ handler.
+	HandlerSMFContextRead = "openamsmSMFContextRead"
+	HandlerMetricsRead    = "openamsmMetricsRead"
+	HandlerNASCodecRead   = "openamsmNASCodecRead"
 )
 
 // Supported catalog identity. P0 consolidated to exactly one artifact and one
 // apiVersion with no version dispatch or compatibility path.
 const (
 	APIVersion = "ca-client-tools.provider-bindings/v2"
-	Kind       = "ProviderBackendBindingCatalog"
+	// APIVersionV3 is the Provider 2.0.0 typed-artifact Catalog identity. The
+	// frozen v2 identity is never modified in place.
+	APIVersionV3 = "ca-client-tools.provider-bindings/v3"
+	Kind         = "ProviderBackendBindingCatalog"
 )
 
 const (
@@ -54,8 +62,11 @@ const (
 	// openAMSMSourceRepository is the only accepted source repository.
 	openAMSMSourceRepository = "odango-chan/env-openamsm"
 
-	// catalogVersion is the only accepted catalog version.
+	// catalogVersion is the only accepted v2 catalog version.
 	catalogVersion = "2"
+	// catalogVersionV3 is the Provider 2.0.0 catalog version reported in
+	// initialize and catalog responses.
+	catalogVersionV3 = "3"
 
 	// masServiceKey is the service key of the eight SMF context-query bindings.
 	masServiceKey = "openamsm-smf-context"
@@ -80,14 +91,35 @@ type Source struct {
 // Argument is one typed backend argument declared by the catalog.
 type Argument struct {
 	Name      string
-	Type      string // "string", "integer" or "boolean"
+	Type      string // "string", "integer", "boolean" or "object"
 	Required  bool
+	Enum      []string
 	Minimum   *int64
 	Maximum   *int64
 	MinLength *int
 	MaxLength *int
 	Pattern   string
 	Default   any
+}
+
+// ArtifactSlot is one closed typed-artifact descriptor entry (Catalog v3).
+type ArtifactSlot struct {
+	Slot      string
+	Pointer   string
+	MediaType string
+	Required  bool
+}
+
+// ArtifactSlots is the closed artifactSlots extension of a private Catalog v3
+// binding. Presence means the binding carries typed artifact input or output.
+type ArtifactSlots struct {
+	Inputs  []ArtifactSlot
+	Outputs []ArtifactSlot
+}
+
+// Configured reports whether the binding is artifact-bearing.
+func (s *ArtifactSlots) Configured() bool {
+	return s != nil && (len(s.Inputs) > 0 || len(s.Outputs) > 0)
 }
 
 // HeaderBinding is one trusted fixed header value declared by a generic
@@ -191,6 +223,7 @@ type Binding struct {
 	ResponseSchemaRef  string
 	Arguments          []Argument
 	Generic            *GenericSpec
+	ArtifactSlots      *ArtifactSlots
 }
 
 // Catalog is one loaded and validated Provider Backend Binding Catalog. It is

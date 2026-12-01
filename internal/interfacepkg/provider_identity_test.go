@@ -35,7 +35,7 @@ func TestProviderManifestMatchesBinary(t *testing.T) {
 		t.Skip("provider process identity gate is skipped in -short mode")
 	}
 	root := repoRoot(t)
-	version := "1.1.0"
+	version := "2.0.0-rc.1"
 	binary := filepath.Join(t.TempDir(), "ca-client-tools-test.exe")
 	if os.PathSeparator != '\\' {
 		binary = strings.TrimSuffix(binary, ".exe")
@@ -51,9 +51,10 @@ func TestProviderManifestMatchesBinary(t *testing.T) {
 	}
 
 	result, err := Generate(Options{
-		CatalogPath:     filepath.Join(root, CatalogPath),
+		CatalogPath:     filepath.Join(root, CatalogPathV3),
 		PackageVersion:  version,
 		ProviderVersion: version,
+		TestFixtureOnly: true,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -152,16 +153,31 @@ func TestProviderManifestMatchesBinary(t *testing.T) {
 	}
 	catalogued := request("catalog-1", "catalog", map[string]any{"backendOperationIds": operationIDs})
 	supported, ok := catalogued["supported"].([]any)
-	if !ok || len(supported) != len(operationIDs) {
-		t.Fatalf("catalog supported = %v, want all %d published bindings", catalogued["supported"], len(operationIDs))
+	if !ok {
+		t.Fatalf("catalog supported = %v", catalogued["supported"])
 	}
 	supportedIDs := make(map[string]bool, len(supported))
 	for _, id := range supported {
 		supportedIDs[id.(string)] = true
 	}
-	for _, binding := range manifest.Bindings {
-		if !supportedIDs[binding.BackendOperationID] {
-			t.Fatalf("published binding %q is not supported by the binary", binding.BackendOperationID)
+	// Without a Host Artifact Channel the Codec binding is explicitly
+	// NOT_CONFIGURED, never silently omitted and never misreported as supported.
+	unsupportedReasons := make(map[string]string)
+	if unsupported, ok := catalogued["unsupported"].([]any); ok {
+		for _, rawEntry := range unsupported {
+			entry, _ := rawEntry.(map[string]any)
+			id, _ := entry["backendOperationId"].(string)
+			reason, _ := entry["reason"].(string)
+			unsupportedReasons[id] = reason
 		}
+	}
+	for _, binding := range manifest.Bindings {
+		if supportedIDs[binding.BackendOperationID] {
+			continue
+		}
+		if unsupportedReasons[binding.BackendOperationID] == "NOT_CONFIGURED" {
+			continue
+		}
+		t.Fatalf("published binding %q is neither supported nor NOT_CONFIGURED", binding.BackendOperationID)
 	}
 }

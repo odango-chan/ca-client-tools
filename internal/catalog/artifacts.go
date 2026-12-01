@@ -128,15 +128,16 @@ type v2Response struct {
 }
 
 type v2Argument struct {
-	Name      string `yaml:"name"`
-	Type      string `yaml:"type"`
-	Required  bool   `yaml:"required"`
-	Minimum   *int64 `yaml:"minimum"`
-	Maximum   *int64 `yaml:"maximum"`
-	MinLength *int   `yaml:"minLength"`
-	MaxLength *int   `yaml:"maxLength"`
-	Pattern   string `yaml:"pattern"`
-	Default   any    `yaml:"default"`
+	Name      string   `yaml:"name"`
+	Type      string   `yaml:"type"`
+	Required  bool     `yaml:"required"`
+	Enum      []string `yaml:"enum"`
+	Minimum   *int64   `yaml:"minimum"`
+	Maximum   *int64   `yaml:"maximum"`
+	MinLength *int     `yaml:"minLength"`
+	MaxLength *int     `yaml:"maxLength"`
+	Pattern   string   `yaml:"pattern"`
+	Default   any      `yaml:"default"`
 }
 
 type v2Generic struct {
@@ -376,18 +377,30 @@ func load(raw []byte) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	if version != APIVersion {
+	switch version {
+	case APIVersion:
+		var file v2File
+		if err := decodeStrict(raw, &file); err != nil {
+			return nil, err
+		}
+		validated, err := validateV2Artifact(&file)
+		if err != nil {
+			return nil, err
+		}
+		return buildV2Catalog(raw, &file, validated)
+	case APIVersionV3:
+		var file v3File
+		if err := decodeStrict(raw, &file); err != nil {
+			return nil, err
+		}
+		validated, err := validateV3Artifact(&file)
+		if err != nil {
+			return nil, err
+		}
+		return buildV3Catalog(raw, &file, validated)
+	default:
 		return nil, fmt.Errorf("catalog: unsupported apiVersion %q", version)
 	}
-	var file v2File
-	if err := decodeStrict(raw, &file); err != nil {
-		return nil, err
-	}
-	validated, err := validateV2Artifact(&file)
-	if err != nil {
-		return nil, err
-	}
-	return buildV2Catalog(raw, &file, validated)
 }
 
 // loadShipped loads the embedded artifact and enforces the frozen shipped

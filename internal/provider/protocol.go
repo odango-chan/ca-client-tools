@@ -111,8 +111,9 @@ func (l Limits) wire() map[string]any {
 // Argument is one typed backend argument declared by the trusted catalog.
 type Argument struct {
 	Name     string
-	Type     string // "string", "integer" or "boolean"
+	Type     string // "string", "integer", "boolean" or "object"
 	Required bool
+	Enum     []string
 	Minimum  *int64
 	Maximum  *int64
 	Pattern  *regexp.Regexp
@@ -124,6 +125,9 @@ type Argument struct {
 // is configured: artifact-bearing bindings are then NOT_CONFIGURED. The opaque
 // process token is carried in memory only and is never logged or echoed.
 type ArtifactChannelConfig struct {
+	// APIVersion must be exactly ca-host.artifact-store/v2. Provider 2.0.0
+	// rejects a v1 or unversioned bootstrap before catalog or invoke.
+	APIVersion        string
 	BaseURL           string
 	ProcessToken      string
 	RequestTimeout    time.Duration
@@ -468,6 +472,10 @@ func parseInitializeParams(params map[string]any) (hostID, providerInstanceID st
 	return hostID, providerInstanceID, limits, channel, nil
 }
 
+// ArtifactChannelAPIVersionV2 is the only Host Artifact Channel identity
+// accepted by Provider 2.0.0.
+const ArtifactChannelAPIVersionV2 = "ca-host.artifact-store/v2"
+
 var artifactBaseURLPattern = regexp.MustCompile(`^http://127\.0\.0\.1:([1-9][0-9]{0,4})$`)
 
 // parseArtifactChannel validates the closed artifactChannel bootstrap per
@@ -479,8 +487,12 @@ func parseArtifactChannel(raw any, maxCallDuration time.Duration) (ArtifactChann
 		return ArtifactChannelConfig{}, fault(CodeProviderConfigurationInvalid)
 	}
 	object, ok := raw.(map[string]any)
-	if !ok || !exactKeys(object, "baseUrl", "processToken", "requestTimeoutMs",
+	if !ok || !exactKeys(object, "apiVersion", "baseUrl", "processToken", "requestTimeoutMs",
 		"maxArtifactBytes", "maxAggregateBytes", "maxAttachments") {
+		return invalid()
+	}
+	apiVersion, ok := stringField(object, "apiVersion")
+	if !ok || apiVersion != ArtifactChannelAPIVersionV2 {
 		return invalid()
 	}
 	baseURL, ok := stringField(object, "baseUrl")
@@ -522,6 +534,7 @@ func parseArtifactChannel(raw any, maxCallDuration time.Duration) (ArtifactChann
 		return invalid()
 	}
 	return ArtifactChannelConfig{
+		APIVersion:        apiVersion,
 		BaseURL:           baseURL,
 		ProcessToken:      processToken,
 		RequestTimeout:    time.Duration(timeoutMs) * time.Millisecond,
@@ -772,6 +785,18 @@ func validateArgumentValue(argument Argument, value any) (any, bool) {
 		if argument.Pattern != nil && !argument.Pattern.MatchString(text) {
 			return nil, false
 		}
+		if len(argument.Enum) > 0 {
+			matched := false
+			for _, value := range argument.Enum {
+				if value == text {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				return nil, false
+			}
+		}
 		return text, true
 	case "integer":
 		number, ok := value.(json.Number)
@@ -846,6 +871,9 @@ func describeBinding(binding Binding) map[string]any {
 			"name":     argument.Name,
 			"type":     argument.Type,
 			"required": argument.Required,
+		}
+		if len(argument.Enum) > 0 {
+			entry["enum"] = append([]string(nil), argument.Enum...)
 		}
 		if argument.Minimum != nil {
 			entry["minimum"] = *argument.Minimum

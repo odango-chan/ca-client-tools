@@ -62,6 +62,24 @@ func validSchemaURI(value string) bool {
 // validateV2Tools validates the canonical public Tool contracts and their
 // standalone Schema sources. It proves the Tool definition is complete,
 // internally unambiguous and consistent with the private binding it names.
+// Frozen CA-SL 1.6.0 Codec identities contain the digit-leading segment
+// `5gsm`. The frozen v1alpha4 ExportId grammar cannot express it, so the v3
+// Catalog admits these two exact identities only.
+const (
+	frozenCodecCallableID   = "ca-client-tools.codec.nas.5gsm.release-request.decode"
+	frozenCodecCapabilityID = "protocol.nas.5gsm.release-request.decode"
+)
+
+func validExportIDForFile(file *v2File, value string) bool {
+	if validExportID(value) {
+		return true
+	}
+	if file.APIVersion != APIVersionV3 {
+		return false
+	}
+	return value == frozenCodecCallableID || value == frozenCodecCapabilityID
+}
+
 func validateV2Tools(file *v2File) (*InterfaceIdentity, []Tool, []SchemaSource, error) {
 	if file.Metadata.Interface == nil {
 		if len(file.Spec.Tools) != 0 || len(file.Spec.SchemaFiles) != 0 {
@@ -126,7 +144,7 @@ func validateV2Tools(file *v2File) (*InterfaceIdentity, []Tool, []SchemaSource, 
 	for position := range file.Spec.Tools {
 		raw := &file.Spec.Tools[position]
 		where := fmt.Sprintf("spec.tools[%d]", position)
-		if !validExportID(raw.CallableID) {
+		if !validExportIDForFile(file, raw.CallableID) {
 			return nil, nil, nil, fmt.Errorf("catalog: %s.callableId must be a Callable ExportId", where)
 		}
 		if _, duplicate := callableIDs[raw.CallableID]; duplicate {
@@ -180,7 +198,7 @@ func validateV2Tools(file *v2File) (*InterfaceIdentity, []Tool, []SchemaSource, 
 		capabilities := make([]string, 0, len(raw.Capabilities))
 		seenCapability := make(map[string]struct{}, len(raw.Capabilities))
 		for _, capability := range raw.Capabilities {
-			if !validExportID(capability) {
+			if !validExportIDForFile(file, capability) {
 				return nil, nil, nil, fmt.Errorf("catalog: %s.capabilities contains an invalid CapabilityId %q", where, capability)
 			}
 			if _, duplicate := seenCapability[capability]; duplicate {

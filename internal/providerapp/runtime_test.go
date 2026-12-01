@@ -132,21 +132,21 @@ func TestRuntimeTypedCatalogAndInvoke(t *testing.T) {
 		EnvSMFSBIOrigin: server.URL,
 		EnvQueryToken:   "secret-token",
 	})
-	if runtime.CatalogVersion() != "2" {
-		t.Fatalf("catalog version = %q, want 2", runtime.CatalogVersion())
+	if runtime.CatalogVersion() != "3" {
+		t.Fatalf("catalog version = %q, want 3", runtime.CatalogVersion())
 	}
-	if ids := runtime.BindingIDs(); len(ids) < 11 {
-		t.Fatalf("binding ids = %d, want at least the 11 production bindings", len(ids))
+	if ids := runtime.BindingIDs(); len(ids) < 3 {
+		t.Fatalf("binding ids = %d, want at least the 3 public bindings", len(ids))
 	}
 	if !strings.HasPrefix(runtime.CatalogDigest(), "sha256:") {
 		t.Fatalf("catalog digest = %q", runtime.CatalogDigest())
 	}
-	amfBinding, ok := runtime.Binding("openamsm.amf.ue-info.list")
-	if !ok || amfBinding.Available || amfBinding.UnavailableReason != "NOT_CONFIGURED" {
-		t.Fatalf("unexpected AMF binding: %#v", amfBinding)
+	metricsBinding, ok := runtime.Binding("openamsm.nf.metrics.read")
+	if !ok || metricsBinding.Available || metricsBinding.UnavailableReason != "NOT_CONFIGURED" {
+		t.Fatalf("unexpected metrics binding: %#v", metricsBinding)
 	}
-	result, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.sc.query", "inv-sc", map[string]any{
-		"supi": "imsi-001010000000001", "pduSessionId": int64(5),
+	result, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.context.read", "inv-sc", map[string]any{
+		"supi": "imsi-001010000000001", "pduSessionId": int64(5), "contextKind": "sc",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -156,8 +156,8 @@ func TestRuntimeTypedCatalogAndInvoke(t *testing.T) {
 		t.Fatalf("unexpected result: %#v", result)
 	}
 
-	problem, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.sc.query", "inv-sc", map[string]any{
-		"supi": "imsi-001010000000001", "pduSessionId": int64(99),
+	problem, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.context.read", "inv-sc", map[string]any{
+		"supi": "imsi-001010000000001", "pduSessionId": int64(99), "contextKind": "sc",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -175,16 +175,16 @@ func TestRuntimeMetricsAvailability(t *testing.T) {
 		EnvAMFMetricsOrigin: amf.URL,
 		EnvSMFMetricsOrigin: smf.URL,
 	})
-	masBinding, ok := runtime.Binding("openamsm.smf.mas.sc.query")
+	masBinding, ok := runtime.Binding("openamsm.smf.mas.context.read")
 	if !ok || masBinding.Available || masBinding.UnavailableReason != "NOT_CONFIGURED" {
 		t.Fatalf("unexpected MAS binding: %#v", masBinding)
 	}
-	amfBinding, ok := runtime.Binding("openamsm.amf.ue-info.list")
-	if !ok || !amfBinding.Available {
-		t.Fatalf("unexpected AMF binding: %#v", amfBinding)
+	metricsBinding, ok := runtime.Binding("openamsm.nf.metrics.read")
+	if !ok || !metricsBinding.Available {
+		t.Fatalf("unexpected metrics binding: %#v", metricsBinding)
 	}
-	result, err := runtime.Invoke(context.Background(), "openamsm.amf.ue-info.list", "inv-list", map[string]any{
-		"page": int64(0), "pageSize": int64(100),
+	result, err := runtime.Invoke(context.Background(), "openamsm.nf.metrics.read", "inv-list", map[string]any{
+		"resourceKind": "amf.ue-info", "page": int64(0), "pageSize": int64(100),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -192,8 +192,8 @@ func TestRuntimeMetricsAvailability(t *testing.T) {
 	if result.HTTPStatus != 200 {
 		t.Fatalf("unexpected result: %#v", result)
 	}
-	if _, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.sc.query", "inv-sc", map[string]any{
-		"supi": "imsi-001010000000001", "pduSessionId": int64(5),
+	if _, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.context.read", "inv-sc", map[string]any{
+		"supi": "imsi-001010000000001", "pduSessionId": int64(5), "contextKind": "sc",
 	}); err == nil {
 		t.Fatal("expected NOT_CONFIGURED fault for the unconfigured MAS binding")
 	}
@@ -217,13 +217,18 @@ func TestRuntimeAllToolsConfigured(t *testing.T) {
 			// build and are NOT_CONFIGURED in this env.
 			continue
 		}
+		if id == "protocol.nas.5gsm.release-request.decode" {
+			// The Codec binding requires a Host Artifact Channel and is
+			// NOT_CONFIGURED when this environment supplies none.
+			continue
+		}
 		binding, ok := runtime.Binding(id)
 		if !ok || !binding.Available {
 			t.Fatalf("binding %s is not available: %#v", id, binding)
 		}
 	}
-	contextResult, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.pa.query", "inv-pa", map[string]any{
-		"supi": "imsi-001010000000001", "pduSessionId": int64(5),
+	contextResult, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.context.read", "inv-pa", map[string]any{
+		"supi": "imsi-001010000000001", "pduSessionId": int64(5), "contextKind": "pa",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -231,8 +236,8 @@ func TestRuntimeAllToolsConfigured(t *testing.T) {
 	if contextResult.HTTPStatus != 200 {
 		t.Fatalf("unexpected context result: %#v", contextResult)
 	}
-	for _, id := range []string{"openamsm.amf.ue-info.list", "openamsm.amf.gnb-info.list", "openamsm.smf.pdu-info.list"} {
-		result, err := runtime.Invoke(context.Background(), id, "inv-"+id, map[string]any{"page": int64(0), "pageSize": int64(100)})
+	for _, id := range []string{"amf.ue-info", "amf.gnb-info", "smf.pdu-info"} {
+		result, err := runtime.Invoke(context.Background(), "openamsm.nf.metrics.read", "inv-"+id, map[string]any{"resourceKind": id, "page": int64(0), "pageSize": int64(100)})
 		if err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}
@@ -258,8 +263,8 @@ services:
 		EnvQueryToken:    "secret-token",
 		EnvServiceConfig: configPath,
 	})
-	if ids := runtime.BindingIDs(); len(ids) < 11 {
-		t.Fatalf("binding ids = %d, want at least the 11 production bindings", len(ids))
+	if ids := runtime.BindingIDs(); len(ids) < 3 {
+		t.Fatalf("binding ids = %d, want at least the 3 production bindings", len(ids))
 	}
 
 	// Conflicting duplicate service keys are rejected.
@@ -347,14 +352,14 @@ func TestProviderServeIntegration(t *testing.T) {
 		{
 			"protocolVersion": provider.ProtocolVersion, "type": "request", "requestId": "catalog",
 			"method": "catalog",
-			"params": map[string]any{"backendOperationIds": []string{"openamsm.amf.ue-info.list"}},
+			"params": map[string]any{"backendOperationIds": []string{"openamsm.nf.metrics.read"}},
 		},
 		{
 			"protocolVersion": provider.ProtocolVersion, "type": "request", "requestId": "invoke",
 			"method": "invoke",
 			"params": map[string]any{
-				"backendOperationId": "openamsm.amf.ue-info.list",
-				"arguments":          map[string]any{"page": 0, "pageSize": 100},
+				"backendOperationId": "openamsm.nf.metrics.read",
+				"arguments":          map[string]any{"resourceKind": "amf.ue-info", "page": 0, "pageSize": 100},
 				"invocation": map[string]any{
 					"invocationId": "inv", "producerInvocationId": "producer",
 					"deadline": time.Now().Add(5 * time.Second).UTC().Format(time.RFC3339),

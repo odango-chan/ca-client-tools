@@ -52,7 +52,7 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 	if lookup == nil {
 		lookup = func(string) (string, bool) { return "", false }
 	}
-	cat, err := catalog.Load()
+	cat, err := catalog.LoadV3()
 	if err != nil {
 		return nil, &provider.CatalogError{Reason: err.Error()}
 	}
@@ -77,6 +77,9 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 		artifactSlots:   make(map[string]*provider.ArtifactSlots),
 	}
 	if artifactConfig.Configured() {
+		if artifactConfig.APIVersion != provider.ArtifactChannelAPIVersionV2 {
+			return nil, &provider.ConfigError{Reason: "artifact channel apiVersion is not ca-host.artifact-store/v2"}
+		}
 		// The Provider enforces the Host-advertised bounds independently and
 		// never accepts an artifact larger than its own payload/transport
 		// bounds. Effective limits are the minimum of both layers.
@@ -97,7 +100,7 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 		if effective.MaxArtifactBytes < 1 || effective.MaxAggregateBytes < 1 || effective.MaxAttachments < 1 {
 			return nil, &provider.ConfigError{Reason: "artifact channel effective limits are invalid"}
 		}
-		channel, channelErr := artifactchannel.New(artifactchannel.Config{
+		channel, channelErr := artifactchannel.NewV2(artifactchannel.Config{
 			BaseURL:           artifactConfig.BaseURL,
 			ProcessToken:      artifactConfig.ProcessToken,
 			RequestTimeout:    effective.RequestTimeout,
@@ -196,6 +199,9 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 				return nil, &provider.CatalogError{Reason: "typed MAS binding names an unknown callable"}
 			}
 		}
+		if binding.ArtifactSlots != nil {
+			converted.ArtifactSlots = convertArtifactSlots(binding.ArtifactSlots)
+		}
 		converted.Available, converted.UnavailableReason = result.availability(binding)
 		result.bindings[binding.BackendOperationID] = converted
 	}
@@ -204,8 +210,18 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 
 func (r *providerRuntime) availability(binding catalog.Binding) (bool, string) {
 	switch binding.Handler {
-	case catalog.HandlerSMFContextQuery:
+	case catalog.HandlerSMFContextQuery, catalog.HandlerSMFContextRead:
 		if r.mas == nil {
+			return false, "NOT_CONFIGURED"
+		}
+		return true, ""
+	case catalog.HandlerMetricsRead:
+		if r.metrics == nil {
+			return false, "NOT_CONFIGURED"
+		}
+		return true, ""
+	case catalog.HandlerNASCodecRead:
+		if r.artifact == nil {
 			return false, "NOT_CONFIGURED"
 		}
 		return true, ""
@@ -264,6 +280,7 @@ func convertBinding(binding catalog.Binding) (provider.Binding, error) {
 			Name:     argument.Name,
 			Type:     argument.Type,
 			Required: argument.Required,
+			Enum:     append([]string(nil), argument.Enum...),
 			Minimum:  argument.Minimum,
 			Maximum:  argument.Maximum,
 			Default:  argument.Default,
@@ -359,6 +376,12 @@ func (r *providerRuntime) invoke(ctx context.Context, backendOperationID, invoca
 	switch catalogBinding.Handler {
 	case catalog.HandlerSMFContextQuery:
 		return r.invokeSMFContext(ctx, catalogBinding, arguments)
+	case catalog.HandlerSMFContextRead:
+		return r.invokeSMFContextRead(ctx, arguments)
+	case catalog.HandlerMetricsRead:
+		return r.invokeMetricsRead(ctx, arguments)
+	case catalog.HandlerNASCodecRead:
+		return r.invokeNASCodecRead(ctx, invocationID, arguments)
 	case catalog.HandlerAMFMetricsList:
 		return r.invokeAMFMetrics(ctx, catalogBinding.BackendOperationID, arguments)
 	case catalog.HandlerSMFMetricsList:
@@ -675,9 +698,12 @@ func mapExecutorError(ctx context.Context, err error) error {
 func (r *providerRuntime) invokeSMFContext(ctx context.Context, binding catalog.Binding, arguments map[string]any) (provider.Result, error) {
 	supi, _ := arguments["supi"].(string)
 	psiValue, _ := arguments["pduSessionId"].(int64)
-	psi := int(psiValue)
+	return r.invokeSMFContextQuery(ctx, binding.ContextType, supi, int(psiValue))
+}
+
+func (r *providerRuntime) invokeSMFContextQuery(ctx context.Context, masID, supi string, psi int) (provider.Result, error) {
 	outcome, err := r.mas.QueryOutcome(ctx, smfcontext.Query{
-		MAS:          binding.ContextType,
+		MAS:          masID,
 		SUPI:         supi,
 		PDUSessionID: &psi,
 	})

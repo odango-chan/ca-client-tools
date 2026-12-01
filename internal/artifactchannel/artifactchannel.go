@@ -44,11 +44,18 @@ const (
 )
 
 const (
+	// APIVersionV2 is the no-hash Host Artifact Store channel identity used by
+	// Provider 2.0.0. It never transmits a SHA-256 or digest value.
+	APIVersionV2 = "ca-host.artifact-store/v2"
+
 	// MaximumErrorBodyBytes bounds a Host channel error body. It is never
 	// projected, only drained so the connection can be reused.
 	maximumErrorBodyBytes = 8 << 10
 	// MaximumResponseBodyBytes bounds the 201 staging result body.
 	maximumResponseBodyBytes = 8 << 10
+
+	artifactsPathV1 = "/v1/artifacts"
+	artifactsPathV2 = "/v2/artifacts"
 )
 
 var (
@@ -166,11 +173,24 @@ type Channel struct {
 	maxArtifactBytes  int64
 	maxAggregateBytes int64
 	maxAttachments    int
+	apiVersion        string
 	client            *http.Client
 }
 
-// New validates the bootstrap configuration and creates one channel client.
+// New creates the historical ca-host.artifact-store/v1 channel used only by
+// the acceptance-only generic fixtures. Deployed Provider 2.0.0 builds use
+// NewV2 exclusively.
 func New(config Config) (*Channel, error) {
+	return newChannel(config, "")
+}
+
+// NewV2 creates the no-hash ca-host.artifact-store/v2 channel. No SHA-256 or
+// digest is computed, transmitted, verified or accepted on this channel.
+func NewV2(config Config) (*Channel, error) {
+	return newChannel(config, APIVersionV2)
+}
+
+func newChannel(config Config, apiVersion string) (*Channel, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
@@ -191,6 +211,7 @@ func New(config Config) (*Channel, error) {
 		maxArtifactBytes:  config.MaxArtifactBytes,
 		maxAggregateBytes: config.MaxAggregateBytes,
 		maxAttachments:    config.MaxAttachments,
+		apiVersion:        apiVersion,
 		client: &http.Client{
 			Transport: transport,
 			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
@@ -210,6 +231,50 @@ func (c *Channel) MaxAggregateBytes() int64 { return c.maxAggregateBytes }
 func (c *Channel) MaxAttachments() int { return c.maxAttachments }
 
 // CloseIdleConnections releases idle channel connections.
+// artifactsPath is the versioned channel resource root.
+func (c *Channel) artifactsPath() string {
+	if c != nil && c.apiVersion == APIVersionV2 {
+		return artifactsPathV2
+	}
+	return artifactsPathV1
+}
+
+// APIVersion is a diagnostics-only identity of the channel implementation.
+func (c *Channel) APIVersion() string {
+	if c == nil {
+		return ""
+	}
+	return c.apiVersion
+}
+
+// ReadAll resolves one input reference and returns its exact bytes together
+// with the media type declared by the Host. It never logs or exposes the
+// reference token. The returned slice is a private copy.
+func (c *Channel) ReadAll(ctx context.Context, reference, invocationID, slot string) ([]byte, string, error) {
+	input, err := c.Open(ctx, reference, invocationID, slot)
+	if err != nil {
+		return nil, "", err
+	}
+	defer input.Body.Close()
+	if input.Size < 0 || input.Size > c.maxArtifactBytes {
+		return nil, "", fault(FaultTransferFailed)
+	}
+	data, err := readBounded(ctx, input.Body, input.Size)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, "", ctxErr
+		}
+		if code, ok := FaultCode(err); ok {
+			return nil, "", fault(code)
+		}
+		return nil, "", fault(FaultTransferFailed)
+	}
+	if int64(len(data)) != input.Size {
+		return nil, "", fault(FaultTransferFailed)
+	}
+	return data, input.MediaType, nil
+}
+
 func (c *Channel) CloseIdleConnections() {
 	if c == nil || c.client == nil {
 		return
@@ -253,7 +318,7 @@ func (c *Channel) Open(ctx context.Context, reference, invocationID, slot string
 		return nil, fault(FaultTransferFailed)
 	}
 
-	requestURL := c.baseURL + "/v1/artifacts/" + url.PathEscape(reference)
+	requestURL := c.baseURL + c.artifactsPath() + "/" + url.PathEscape(reference)
 	requestContext, cancel := context.WithTimeout(ctx, c.requestTimeout)
 	request, err := http.NewRequestWithContext(requestContext, http.MethodGet, requestURL, nil)
 	if err != nil {
@@ -297,11 +362,14 @@ func (c *Channel) Open(ctx context.Context, reference, invocationID, slot string
 		cancel()
 		return nil, fault(FaultTransferFailed)
 	}
-	digest := strings.ToLower(strings.TrimSpace(response.Header.Get("X-CA-Artifact-Sha256")))
-	if !sha256Pattern.MatchString(digest) {
-		drainAndClose(response.Body, maximumErrorBodyBytes)
-		cancel()
-		return nil, fault(FaultTransferFailed)
+	digest := ""
+	if c.apiVersion != APIVersionV2 {
+		digest = strings.ToLower(strings.TrimSpace(response.Header.Get("X-CA-Artifact-Sha256")))
+		if !sha256Pattern.MatchString(digest) {
+			drainAndClose(response.Body, maximumErrorBodyBytes)
+			cancel()
+			return nil, fault(FaultTransferFailed)
+		}
 	}
 
 	body := &verifyingBody{
@@ -459,7 +527,7 @@ func (s *Sink) StoreSlot(
 
 	requestContext, cancel := context.WithTimeout(ctx, s.channel.requestTimeout)
 	defer cancel()
-	request, err := http.NewRequestWithContext(requestContext, http.MethodPost, s.channel.baseURL+"/v1/artifacts", bytes.NewReader(data))
+	request, err := http.NewRequestWithContext(requestContext, http.MethodPost, s.channel.baseURL+s.channel.artifactsPath(), bytes.NewReader(data))
 	if err != nil {
 		release()
 		return payload.Attachment{}, fault(FaultTransferFailed)
@@ -469,7 +537,9 @@ func (s *Sink) StoreSlot(
 	request.Header.Set("X-CA-Invocation", s.invocationID)
 	request.Header.Set("X-CA-Slot", slot)
 	request.Header.Set("Content-Type", contentType)
-	request.Header.Set("X-CA-Artifact-Sha256", digestText)
+	if s.channel.apiVersion != APIVersionV2 {
+		request.Header.Set("X-CA-Artifact-Sha256", digestText)
+	}
 	request.Header.Set("Accept", "application/json")
 
 	response, err := s.channel.client.Do(request)
@@ -496,8 +566,11 @@ func (s *Sink) StoreSlot(
 		Size        int64  `json:"size"`
 		SHA256      string `json:"sha256"`
 	}
-	if err := json.Unmarshal(raw, &staged); err != nil || !ValidReferenceToken(staged.ArtifactRef) ||
-		staged.Size != size || staged.SHA256 != digestText {
+	if err := json.Unmarshal(raw, &staged); err != nil || !ValidReferenceToken(staged.ArtifactRef) || staged.Size != size {
+		release()
+		return payload.Attachment{}, fault(FaultTransferFailed)
+	}
+	if s.channel.apiVersion != APIVersionV2 && staged.SHA256 != digestText {
 		release()
 		return payload.Attachment{}, fault(FaultTransferFailed)
 	}
@@ -647,7 +720,7 @@ func (b *verifyingBody) Read(buffer []byte) (int, error) {
 		if b.read != b.expectedSize {
 			return n, fault(FaultTransferFailed)
 		}
-		if hex.EncodeToString(b.hasher.Sum(nil)) != b.expectedSHA256 {
+		if b.expectedSHA256 != "" && hex.EncodeToString(b.hasher.Sum(nil)) != b.expectedSHA256 {
 			return n, fault(FaultTransferFailed)
 		}
 	}

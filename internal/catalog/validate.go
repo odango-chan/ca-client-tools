@@ -418,7 +418,7 @@ func validateArgument(argument v2Argument, where string, pathParameter bool) err
 		return fmt.Errorf("%s: path parameters must be required", where)
 	}
 	switch argument.Type {
-	case "string", "integer", "boolean":
+	case "string", "integer", "boolean", "object":
 	default:
 		return fmt.Errorf("%s: unsupported argument type %q", where, argument.Type)
 	}
@@ -430,9 +430,21 @@ func validateArgument(argument v2Argument, where string, pathParameter bool) err
 	if argument.Minimum != nil && argument.Maximum != nil && *argument.Minimum > *argument.Maximum {
 		return fmt.Errorf("%s: minimum must not exceed maximum", where)
 	}
-	if argument.MinLength != nil || argument.MaxLength != nil || argument.Pattern != "" {
+	if argument.MinLength != nil || argument.MaxLength != nil || argument.Pattern != "" || len(argument.Enum) > 0 {
 		if argument.Type != "string" {
-			return fmt.Errorf("%s: minLength/maxLength/pattern require a string argument", where)
+			return fmt.Errorf("%s: minLength/maxLength/pattern/enum require a string argument", where)
+		}
+	}
+	if len(argument.Enum) > 0 {
+		seen := make(map[string]struct{}, len(argument.Enum))
+		for _, value := range argument.Enum {
+			if value == "" {
+				return fmt.Errorf("%s: enum values must not be empty", where)
+			}
+			if _, duplicate := seen[value]; duplicate {
+				return fmt.Errorf("%s: duplicate enum value %q", where, value)
+			}
+			seen[value] = struct{}{}
 		}
 	}
 	if argument.MinLength != nil && *argument.MinLength < 0 {
@@ -463,6 +475,18 @@ func validateArgumentDefault(argument v2Argument, where string) error {
 		text, ok := argument.Default.(string)
 		if !ok {
 			return fmt.Errorf("%s: default must be a string", where)
+		}
+		if len(argument.Enum) > 0 {
+			found := false
+			for _, value := range argument.Enum {
+				if value == text {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("%s: default is not in enum", where)
+			}
 		}
 		length := len([]rune(text))
 		if argument.MinLength != nil && length < *argument.MinLength {
@@ -496,6 +520,11 @@ func validateArgumentDefault(argument v2Argument, where string) error {
 	case "boolean":
 		if _, ok := argument.Default.(bool); !ok {
 			return fmt.Errorf("%s: default must be a boolean", where)
+		}
+		return nil
+	case "object":
+		if _, ok := argument.Default.(map[string]any); !ok {
+			return fmt.Errorf("%s: default must be an object", where)
 		}
 		return nil
 	default:
@@ -1044,6 +1073,7 @@ func convertArguments(arguments []v2Argument) []Argument {
 			Name:     argument.Name,
 			Type:     argument.Type,
 			Required: argument.Required,
+			Enum:     append([]string(nil), argument.Enum...),
 			Pattern:  argument.Pattern,
 			Default:  argument.Default,
 		}

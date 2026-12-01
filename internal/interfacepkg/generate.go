@@ -36,6 +36,7 @@ const (
 	ToolCatalogAPIVersion      = "connectionagent.io/toolcatalog/v1alpha4"
 	ToolCatalogKind            = "ToolCatalog"
 	RuntimeBindingAPIVersion   = "ca.tool-provider-runtime-binding/v1"
+	RuntimeBindingAPIVersionV2 = "ca.tool-provider-runtime-binding/v2"
 	ProviderProtocol           = "ca-client-tools.provider/v2"
 	InterfacePackagePath       = "interface"
 	ProviderManifestName       = "provider.yaml"
@@ -45,8 +46,16 @@ const (
 	snapshotDigestDomain       = "CA-SKILL-DEPENDENCY-SNAPSHOT\x00v1\x00"
 )
 
-// CatalogPath is the repository-relative canonical Tool definition.
+// CatalogPath is the frozen v1.2.0 canonical Tool definition.
 const CatalogPath = "contracts/provider-bindings/v2/provider-bindings.yaml"
+
+// CatalogPathV3 is the Provider 2.0.0 canonical Tool definition.
+const CatalogPathV3 = "contracts/provider-bindings/v3/provider-bindings.yaml"
+
+// TestFixtureMarkerName marks a staged package generated before the Compiler
+// `/2` formal Interface Package contract exists. Such a package is a runtime
+// fixture candidate only: it is not a formal Build/Verify/Release PASS.
+const TestFixtureMarkerName = "TEST_FIXTURE_ONLY"
 
 // Options are the exact inputs of one deterministic generation.
 type Options struct {
@@ -59,6 +68,10 @@ type Options struct {
 	// OwnerDir is the pinned OpenAMSM Owner publication directory. When empty
 	// the repository default is used.
 	OwnerDir string
+	// TestFixtureOnly marks the staged package as a pre-Compiler-`/2` runtime
+	// fixture candidate. It is required for a v3 Catalog package until the
+	// formal Compiler Interface Package contract is published.
+	TestFixtureOnly bool
 }
 
 // Result is the generated package plus the identities the release must publish.
@@ -73,6 +86,7 @@ type Result struct {
 	RuntimeBindingsManifest []byte
 	RuntimeBindingsDigest   string
 	RuntimeBindingsFiles    []GeneratedFile
+	TestFixtureOnly         bool
 }
 
 // GeneratedFile is one deterministic interface file (path is package-relative).
@@ -182,22 +196,35 @@ func Generate(options Options) (*Result, error) {
 		})
 	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].PublicCallableID < bindings[j].PublicCallableID })
-	ownerDir := options.OwnerDir
-	if ownerDir == "" {
-		// The canonical catalog lives at <root>/contracts/provider-bindings/v2,
-		// so the repository root is two levels above its directory. This keeps
-		// the default independent of the process working directory.
-		ownerDir = filepath.Join(filepath.Dir(options.CatalogPath), "..", "..", "..", filepath.FromSlash(runtimebindings.OwnerDirectory))
-	}
-	runtimePackage, err := runtimebindings.Generate(runtimebindings.Options{
-		OwnerDir:        ownerDir,
-		ProviderVersion: options.ProviderVersion,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("interfacepkg: %w", err)
+	providerAPIVersion := RuntimeBindingAPIVersion
+	var runtimePackage *runtimebindings.Package
+	if loaded.APIVersion == catalog.APIVersionV3 {
+		if !options.TestFixtureOnly {
+			return nil, fmt.Errorf("interfacepkg: a v3 package requires TestFixtureOnly until the Compiler /2 Interface Package contract is published")
+		}
+		providerAPIVersion = RuntimeBindingAPIVersionV2
+		runtimePackage, err = runtimebindings.GenerateV2(loaded, options.ProviderVersion)
+		if err != nil {
+			return nil, fmt.Errorf("interfacepkg: %w", err)
+		}
+	} else {
+		ownerDir := options.OwnerDir
+		if ownerDir == "" {
+			// The canonical catalog lives at <root>/contracts/provider-bindings/v2,
+			// so the repository root is two levels above its directory. This keeps
+			// the default independent of the process working directory.
+			ownerDir = filepath.Join(filepath.Dir(options.CatalogPath), "..", "..", "..", filepath.FromSlash(runtimebindings.OwnerDirectory))
+		}
+		runtimePackage, err = runtimebindings.Generate(runtimebindings.Options{
+			OwnerDir:        ownerDir,
+			ProviderVersion: options.ProviderVersion,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("interfacepkg: %w", err)
+		}
 	}
 	provider := providerManifest{
-		APIVersion:              RuntimeBindingAPIVersion,
+		APIVersion:              providerAPIVersion,
 		ProviderID:              "ca-client-tools.sbi",
 		ProviderVersion:         options.ProviderVersion,
 		Protocol:                ProviderProtocol,
@@ -228,6 +255,7 @@ func Generate(options Options) (*Result, error) {
 		RuntimeBindingsManifest: runtimePackage.Sidecar,
 		RuntimeBindingsDigest:   sha256Digest(runtimePackage.Sidecar),
 		RuntimeBindingsFiles:    runtimeFiles,
+		TestFixtureOnly:         options.TestFixtureOnly,
 	}, nil
 }
 
@@ -255,8 +283,20 @@ func (result *Result) Write(out string) error {
 			return err
 		}
 	}
+	if result.TestFixtureOnly {
+		if err := os.WriteFile(filepath.Join(out, TestFixtureMarkerName), []byte(testFixtureMarkerText), 0o644); err != nil {
+			return err
+		}
+	}
 	return os.WriteFile(filepath.Join(out, ProviderManifestName), result.ProviderManifest, 0o644)
 }
+
+// testFixtureMarkerText is deliberately explicit: this is not a formal
+// Compiler `/2` Interface Package and not a Provider 2.0.0 release PASS.
+const testFixtureMarkerText = "TEST_FIXTURE_ONLY\n" +
+	"Compiler /2 Interface Package contract is not published.\n" +
+	"Provider 2.0.0 formal Build/Verify/Release: NOT_RUN.\n" +
+	"This staged package is for local runtime and conformance tests only.\n"
 
 // Verify checks an already staged package against a fresh generation from the
 // same canonical catalog. Any difference is a hard failure.
@@ -325,6 +365,18 @@ func Verify(out string, options Options) (*Result, error) {
 		if !bytes.Equal(actual, file.Bytes) {
 			return nil, fmt.Errorf("interfacepkg: staged runtime file %s differs from the canonical generation", file.Path)
 		}
+	}
+	markerPath := filepath.Join(out, TestFixtureMarkerName)
+	if expected.TestFixtureOnly {
+		actual, err := os.ReadFile(markerPath)
+		if err != nil {
+			return nil, fmt.Errorf("interfacepkg: staged fixture package is missing %s: %w", TestFixtureMarkerName, err)
+		}
+		if string(actual) != testFixtureMarkerText {
+			return nil, fmt.Errorf("interfacepkg: staged %s differs from the canonical marker", TestFixtureMarkerName)
+		}
+	} else if _, err := os.Stat(markerPath); err == nil {
+		return nil, fmt.Errorf("interfacepkg: staged package contains an unexpected %s marker", TestFixtureMarkerName)
 	}
 	return expected, nil
 }
@@ -517,6 +569,32 @@ func loadSchemaSources(contractDir string, loaded *catalog.Catalog) ([]Generated
 		raw, err := os.ReadFile(filepath.Join(contractDir, filepath.FromSlash(source.Path)))
 		if err != nil {
 			return nil, nil, fmt.Errorf("interfacepkg: read Schema source %s: %w", source.Path, err)
+		}
+		if strings.HasSuffix(strings.ToLower(source.Path), ".json") {
+			// A normative JSON Schema is exported byte-for-byte. The design
+			// requires the Codec Output Schema to be copied verbatim, not
+			// re-encoded through the YAML canonicalization path.
+			var decoded map[string]any
+			if err := json.Unmarshal(raw, &decoded); err != nil || decoded == nil {
+				return nil, nil, fmt.Errorf("interfacepkg: Schema source %s is not a JSON object", source.Path)
+			}
+			if decoded["$schema"] != "https://json-schema.org/draft/2020-12/schema" {
+				return nil, nil, fmt.Errorf("interfacepkg: Schema source %s must declare the Draft 2020-12 $schema", source.Path)
+			}
+			if decoded["$id"] != source.ID {
+				return nil, nil, fmt.Errorf("interfacepkg: Schema source %s $id does not match the declared identity %s", source.Path, source.ID)
+			}
+			outPath := source.Path
+			if !strings.HasPrefix(outPath, "schemas/") || !strings.HasSuffix(outPath, ".schema.json") {
+				return nil, nil, fmt.Errorf("interfacepkg: Schema source %s must map to schemas/*.schema.json", source.Path)
+			}
+			file := GeneratedFile{Path: outPath, Bytes: raw}
+			if _, duplicate := byID[source.ID]; duplicate {
+				return nil, nil, fmt.Errorf("interfacepkg: duplicate Schema identity %s", source.ID)
+			}
+			byID[source.ID] = file
+			files = append(files, file)
+			continue
 		}
 		var document any
 		if err := yaml.Unmarshal(raw, &document); err != nil {
