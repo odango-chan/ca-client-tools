@@ -33,10 +33,10 @@ var releaseRequestOptionalIEs = map[int]nasIEMeta{
 // DecodeReleaseRequest decodes exactly one NAS 5GSM PDU Session Release Request.
 // The input buffer is never mutated or retained; Raw is a private copy.
 //
-// The first public batch is the header-only 0xD1 vector. Optional IEs that the
-// upstream decoder understands are structurally accepted, but they are outside
-// the frozen first-batch projection: the result is NOT_QUALIFIED rather than a
-// silently dropped IE.
+// The first public batch is the header-only 0xD1 vector. Optional IEs are
+// decoded by the pinned upstream parser before qualification. Malformed IEs
+// remain INVALID/PARTIAL; successfully decoded IEs outside the frozen
+// first-batch projection are NOT_QUALIFIED, never silently dropped.
 func DecodeReleaseRequest(input []byte) DecodeResult {
 	raw := append([]byte(nil), input...)
 	result := DecodeResult{
@@ -111,22 +111,6 @@ func DecodeReleaseRequest(input []byte) DecodeResult {
 		return result
 	}
 
-	// The header-only vector is the only fully qualified first-batch profile.
-	if len(raw) > nasHeaderLen {
-		result.Status = StatusNotQualified
-		result.Complete = true
-		result.ProjectionValid = true
-		result.ConsumedBits = result.TotalBits
-		result.ReencodeEligible, result.ReencodeVerified = reencodeMatches(raw)
-		if result.ReencodeVerified {
-			result.Diagnostics = append(result.Diagnostics, diagnostic(DiagNASNotQualified, "nas_not_qualified"))
-		} else {
-			result.ReencodeEligible = false
-			result.Diagnostics = append(result.Diagnostics, diagnostic(DiagNASRoundTripMismatch, "nas_round_trip_mismatch"))
-		}
-		return result
-	}
-
 	msg, err := message.ParseGSM(append([]byte(nil), raw...))
 	if err != nil {
 		var nasErr *message.Error
@@ -162,6 +146,21 @@ func DecodeReleaseRequest(input []byte) DecodeResult {
 
 	result.Complete = true
 	result.ProjectionValid = true
+	if len(raw) > nasHeaderLen {
+		// The upstream parser has successfully decoded the complete message.
+		// Optional IEs are outside this frozen projection, so do not claim
+		// SUCCESS even though the message is structurally complete.
+		result.Status = StatusNotQualified
+		result.ConsumedBits = result.TotalBits
+		result.ReencodeEligible, result.ReencodeVerified = reencodeMatchesWith(raw, msg)
+		if result.ReencodeVerified {
+			result.Diagnostics = append(result.Diagnostics, diagnostic(DiagNASNotQualified, "nas_not_qualified"))
+		} else {
+			result.ReencodeEligible = false
+			result.Diagnostics = append(result.Diagnostics, diagnostic(DiagNASRoundTripMismatch, "nas_round_trip_mismatch"))
+		}
+		return result
+	}
 	if eligible, verified := reencodeMatchesWith(raw, msg); !verified || !eligible {
 		result.Status = StatusNotQualified
 		result.ConsumedBits = result.TotalBits
@@ -258,14 +257,6 @@ func readLength(raw []byte, offset *int, octets int) (int, bool) {
 	length := int(binary.BigEndian.Uint16(raw[*offset : *offset+2]))
 	*offset += 2
 	return length, true
-}
-
-func reencodeMatches(raw []byte) (bool, bool) {
-	msg, err := message.ParseGSM(append([]byte(nil), raw...))
-	if err != nil || msg == nil {
-		return false, false
-	}
-	return reencodeMatchesWith(raw, msg)
 }
 
 func reencodeMatchesWith(raw []byte, msg message.GSMMessage) (bool, bool) {
