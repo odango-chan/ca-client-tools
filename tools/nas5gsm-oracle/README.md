@@ -1,4 +1,6 @@
-# OpenAMSM C oracle for the scoped 5GSM Modify codec
+# Historical OpenAMSM C oracle for NAS 5GSM Modify vectors
+
+> **Evidence-only / not a product Codec (2026-12-03).** This runner is retained as an independent OpenAMSM C oracle for historical 0xC9 / 0xCB / 0xCC vectors. It does not define an active parser, encoder, Provider Tool or fallback. The active target is the unified Free5GC-backed Go facade in protocol/codec, tracked by ca-client-tools#55 and ca-agent-next#197.
 
 This runner compares the exact binary fixtures used by `protocol/nas5gsm` with
 the native C decoder and QoS-flow parser from the fixed OpenAMSM 2.8.0 source
