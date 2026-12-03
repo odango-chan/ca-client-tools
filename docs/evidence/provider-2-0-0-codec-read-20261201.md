@@ -1,4 +1,6 @@
-﻿# Provider 2.0.0 candidate evidence: 0xD1 Codec READ (2026-12-01)
+﻿# Historical evidence: Provider 2.0.0 D1-only Codec READ (2026-12-01)
+
+> **2026-12-03 status: HISTORICAL / SUPERSEDED.** Provider v2.0.0 was subsequently published on 2026-12-02, but its D1-only Codec public boundary is no longer the target. The D1 implementation and these exact tests remain historical evidence only. The active replacement is ca-client-tools#55 under central ca-agent-next#197: one NAS 5GSM family-level Decode Capability plus one N2 SM Transfer family-level Decode Capability, Provider Interface Package 3.0.0 / 4 Capability↔Callable. No D1-only compatibility export or fallback will be retained.
 
 **Issue:** [ca-client-tools#47](https://github.com/odango-chan/ca-client-tools/issues/47)
 ([SR-026][T2], first 0xD1 PDU Session Release Request Codec READ slice)
@@ -26,7 +28,7 @@ final head).
 
 ## 1. Authorization and fixed design inputs
 
-Issue #47 is OPEN and remains the dedicated T2 implementation Issue; it
+Issue #47 is CLOSED / SUPERSEDED and remains the historical T2 implementation record; it
 explicitly does not reuse #44 (T0) or #45 (Owner Publisher). The design was
 re-verified against the merged Next design inputs:
 

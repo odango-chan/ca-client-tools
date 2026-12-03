@@ -21,7 +21,7 @@ Production mutation dispatch remains gated: the only mutation path is the typed
 OpenAMSM MAS orchestration handler, which requires the private orchestration
 endpoint and an exact Host occurrence scope and never reports `COMMITTED`.
 
-## Published release package ([v1.1.0](https://github.com/odango-chan/ca-client-tools/releases/tag/v1.1.0))
+## Historical release package ([v1.1.0](https://github.com/odango-chan/ca-client-tools/releases/tag/v1.1.0))
 
 Since v1.1.0 the release publishes two views generated from the **same**
 canonical Go-owned Tool definition
@@ -41,15 +41,24 @@ commit-proof or reconcile contract for a Provider mutation binding.
 `ca-client-tools-release generate|verify` produces and checks the package
 deterministically. See [the release package contract](docs/tool-provider-release-package-vnext.md).
 
-> **Current main (Provider 2.0.0 candidate).** The release generator now emits
-> the native Compiler `/2` Interface Package
-> `connectionagent.io/interface-package/2` (`languageTarget=connectionagent.io/v1.6.0`)
-> from `contracts/provider-bindings/v3/provider-bindings.yaml`:
-> `interface/package.json` plus standalone JSON Schemas, with the `/2` export
-> kinds `capability`/`callable`/`schema` and no digest, checksum or signature.
-> The v1alpha1 generator path and `tool-catalog.yaml`/`capabilities.json` wire
-> files were removed; a v1alpha1 package fails `API_VERSION_MISMATCH` at the
-> Compiler. The v1.1.0 description above is the historical published release.
+> **Published Provider v2.0.0 (2026-12-02).** The release generator emits
+> the native Compiler /2 Interface Package from
+> contracts/provider-bindings/v3/provider-bindings.yaml. The release includes
+> the first D1-only NAS 5GSM Codec READ (0xD1) and a 3/3 public Capability↔Callable
+> closure. This release is a real published artifact, but its D1-only Codec
+> boundary is now **historical and superseded** by ca-client-tools#55 and
+> ca-agent-next#197.
+>
+> **Current design reset (2026-12-03).** The next Provider package target is
+> SemVer 3.0.0 / 4 Capability↔Callable: two existing query capabilities, one
+> NAS 5GSM family-level Decode capability covering Create / Modify / Release,
+> and one N2 SM Transfer family-level Decode capability covering Setup / Modify /
+> Release roots. There is no D1-only compatibility export or fallback.
+>
+> The existing protocol/nas5gsm handwritten implementation and Mock AMF's
+> local N2 codec are also being retired after consumers migrate. Do not add new
+> callers to either path. Preserve raw vectors and the OpenAMSM C oracle as
+> test evidence only.
 
 The **Host-owned artifact channel is implemented**, not merely designed.
 With the published [Host Artifact Store contract](https://github.com/odango-chan/ca-agent/blob/2c0b07f2eaff3bc1020bfc6775ef9bf09e3052ae/docs/design/host-artifact-store-v1.md),
