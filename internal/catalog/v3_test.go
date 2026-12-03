@@ -19,11 +19,11 @@ func TestParseV3ShippedCatalog(t *testing.T) {
 	if loaded.Interface == nil || loaded.Interface.PackageID != "urn:wtlab:ca-client-tools:openamsm-sbi-interface" {
 		t.Fatalf("interface identity = %+v", loaded.Interface)
 	}
-	if len(loaded.Bindings) != 3 {
-		t.Fatalf("bindings = %d, want 3", len(loaded.Bindings))
+	if len(loaded.Bindings) != 4 {
+		t.Fatalf("bindings = %d, want 4", len(loaded.Bindings))
 	}
-	if len(loaded.Tools) != 3 {
-		t.Fatalf("tools = %d, want 3", len(loaded.Tools))
+	if len(loaded.Tools) != 4 {
+		t.Fatalf("tools = %d, want 4", len(loaded.Tools))
 	}
 
 	codec, ok := loaded.Find(CodecReadBackendID)
@@ -33,7 +33,7 @@ func TestParseV3ShippedCatalog(t *testing.T) {
 	if !codecSlotsExact(codec.ArtifactSlots) {
 		t.Fatalf("codec artifactSlots = %+v", codec.ArtifactSlots)
 	}
-	if codec.SourceID != "free5gc-nas-v1.3.1" || codec.SourceOperationID != "PDUSessRelReq" {
+	if codec.SourceID != "free5gc-nas-v1.3.1-parse-gsm" || codec.SourceOperationID != "ParseGSM" {
 		t.Fatalf("codec source = %s/%s", codec.SourceID, codec.SourceOperationID)
 	}
 
@@ -55,9 +55,10 @@ func TestParseV3ShippedCatalog(t *testing.T) {
 	}
 
 	public := map[string]string{
-		"ca-client-tools.openamsm.smf.mas.context.read":         "openamsm.smf.mas.context.read",
-		"ca-client-tools.openamsm.nf.metrics.read":              "openamsm.nf.metrics.read",
-		"ca-client-tools.codec.nas.5gsm.release-request.decode": "protocol.nas.5gsm.release-request.decode",
+		"ca-client-tools.openamsm.smf.mas.context.read":    "openamsm.smf.mas.context.read",
+		"ca-client-tools.openamsm.nf.metrics.read":         "openamsm.nf.metrics.read",
+		"ca-client-tools.codec.nas.5gsm.decode":            "protocol.nas.5gsm.decode",
+		"ca-client-tools.codec.ngap.n2-sm-transfer.decode": "protocol.ngap.n2-sm-transfer.decode",
 	}
 	for callable, capability := range public {
 		tool, ok := loaded.Tool(callable)
@@ -75,7 +76,7 @@ func TestLoadV3ShippedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load v3: %v", err)
 	}
-	if len(loaded.Bindings) != 3 || len(loaded.Tools) != 3 {
+	if len(loaded.Bindings) != 4 || len(loaded.Tools) != 4 {
 		t.Fatalf("shipped v3 closure = %d bindings/%d tools", len(loaded.Bindings), len(loaded.Tools))
 	}
 }

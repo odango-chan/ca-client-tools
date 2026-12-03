@@ -8,21 +8,43 @@ import (
 	providerbindings "github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
 )
 
-// Handler and schema identities fixed by the Provider 2.0.0 public closure.
+// Handler and schema identities fixed by the Provider 3.0.0 public closure.
 const (
 	ContextReadBackendID = "openamsm.smf.mas.context.read"
 	MetricsReadBackendID = "openamsm.nf.metrics.read"
-	CodecReadBackendID   = "protocol.nas.5gsm.release-request.decode"
+	CodecReadBackendID   = "protocol.nas.5gsm.decode"
+	N2CodecReadBackendID = "protocol.ngap.n2-sm-transfer.decode"
 
 	ContextReadServiceKey = "openamsm-smf-context"
 	MetricsReadServiceKey = "openamsm-nf-metrics"
 	CodecReadServiceKey   = "openamsm-nas-codec"
+	N2CodecReadServiceKey = "openamsm-ngap-codec"
 
 	CodecInputArgument = "n1_sm"
 	CodecInputSlot     = "n1Message"
 	CodecMediaType     = "application/vnd.3gpp.5gnas"
 	CodecInputPointer  = "/n1_sm"
+
+	N2CodecInputArgument = "n2_sm"
+	N2CodecInputSlot     = "n2Message"
+	N2CodecMediaType     = "application/vnd.3gpp.ngap"
+	N2CodecInputPointer  = "/n2_sm"
+	N2RootArgument       = "n2_root"
 )
+
+// N2Roots is the frozen root enum of the Host-owned private argument n2_root.
+var N2Roots = []string{
+	"PDUSessionResourceSetupRequestTransfer",
+	"PDUSessionResourceSetupResponseTransfer",
+	"PDUSessionResourceModifyRequestTransfer",
+	"PDUSessionResourceModifyResponseTransfer",
+	"PDUSessionResourceReleaseCommandTransfer",
+	"PDUSessionResourceReleaseResponseTransfer",
+}
+
+func isCodecHandler(handler string) bool {
+	return handler == HandlerNASCodecRead || handler == HandlerNGAPCodecRead
+}
 
 // sourceKindGoModule is a v3-only source kind. It pins one file of a Go module
 // that supplies the protocol implementation; the exact module version and file
@@ -157,11 +179,11 @@ func validateV3Artifact(file *v3File) (*v3Validated, error) {
 		if err != nil {
 			return nil, err
 		}
-		if binding.Handler == HandlerNASCodecRead && slots == nil {
+		if isCodecHandler(binding.Handler) && slots == nil {
 			return nil, fmt.Errorf("catalog: %s: typed artifact binding requires artifactSlots", where)
 		}
-		if binding.Handler != HandlerNASCodecRead && slots != nil {
-			return nil, fmt.Errorf("catalog: %s: artifactSlots is only permitted on the typed artifact binding", where)
+		if !isCodecHandler(binding.Handler) && slots != nil {
+			return nil, fmt.Errorf("catalog: %s: artifactSlots is only permitted on a typed artifact binding", where)
 		}
 		if err := validateV3Binding(binding, where, validated.sources, validated.schemas, slots); err != nil {
 			return nil, err
@@ -292,6 +314,8 @@ func validateV3Binding(binding *v3Binding, where string, sources map[string]v2So
 		return validateMetricsReadBinding(binding, source, where)
 	case HandlerNASCodecRead:
 		return validateCodecReadBinding(binding, source, where, slots)
+	case HandlerNGAPCodecRead:
+		return validateN2CodecReadBinding(binding, source, where, slots)
 	default:
 		return fmt.Errorf("catalog: %s: unsupported handler %q", where, binding.Handler)
 	}
@@ -416,6 +440,48 @@ func validateCodecReadBinding(binding *v3Binding, source v2Source, where string,
 	return nil
 }
 
+func validateN2CodecReadBinding(binding *v3Binding, source v2Source, where string, slots *ArtifactSlots) error {
+	if binding.Generic != nil || binding.ContextType != "" {
+		return fmt.Errorf("catalog: %s: N2 codec binding must not declare a generic spec or contextType", where)
+	}
+	if source.Kind != sourceKindGoModule {
+		return fmt.Errorf("catalog: %s: N2 codec binding requires a go-module source", where)
+	}
+	if binding.ServiceKey != N2CodecReadServiceKey {
+		return fmt.Errorf("catalog: %s: N2 codec binding requires serviceKey %q", where, N2CodecReadServiceKey)
+	}
+	if binding.Effect != string(EffectRead) {
+		return fmt.Errorf("catalog: %s: N2 codec binding must be READ", where)
+	}
+	if slots == nil {
+		return fmt.Errorf("catalog: %s: N2 codec binding requires artifactSlots", where)
+	}
+	if !n2CodecSlotsExact(slots) {
+		return fmt.Errorf("catalog: %s: N2 codec artifactSlots must be inputs=[n2Message//n2_sm/application/vnd.3gpp.ngap/true] and outputs=[]", where)
+	}
+	if _, err := validateArgumentList(binding.Arguments, where+".arguments", false); err != nil {
+		return err
+	}
+	if len(binding.Arguments) != 2 || binding.Arguments[0].Name != N2CodecInputArgument ||
+		binding.Arguments[0].Type != "object" || !binding.Arguments[0].Required {
+		return fmt.Errorf("catalog: %s: N2 codec binding requires the required object argument n2_sm and n2_root", where)
+	}
+	root := binding.Arguments[1]
+	if root.Name != N2RootArgument || root.Type != "string" || !root.Required || !sameStrings(root.Enum, N2Roots) {
+		return fmt.Errorf("catalog: %s: N2 codec binding requires n2_root with the frozen six-root enum", where)
+	}
+	return nil
+}
+
+func n2CodecSlotsExact(slots *ArtifactSlots) bool {
+	if slots == nil || len(slots.Outputs) != 0 || len(slots.Inputs) != 1 {
+		return false
+	}
+	slot := slots.Inputs[0]
+	return slot.Slot == N2CodecInputSlot && slot.Pointer == N2CodecInputPointer &&
+		slot.MediaType == N2CodecMediaType && slot.Required
+}
+
 func validateV3ArtifactSlots(raw *v3ArtifactSlots, where string) (*ArtifactSlots, error) {
 	if raw == nil {
 		return nil, nil
@@ -530,11 +596,11 @@ func validateShippedV3(catalog *Catalog) error {
 	if catalog.Interface == nil {
 		return catalogError("the shipped v3 artifact must declare its Interface Package identity")
 	}
-	if len(catalog.Bindings) != 3 {
-		return fmt.Errorf("catalog: shipped v3 artifact must declare exactly 3 bindings, got %d", len(catalog.Bindings))
+	if len(catalog.Bindings) != 4 {
+		return fmt.Errorf("catalog: shipped v3 artifact must declare exactly 4 bindings, got %d", len(catalog.Bindings))
 	}
-	if len(catalog.Tools) != 3 {
-		return fmt.Errorf("catalog: shipped v3 artifact must publish exactly 3 Tools, got %d", len(catalog.Tools))
+	if len(catalog.Tools) != 4 {
+		return fmt.Errorf("catalog: shipped v3 artifact must publish exactly 4 Tools, got %d", len(catalog.Tools))
 	}
 	expectedBindings := map[string]struct {
 		handler string
@@ -543,6 +609,7 @@ func validateShippedV3(catalog *Catalog) error {
 		ContextReadBackendID: {handler: HandlerSMFContextRead, read: true},
 		MetricsReadBackendID: {handler: HandlerMetricsRead, read: true},
 		CodecReadBackendID:   {handler: HandlerNASCodecRead, read: true},
+		N2CodecReadBackendID: {handler: HandlerNGAPCodecRead, read: true},
 	}
 	for id, expected := range expectedBindings {
 		binding, ok := catalog.Find(id)
@@ -557,10 +624,15 @@ func validateShippedV3(catalog *Catalog) error {
 	if !ok || !codecSlotsExact(codec.ArtifactSlots) {
 		return fmt.Errorf("catalog: shipped v3 Codec binding artifactSlots do not match the frozen n1Message profile")
 	}
+	ngap, ok := catalog.Find(N2CodecReadBackendID)
+	if !ok || !n2CodecSlotsExact(ngap.ArtifactSlots) {
+		return fmt.Errorf("catalog: shipped v3 N2 Codec binding artifactSlots do not match the frozen n2Message profile")
+	}
 	expectedTools := map[string]string{
-		"ca-client-tools.openamsm.smf.mas.context.read":         "openamsm.smf.mas.context.read",
-		"ca-client-tools.openamsm.nf.metrics.read":              "openamsm.nf.metrics.read",
-		"ca-client-tools.codec.nas.5gsm.release-request.decode": "protocol.nas.5gsm.release-request.decode",
+		"ca-client-tools.openamsm.smf.mas.context.read":    "openamsm.smf.mas.context.read",
+		"ca-client-tools.openamsm.nf.metrics.read":         "openamsm.nf.metrics.read",
+		"ca-client-tools.codec.nas.5gsm.decode":            "protocol.nas.5gsm.decode",
+		"ca-client-tools.codec.ngap.n2-sm-transfer.decode": "protocol.ngap.n2-sm-transfer.decode",
 	}
 	for callableID, capabilityID := range expectedTools {
 		tool, ok := catalog.Tool(callableID)

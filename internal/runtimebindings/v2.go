@@ -92,6 +92,17 @@ func GenerateV2(loaded *catalog.Catalog, providerVersion, interfacePackageVersio
 					},
 				})
 			}
+			// The N2 transfer root is a Host-owned private argument, not an
+			// artifact and not a public parameter. It is declared here so the
+			// Host knows to inject trusted context, never the model.
+			for _, argument := range catalogBinding.Arguments {
+				if argument.Name == catalog.N2RootArgument {
+					binding.PrivateArguments = append(binding.PrivateArguments, privateArgumentV2{
+						Name:   catalog.N2RootArgument,
+						Source: "PRIVATE_MATERIAL",
+					})
+				}
+			}
 		}
 		bindings = append(bindings, binding)
 	}

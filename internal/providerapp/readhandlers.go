@@ -7,6 +7,7 @@ import (
 	"github.com/odango-chan/ca-client-tools/internal/artifactchannel"
 	"github.com/odango-chan/ca-client-tools/internal/catalog"
 	"github.com/odango-chan/ca-client-tools/internal/provider"
+	"github.com/odango-chan/ca-client-tools/internal/schemacheck"
 	"github.com/odango-chan/ca-client-tools/protocol/codec"
 )
 
@@ -92,44 +93,24 @@ func (r *providerRuntime) invokeMetricsRead(ctx context.Context, arguments map[s
 }
 
 // invokeNASCodecRead reads the invocation-scoped n1Message artifact and decodes
-// it in-process. It performs no remote SBI call, starts no worker and never
-// mutates the Owner. The returned observation is the closed 3GPP-named Codec
-// Output Schema, validated against both the Schema and the frozen Producer
-// invariants before it can become a Provider result.
+// it in-process through the family-level NAS 5GSM facade. It performs no remote
+// SBI call, starts no worker and never mutates the Owner. The returned
+// observation is the closed family Output Schema, validated against both the
+// Schema and the Producer invariants before it can become a Provider result.
 func (r *providerRuntime) invokeNASCodecRead(ctx context.Context, invocationID string, arguments map[string]any) (provider.Result, error) {
-	if r.artifact == nil {
-		return provider.Result{}, &provider.Fault{
-			Code:   provider.CodeBackendOperationUnsupported,
-			Detail: map[string]any{"reason": "NOT_CONFIGURED"},
-		}
-	}
-	value, ok := arguments[catalog.CodecInputArgument]
-	if !ok {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
-	}
-	token, ok := artifactchannel.ReferenceValue(value)
-	if !ok {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeArtifactReferenceInvalid}
-	}
-	data, mediaType, err := r.artifact.ReadAll(ctx, token, invocationID, catalog.CodecInputSlot)
+	data, err := r.readCodecArtifact(ctx, invocationID, arguments, catalog.CodecInputArgument, catalog.CodecInputSlot, catalog.CodecMediaType)
 	if err != nil {
-		if mapped := mapArtifactInvocError(ctx, err); mapped != nil {
-			return provider.Result{}, mapped
-		}
-		return provider.Result{}, &provider.Fault{Code: provider.CodeArtifactTransferFailed}
+		return provider.Result{}, err
 	}
-	if !sameMediaType(mediaType, catalog.CodecMediaType) {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeArtifactReferenceInvalid}
-	}
-	result := codec.DecodeReleaseRequest(data)
-	encoded, marshalErr := codec.MarshalOutput(codec.RenderOutput(result))
-	if marshalErr != nil {
+	result := codec.DecodeNAS5GSM(data)
+	encoded, err := codec.MarshalNASFamilyOutput(codec.RenderNASFamilyOutput(result))
+	if err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	if err := codec.CheckSchema(encoded); err != nil {
+	if err := codec.CheckNASFamilyInvariants(encoded); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	if err := codec.CheckInvariants(encoded); err != nil {
+	if err := r.nasOutputSchema.Validate(encodedJSONValue(encoded)); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
 	var response map[string]any
@@ -137,4 +118,75 @@ func (r *providerRuntime) invokeNASCodecRead(ctx context.Context, invocationID s
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
 	return provider.Result{HTTPStatus: 200, Response: response}, nil
+}
+
+// invokeNGAPCodecRead reads the invocation-scoped n2Message artifact and
+// decodes exactly the Host-supplied N2 SM Transfer root. The root is a trusted
+// private argument, never a public parameter and never guessed from the bytes.
+func (r *providerRuntime) invokeNGAPCodecRead(ctx context.Context, invocationID string, arguments map[string]any) (provider.Result, error) {
+	root, ok := arguments[catalog.N2RootArgument].(string)
+	if !ok || !codec.IsSupportedN2Root(root) {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
+	}
+	data, err := r.readCodecArtifact(ctx, invocationID, arguments, catalog.N2CodecInputArgument, catalog.N2CodecInputSlot, catalog.N2CodecMediaType)
+	if err != nil {
+		return provider.Result{}, err
+	}
+	result := codec.DecodeN2Transfer(root, data)
+	encoded, err := codec.MarshalN2FamilyOutput(codec.RenderN2FamilyOutput(result))
+	if err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	if err := codec.CheckN2FamilyInvariants(encoded); err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	if err := r.n2OutputSchema.Validate(encodedJSONValue(encoded)); err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	var response map[string]any
+	if err := json.Unmarshal(encoded, &response); err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	return provider.Result{HTTPStatus: 200, Response: response}, nil
+}
+
+// readCodecArtifact resolves and reads one invocation-scoped artifact slot and
+// enforces the registered media type. It returns Provider faults, never raw
+// protocol errors.
+func (r *providerRuntime) readCodecArtifact(ctx context.Context, invocationID string, arguments map[string]any, argumentName, slot, mediaType string) ([]byte, error) {
+	if r.artifact == nil {
+		return nil, &provider.Fault{
+			Code:   provider.CodeBackendOperationUnsupported,
+			Detail: map[string]any{"reason": "NOT_CONFIGURED"},
+		}
+	}
+	value, ok := arguments[argumentName]
+	if !ok {
+		return nil, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
+	}
+	token, ok := artifactchannel.ReferenceValue(value)
+	if !ok {
+		return nil, &provider.Fault{Code: provider.CodeArtifactReferenceInvalid}
+	}
+	data, actualMediaType, err := r.artifact.ReadAll(ctx, token, invocationID, slot)
+	if err != nil {
+		if mapped := mapArtifactInvocError(ctx, err); mapped != nil {
+			return nil, mapped
+		}
+		return nil, &provider.Fault{Code: provider.CodeArtifactTransferFailed}
+	}
+	if !sameMediaType(actualMediaType, mediaType) {
+		return nil, &provider.Fault{Code: provider.CodeArtifactReferenceInvalid}
+	}
+	return data, nil
+}
+
+// encodedJSONValue decodes canonical JSON for Schema validation with number
+// preservation.
+func encodedJSONValue(raw []byte) any {
+	value, err := schemacheck.DecodeJSON(raw)
+	if err != nil {
+		return nil
+	}
+	return value
 }

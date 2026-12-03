@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3",
+  "title": "N2 SM Transfer family-level Decode Result",
+  "description": "Closed Provider-owned result of the single N2 SM Transfer family-level READ Capability protocol.ngap.n2-sm-transfer.decode. The root is supplied by trusted Host context as the private argument n2_root and is echoed here as evidence only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "status",
+    "root",
+    "lifecycle",
+    "direction",
+    "rawLength",
+    "projection",
+    "ies",
+    "qualification",
+    "diagnostics"
+  ],
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "enum": ["NGAP_N2_SM_TRANSFER"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "PARTIAL", "INVALID", "UNSUPPORTED_MESSAGE", "UNSUPPORTED_IE", "DUPLICATE_IE", "NOT_QUALIFIED"]
+    },
+    "root": {
+      "type": "string",
+      "enum": [
+        "PDUSessionResourceSetupRequestTransfer",
+        "PDUSessionResourceSetupResponseTransfer",
+        "PDUSessionResourceModifyRequestTransfer",
+        "PDUSessionResourceModifyResponseTransfer",
+        "PDUSessionResourceReleaseCommandTransfer",
+        "PDUSessionResourceReleaseResponseTransfer",
+        "UNKNOWN"
+      ]
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["CREATE", "MODIFY", "RELEASE", "UNKNOWN"]
+    },
+    "direction": {
+      "type": "string",
+      "enum": ["REQUEST", "RESPONSE", "UNKNOWN"]
+    },
+    "rawLength": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "projection": {
+      "type": "object",
+      "description": "Typed projection of the transfer root. It is never a replacement for the raw N2 bytes and never carries them.",
+      "additionalProperties": true
+    },
+    "ies": {
+      "type": "array",
+      "description": "Per-IE qualification evidence from the pinned Free5GC NGAP decoder.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "projected"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DECODED", "UNPROJECTED", "UNKNOWN", "DUPLICATE", "TRUNCATED", "EXTENSION"]
+          },
+          "projected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "qualified",
+        "rawPreserved",
+        "structuralParse",
+        "projectionValid",
+        "reencodeEligible",
+        "reencodeVerified",
+        "extensionRisk",
+        "consumedBits",
+        "totalBits",
+        "ieToDo"
+      ],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "qualified": { "type": "boolean" },
+        "rawPreserved": { "type": "boolean" },
+        "structuralParse": { "type": "boolean" },
+        "projectionValid": { "type": "boolean" },
+        "reencodeEligible": { "type": "boolean" },
+        "reencodeVerified": { "type": "boolean" },
+        "extensionRisk": { "type": "boolean" },
+        "consumedBits": { "type": "integer", "minimum": 0 },
+        "totalBits": { "type": "integer", "minimum": 0 },
+        "ieToDo": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RAW_BYTES_PRESERVED",
+              "NGAP_ROOT_UNKNOWN",
+              "NGAP_CONTAINER_INVALID",
+              "NGAP_UNKNOWN_IE",
+              "NGAP_DUPLICATE_IE",
+              "NGAP_EXTENSION_PRESENT",
+              "NGAP_ROUND_TRIP_MISMATCH",
+              "NGAP_BIT_CONSUMPTION_MISMATCH",
+              "NGAP_NOT_QUALIFIED"
+            ]
+          },
+          "message": { "type": "string" },
+          "iei": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "offset": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
+

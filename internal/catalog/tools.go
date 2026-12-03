@@ -64,10 +64,12 @@ func validSchemaURI(value string) bool {
 // internally unambiguous and consistent with the private binding it names.
 // Frozen CA-SL 1.6.0 Codec identities contain the digit-leading segment
 // `5gsm`. The frozen v1alpha4 ExportId grammar cannot express it, so the v3
-// Catalog admits these two exact identities only.
+// Catalog admits these exact family-level identities only.
 const (
-	frozenCodecCallableID   = "ca-client-tools.codec.nas.5gsm.release-request.decode"
-	frozenCodecCapabilityID = "protocol.nas.5gsm.release-request.decode"
+	frozenNASCodecCallableID   = "ca-client-tools.codec.nas.5gsm.decode"
+	frozenNASCodecCapabilityID = "protocol.nas.5gsm.decode"
+	frozenN2CodecCallableID    = "ca-client-tools.codec.ngap.n2-sm-transfer.decode"
+	frozenN2CodecCapabilityID  = "protocol.ngap.n2-sm-transfer.decode"
 )
 
 func validExportIDForFile(file *v2File, value string) bool {
@@ -77,7 +79,12 @@ func validExportIDForFile(file *v2File, value string) bool {
 	if file.APIVersion != APIVersionV3 {
 		return false
 	}
-	return value == frozenCodecCallableID || value == frozenCodecCapabilityID
+	switch value {
+	case frozenNASCodecCallableID, frozenNASCodecCapabilityID, frozenN2CodecCallableID, frozenN2CodecCapabilityID:
+		return true
+	default:
+		return false
+	}
 }
 
 // Compiler `/2` Publisher kinds fixed by

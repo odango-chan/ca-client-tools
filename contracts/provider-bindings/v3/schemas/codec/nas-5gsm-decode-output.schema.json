@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-output:v3",
+  "title": "NAS 5GSM family-level Decode Result",
+  "description": "Closed Provider-owned result of the single NAS 5GSM family-level READ Capability protocol.nas.5gsm.decode. Raw N1 bytes stay in the Host Artifact Store; this document only carries the typed projection and the qualification evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "status",
+    "messageType",
+    "messageTypeCode",
+    "lifecycle",
+    "direction",
+    "rawLength",
+    "projection",
+    "ies",
+    "qualification",
+    "diagnostics"
+  ],
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "enum": ["NAS_5GSM"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "PARTIAL", "INVALID", "UNSUPPORTED_MESSAGE", "UNSUPPORTED_IE", "DUPLICATE_IE", "NOT_QUALIFIED"]
+    },
+    "messageType": {
+      "type": "string",
+      "enum": [
+        "PDU_SESSION_ESTABLISHMENT_REQUEST",
+        "PDU_SESSION_ESTABLISHMENT_ACCEPT",
+        "PDU_SESSION_ESTABLISHMENT_REJECT",
+        "PDU_SESSION_MODIFICATION_REQUEST",
+        "PDU_SESSION_MODIFICATION_REJECT",
+        "PDU_SESSION_MODIFICATION_COMMAND",
+        "PDU_SESSION_MODIFICATION_COMPLETE",
+        "PDU_SESSION_MODIFICATION_COMMAND_REJECT",
+        "PDU_SESSION_RELEASE_REQUEST",
+        "PDU_SESSION_RELEASE_REJECT",
+        "PDU_SESSION_RELEASE_COMMAND",
+        "PDU_SESSION_RELEASE_COMPLETE",
+        "UNKNOWN"
+      ]
+    },
+    "messageTypeCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["CREATE", "MODIFY", "RELEASE", "UNKNOWN"]
+    },
+    "direction": {
+      "type": "string",
+      "enum": ["UE_TO_NETWORK", "NETWORK_TO_UE", "UNKNOWN"]
+    },
+    "rawLength": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extendedProtocolDiscriminator", "pduSessionIdentity", "procedureTransactionIdentity"],
+      "properties": {
+        "extendedProtocolDiscriminator": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "pduSessionIdentity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "procedureTransactionIdentity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        }
+      }
+    },
+    "projection": {
+      "type": "object",
+      "description": "Typed projection of the message profile. It is never a replacement for the raw N1 bytes and never carries them.",
+      "additionalProperties": true
+    },
+    "ies": {
+      "type": "array",
+      "description": "Per-IE qualification evidence from the pinned Free5GC decoder.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "projected"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DECODED", "UNPROJECTED", "UNKNOWN", "DUPLICATE", "TRUNCATED"]
+          },
+          "projected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "qualified",
+        "rawPreserved",
+        "structuralParse",
+        "projectionValid",
+        "reencodeEligible",
+        "reencodeVerified",
+        "extensionRisk",
+        "consumedBits",
+        "totalBits",
+        "ieToDo"
+      ],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "qualified": { "type": "boolean" },
+        "rawPreserved": { "type": "boolean" },
+        "structuralParse": { "type": "boolean" },
+        "projectionValid": { "type": "boolean" },
+        "reencodeEligible": { "type": "boolean" },
+        "reencodeVerified": { "type": "boolean" },
+        "extensionRisk": { "type": "boolean" },
+        "consumedBits": { "type": "integer", "minimum": 0 },
+        "totalBits": { "type": "integer", "minimum": 0 },
+        "ieToDo": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RAW_BYTES_PRESERVED",
+              "NAS_HEADER_INVALID",
+              "NAS_LENGTH_INVALID",
+              "MESSAGE_TYPE_UNKNOWN",
+              "MESSAGE_TYPE_OUT_OF_SCOPE",
+              "NAS_UNKNOWN_IEI",
+              "NAS_DUPLICATE_IEI",
+              "NAS_IE_TODO",
+              "NAS_NOT_QUALIFIED",
+              "NAS_ROUND_TRIP_MISMATCH",
+              "NAS_UNPROJECTED_IE",
+              "NAS_MESSAGE_OUT_OF_EVIDENCE_SET"
+            ]
+          },
+          "message": { "type": "string" },
+          "iei": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "offset": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
+

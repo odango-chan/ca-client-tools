@@ -174,7 +174,7 @@ func TestDecodeReleaseRequestSupportedOptionalIEIsNotQualified(t *testing.T) {
 // fixture set separates standard JSON Schema violations from cross-field
 // Producer invariant violations, and the runner must agree with both.
 func TestOutputSchemaConformance(t *testing.T) {
-	path := "../../contracts/provider-bindings/v3/schemas/codec/nas-pdu-session-release-request-output.conformance.json"
+	path := "../../testdata/legacy-d1/nas-pdu-session-release-request-output.conformance.json"
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read conformance fixture: %v", err)
@@ -242,7 +242,7 @@ func TestOutputMatchesNormativeVectors(t *testing.T) {
 
 func normativeInstances(t *testing.T) map[string]json.RawMessage {
 	t.Helper()
-	path := "../../contracts/provider-bindings/v3/schemas/codec/nas-pdu-session-release-request-output.conformance.json"
+	path := "../../testdata/legacy-d1/nas-pdu-session-release-request-output.conformance.json"
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read conformance fixture: %v", err)
