@@ -102,3 +102,16 @@ Provider/Runtime semantics and verifying its exact compatibility with
 OpenAMSM. Package layout uses NF/protocol names (AMF, SMF, NAS, NGAP); do not
 create a `fivegc/` namespace or an Open5GS compatibility layer.
 
+
+
+## 10. Protocol Codec ownership (2026-12-03 reset)
+
+The only active Codec implementation target is the Free5GC-backed Go facade in ca-client-tools/protocol/codec. It is shared by the Provider process and Mock AMF; there is no second NAS or N2 parser/encoder.
+
+The Provider exposes two family-level READ Capability / Callable pairs:
+- NAS 5GSM Decode: Create C1/C2/C3, Modify C9/CA/CB/CC/CD, Release D1/D2/D3/D4.
+- N2 SM Transfer Decode: PDU Session Resource Setup / Modify / Release Request and Response roots.
+
+Do not create one public Tool per message type. Capability↔Callable 1:1 applies to the protocol-family Capability. The same Go facade also supplies Encode helpers for trusted Go integrations; Encode is not a Skill-facing Mutation Tool.
+
+The handwritten protocol/nas5gsm package and env-5gc-sim's local N2 transfer codec are superseded and scheduled for removal after consumer migration. Preserve raw vectors and the OpenAMSM C Oracle as test evidence only. Provider 2.0.0's D1-only public Codec export is historical; the next breaking Interface Package target is 3.0.0 / 4 Capability↔Callable. See ca-agent-next#197, ca-client-tools#55 and env-5gc-sim#92.
