@@ -12,6 +12,20 @@ upstream environment and source of interface behavior.
 
 ## Required ownership boundaries
 
+### Single Codec implementation and lifecycle scope
+
+The 2026-12-03 reset is tracked by ca-agent-next#197 and ca-client-tools#55. The only active target is one Free5GC-backed Go facade in protocol/codec, consumed in-process by Provider and Mock AMF.
+
+- Expose one NAS 5GSM family-level Decode Capability / Callable covering PDU Session Create (C1/C2/C3), Modify (C9/CA/CB/CC/CD) and Release (D1/D2/D3/D4).
+- Expose one N2 SM Transfer family-level Decode Capability / Callable covering Setup / Modify / Release Request / Response roots.
+- Capability↔Callable one-to-one is per protocol-family capability, not per message type. Do not create message-specific Tools.
+- Keep Encode helpers in the same Go facade for trusted Go integration; do not expose them as business Mutation Tools.
+- Pin Free5GC NAS v1.3.1 and NGAP v1.2.0. Do not modify env-openamsm upstream.
+- Do not add Python Worker / IPC, do not use the handwritten protocol/nas5gsm implementation as a fallback, and do not add local Mock AMF N2 APER code.
+- Current main still contains the historical D1-only Provider 2.0.0 export and the old protocol/nas5gsm package while consumers migrate. They are deprecated, not compatibility commitments; do not add new consumers. The replacement package target is 3.0.0 / 4 public Capability↔Callable.
+- Preserve raw bytes, golden vectors, OpenAMSM C Oracle and historical PR evidence. Evidence may remain; a second executable Codec may not.
+
+
 ### Published Schema identity
 
 Use two ownership groups for the project's published business and Tool data
