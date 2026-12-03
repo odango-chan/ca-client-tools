@@ -113,7 +113,10 @@ func TestNASLifecycleMatrix(t *testing.T) {
 				Cause5GSM: &ie.Cause5GSM{Value: 0x1a},
 			},
 			message: NASMessageTypeReleaseRequest, lifecycle: LifecycleRelease, direction: DirectionUEToNetwork,
-			status: StatusSuccess,
+			// The independent 0xD1 evidence vector is header-only, so the
+			// evidenced IE scope is empty. A Release Request carrying Cause5GSM
+			// stays decodable but is outside that scope.
+			status: StatusNotQualified,
 		},
 		{
 			name: "D2 release reject",
@@ -140,7 +143,10 @@ func TestNASLifecycleMatrix(t *testing.T) {
 				Cause5GSM: &ie.Cause5GSM{Value: 0x1a},
 			},
 			message: NASMessageTypeReleaseComplete, lifecycle: LifecycleRelease, direction: DirectionUEToNetwork,
-			status: StatusSuccess,
+			// The independent 0xD4 evidence vector is header-only, so the
+			// evidenced IE scope is empty. A Release Complete carrying Cause5GSM
+			// stays decodable but is outside that scope.
+			status: StatusNotQualified,
 		},
 	}
 	for _, testCase := range cases {

@@ -221,21 +221,35 @@ func N2QualifiedRoot(root string) bool {
 }
 
 // nasEvidenceScope is the per-message IE-name scope derived from the record's
-// own vectors. The scope is the union of IE field names present in the messages
-// the evidenced vectors actually produce, so the registry and the runtime gate
-// cannot drift apart: no IE outside the evidenced vectors can be qualified.
+// own vectors, plus the number of vectors that actually decoded. The scope is
+// the union of IE field names present in the messages the evidenced vectors
+// produce, so the registry and the runtime gate cannot drift apart.
+//
+// The decodedVectors count separates two very different situations that both
+// used to yield an empty scope:
+//
+//   - a valid header-only evidence record (for example 0xD1 / 0xD4): the vectors
+//     decode and simply carry no optional IEs, so the evidenced IE scope is
+//     legitimately empty;
+//   - evidence that is missing, invalid or unparseable: nothing can be proven,
+//     so qualification must be refused.
 var (
 	nasScopeMu    sync.Mutex
-	nasScopeCache = map[int]map[string]bool{}
+	nasScopeCache = map[int]nasScopeEntry{}
 )
 
-func nasEvidenceScope(code int) map[string]bool {
+type nasScopeEntry struct {
+	scope          map[string]bool
+	decodedVectors int
+}
+
+func nasEvidenceScopeState(code int) nasScopeEntry {
 	nasScopeMu.Lock()
 	defer nasScopeMu.Unlock()
-	if scope, ok := nasScopeCache[code]; ok {
-		return scope
+	if entry, ok := nasScopeCache[code]; ok {
+		return entry
 	}
-	scope := map[string]bool{}
+	entry := nasScopeEntry{scope: map[string]bool{}}
 	evidence, ok := nasEvidence[code]
 	if ok {
 		for _, raw := range evidence.decodedVectors() {
@@ -243,30 +257,38 @@ func nasEvidenceScope(code int) map[string]bool {
 			if err != nil || msg == nil {
 				continue
 			}
+			entry.decodedVectors++
 			_, ies := nasProjection(code, msg)
 			for _, item := range ies {
-				scope[item.Name] = true
+				entry.scope[item.Name] = true
 			}
 		}
 	}
-	nasScopeCache[code] = scope
-	return scope
+	nasScopeCache[code] = entry
+	return entry
 }
 
-// nasInputWithinEvidence reports whether every present IE of the decoded message
-// is covered by an evidenced vector of the same message type. An empty derived
-// scope means the record's vectors could not be decoded, in which case the
-// message-type level evidence is used unchanged (the historical PR #39 rule).
+// nasInputWithinEvidence reports whether the current input is inside the
+// evidenced scope of its message type.
+//
+// Qualification is refused when the record is absent, when no registered vector
+// could be parsed, and when the input presents an IE that no evidenced vector
+// exercises. A header-only record with a successfully parsed vector and an empty
+// IE scope qualifies only an input that carries no optional IEs either. None of
+// this depends on the upstream encoder agreeing with the decoder: a byte
+// identical round trip outside the evidenced scope stays unqualified.
 func nasInputWithinEvidence(code int, ies []IEEvidence) bool {
-	scope := nasEvidenceScope(code)
-	if len(scope) == 0 {
-		return true
+	evidence, ok := nasEvidence[code]
+	if !ok || !evidence.Qualified {
+		return false
+	}
+	state := nasEvidenceScopeState(code)
+	if state.decodedVectors == 0 {
+		// The record exists but its evidence is missing, invalid or unparseable.
+		return false
 	}
 	for _, item := range ies {
-		if item.Status != "DECODED" && item.Status != "UNPROJECTED" {
-			continue
-		}
-		if !scope[item.Name] {
+		if !state.scope[item.Name] {
 			return false
 		}
 	}

@@ -110,14 +110,11 @@ func (r *providerRuntime) invokeNASCodecRead(ctx context.Context, invocationID s
 	if err := codec.CheckNASFamilyInvariants(encoded); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	response, err := codecResponse(encoded)
+	response, err := codecProviderResult(encoded, r.nasOutputSchema)
 	if err != nil {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+		return provider.Result{}, err
 	}
-	if err := r.nasOutputSchema.Validate(response); err != nil {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
-	}
-	return provider.Result{HTTPStatus: 200, Response: response}, nil
+	return response, nil
 }
 
 // invokeNGAPCodecRead reads the invocation-scoped n2Message artifact and
@@ -140,14 +137,11 @@ func (r *providerRuntime) invokeNGAPCodecRead(ctx context.Context, invocationID 
 	if err := codec.CheckN2FamilyInvariants(encoded); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	response, err := codecResponse(encoded)
+	response, err := codecProviderResult(encoded, r.n2OutputSchema)
 	if err != nil {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+		return provider.Result{}, err
 	}
-	if err := r.n2OutputSchema.Validate(response); err != nil {
-		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
-	}
-	return provider.Result{HTTPStatus: 200, Response: response}, nil
+	return response, nil
 }
 
 // readCodecArtifact resolves and reads one invocation-scoped artifact slot and
@@ -179,6 +173,21 @@ func (r *providerRuntime) readCodecArtifact(ctx context.Context, invocationID st
 		return nil, &provider.Fault{Code: provider.CodeArtifactReferenceInvalid}
 	}
 	return data, nil
+}
+
+// codecProviderResult turns one canonical Codec family result into the Provider
+// Result. The document is parsed exactly once with number preservation, and that
+// same value is both Schema validated and returned, so the validated document and
+// the returned document cannot diverge.
+func codecProviderResult(encoded []byte, schema *schemacheck.Schema) (provider.Result, error) {
+	response, err := codecResponse(encoded)
+	if err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	if err := schema.Validate(response); err != nil {
+		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
+	}
+	return provider.Result{HTTPStatus: 200, Response: response}, nil
 }
 
 // codecResponse parses one canonical Codec family result exactly once. The same

@@ -5,7 +5,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
+
+	ngapie "github.com/free5gc/ngap/ie"
+
+	"github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
+	"github.com/odango-chan/ca-client-tools/internal/schemacheck"
+	"github.com/odango-chan/ca-client-tools/protocol/codec"
 )
 
 // TestCodecResponsePreservesExactIntegers is the R2 boundary proof. The Provider
@@ -65,7 +72,143 @@ func TestCodecResponseRejectsInvalidDocuments(t *testing.T) {
 	}
 }
 
-// TestCodecProviderResponseCarriesExactNumbers proves both Codec handlers return
+// TestN2MaxLegalBitRateOnRealChain drives the declared ASN.1 upper bound of an
+// NGAP BitRate (valueUB 4,000,000,000,000, taken from the pinned ie.BitRate
+// constraint) through the real Artifact Store -> Codec -> Provider Runtime ->
+// Result chain and asserts the exact decimal value plus a re-serialization that
+// keeps the decimal form.
+//
+// The declared bound is below 2^53, so this test proves the chain carries the
+// wire value exactly; it cannot by itself prove the float64 fix, which the
+// controlled response test below does. Note the pinned APER implementation does
+// not reject values slightly above the declared bound, so "max legal" here means
+// the declared constraint, not an enforced encoder limit.
+func TestN2MaxLegalBitRateOnRealChain(t *testing.T) {
+	const maxLegal = int64(4000000000000)
+	request := &ngapie.PDUSessionResourceSetupRequestTransfer{
+		ProtocolIEs: &ngapie.ProtocolIEContainerPDUSessionResourceSetupRequestTransferIEs{
+			List: []ngapie.PDUSessionResourceSetupRequestTransferIEs{
+				{PDUSessionAggregateMaximumBitRate: &ngapie.PDUSessionAggregateMaximumBitRate{
+					PDUSessionAggregateMaximumBitRateDL: &ngapie.BitRate{Value: maxLegal},
+					PDUSessionAggregateMaximumBitRateUL: &ngapie.BitRate{Value: 1},
+				}},
+			},
+		},
+	}
+	raw, err := codec.EncodeN2Transfer(codec.N2RootSetupRequest, request)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	server := hostArtifactServer(t, "application/vnd.3gpp.ngap", "n2Message", raw)
+	runtime := codecRuntime(t, server, true)
+	result, err := runtime.Invoke(context.Background(), "protocol.ngap.n2-sm-transfer.decode", "inv-n2-max-legal", map[string]any{
+		"n2_sm":   map[string]any{"artifactRef": testArtifactToken},
+		"n2_root": codec.N2RootSetupRequest,
+	})
+	if err != nil {
+		t.Fatalf("invoke: %v", err)
+	}
+	response, ok := result.Response.(map[string]any)
+	if !ok {
+		t.Fatalf("response = %#v", result.Response)
+	}
+	projection, _ := response["projection"].(map[string]any)
+	ambr, _ := projection["sessionAmbr"].(map[string]any)
+	if _, isNumber := ambr["downlink"].(json.Number); !isNumber {
+		t.Fatalf("downlink is %T, want json.Number", ambr["downlink"])
+	}
+	if got := fmt.Sprint(ambr["downlink"]); got != "4000000000000" {
+		t.Fatalf("downlink = %s, want 4000000000000", got)
+	}
+	if got := fmt.Sprint(ambr["uplink"]); got != "1" {
+		t.Fatalf("uplink = %s, want 1 (directions must not be merged)", got)
+	}
+
+	// Re-serializing the Result must keep the decimal form, not an exponent.
+	encoded, err := json.Marshal(result.Response)
+	if err != nil {
+		t.Fatalf("re-marshal: %v", err)
+	}
+	if !strings.Contains(string(encoded), `"downlink":4000000000000`) {
+		t.Fatalf("re-serialized result lost the decimal form: %s", encoded)
+	}
+	if strings.Contains(string(encoded), "e+") {
+		t.Fatalf("re-serialized result used an exponent form: %s", encoded)
+	}
+}
+
+// TestProviderControlledResponseKeepsIntegerAboveFloat64Precision pushes
+// 9007199254740993 through the actual Provider validation, return and
+// serialization path. A legal NGAP BitRate cannot carry it (valueUB is
+// 4,000,000,000,000), so the document is a controlled Codec response shaped
+// exactly like a real family output and validated against the real N2 Output
+// Schema by the same function the handler uses.
+func TestProviderControlledResponseKeepsIntegerAboveFloat64Precision(t *testing.T) {
+	const big = "9007199254740993"
+
+	setupRequest, err := hex.DecodeString("00000400820008080f4240200f4240008b000a01f0ac101f3d263f259100860001000088000700010000091d00")
+	if err != nil {
+		t.Fatalf("vector: %v", err)
+	}
+	// The production runtime compiles exactly these embedded bytes; compiling
+	// them here exercises the same real N2 Output Schema the handler validates
+	// against.
+	schema, err := schemacheck.Compile(providerbindings.N2SMTransferDecodeOutputSchema)
+	if err != nil {
+		t.Fatalf("compile N2 output schema: %v", err)
+	}
+
+	// Start from a real Codec output so the controlled document keeps the shape
+	// the Provider actually produces, then substitute the out-of-wire-range
+	// integer in the projection.
+	decoded := codec.DecodeN2Transfer(codec.N2RootSetupRequest, setupRequest)
+	realOutput, err := codec.MarshalN2FamilyOutput(codec.RenderN2FamilyOutput(decoded))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	document, err := codecResponse(realOutput)
+	if err != nil {
+		t.Fatalf("codecResponse: %v", err)
+	}
+	projection, _ := document["projection"].(map[string]any)
+	ambr, ok := projection["sessionAmbr"].(map[string]any)
+	if !ok {
+		t.Fatalf("controlled document has no sessionAmbr: %#v", projection)
+	}
+	ambr["downlink"] = json.Number(big)
+
+	controlled, err := json.Marshal(document)
+	if err != nil {
+		t.Fatalf("marshal controlled: %v", err)
+	}
+
+	result, err := codecProviderResult(controlled, schema)
+	if err != nil {
+		t.Fatalf("controlled response rejected by the real Provider path: %v", err)
+	}
+	returned, ok := result.Response.(map[string]any)
+	if !ok {
+		t.Fatalf("returned response = %#v", result.Response)
+	}
+	returnedProjection, _ := returned["projection"].(map[string]any)
+	returnedAMBR, _ := returnedProjection["sessionAmbr"].(map[string]any)
+	if _, isNumber := returnedAMBR["downlink"].(json.Number); !isNumber {
+		t.Fatalf("downlink is %T, want json.Number", returnedAMBR["downlink"])
+	}
+	if got := fmt.Sprint(returnedAMBR["downlink"]); got != big {
+		t.Fatalf("downlink = %s, want %s (float64 would yield 9007199254740992)", got, big)
+	}
+
+	// The Provider must be able to serialize the Result without changing it.
+	encoded, err := json.Marshal(result.Response)
+	if err != nil {
+		t.Fatalf("re-marshal: %v", err)
+	}
+	if !strings.Contains(string(encoded), `"downlink":9007199254740993`) {
+		t.Fatalf("serialized result lost precision: %s", encoded)
+	}
+}
+
 // the same number-preserving document that was validated: the Response fields are
 // json.Number, never float64.
 func TestCodecProviderResponseCarriesExactNumbers(t *testing.T) {
