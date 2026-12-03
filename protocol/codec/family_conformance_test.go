@@ -162,8 +162,10 @@ func TestN2ModifyRequestCoverage(t *testing.T) {
 		t.Fatalf("encode: %v", err)
 	}
 	result := DecodeN2Transfer(N2RootModifyRequest, raw)
-	if result.Status != StatusSuccess || !result.Qualification.Qualified {
-		t.Fatalf("status = %s: %+v", result.Status, result)
+	// The evidenced ModifyRequest scope is IE 135 only, so an AMBR-only
+	// ModifyRequest round-trips but is not qualified.
+	if result.Status != StatusNotQualified || result.Qualification.Qualified {
+		t.Fatalf("out-of-scope ModifyRequest must not qualify: %+v", result)
 	}
 	if result.Lifecycle != LifecycleModify || result.Direction != DirectionRequest {
 		t.Fatalf("profile = %s/%s", result.Lifecycle, result.Direction)

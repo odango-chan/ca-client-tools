@@ -120,8 +120,10 @@ func TestCodecReadRuntimeDecodesN2SetupRequest(t *testing.T) {
 	}
 	projection, _ := response["projection"].(map[string]any)
 	ambr, _ := projection["sessionAmbr"].(map[string]any)
-	if value, ok := ambr["downlink"].(float64); !ok || value != 1000000 {
-		t.Fatalf("sessionAmbr = %#v", projection["sessionAmbr"])
+	// The Provider Response carries the exact JSON number, never a float64
+	// rounded value: fmt.Sprint of a float64 1000000 would be "1e+06".
+	if value := fmt.Sprint(ambr["downlink"]); value != "1000000" {
+		t.Fatalf("sessionAmbr = %#v (downlink=%q)", projection["sessionAmbr"], value)
 	}
 }
 

@@ -163,6 +163,22 @@ func CheckNASFamilyInvariants(raw []byte) error {
 			}
 		}
 	}
+	if err := checkIEConsistency(object); err != nil {
+		return err
+	}
+	if status == "SUCCESS" {
+		for _, evidence := range familyEvidence(object) {
+			if status := familyString(evidence, "status"); status != "DECODED" {
+				return fmt.Errorf("invariant: SUCCESS forbids IE status %s", status)
+			}
+		}
+	}
+	if err := checkEvidenceQualification(object, FamilyNAS); err != nil {
+		return err
+	}
+	if err := checkProjectionPresence(object); err != nil {
+		return err
+	}
 	if status == "INVALID" {
 		if headerPresent || messageType != MessageTypeUnknown {
 			return fmt.Errorf("invariant: INVALID forbids header and message type")
@@ -214,7 +230,76 @@ func CheckN2FamilyInvariants(raw []byte) error {
 	if status == "UNSUPPORTED_MESSAGE" && root != N2RootUnknownName {
 		return fmt.Errorf("invariant: unsupported root requires root UNKNOWN")
 	}
+	if err := checkIEConsistency(object); err != nil {
+		return err
+	}
+	if status == "SUCCESS" {
+		for _, evidence := range familyEvidence(object) {
+			if status := familyString(evidence, "status"); status != "DECODED" {
+				return fmt.Errorf("invariant: SUCCESS forbids IE status %s", status)
+			}
+		}
+	}
+	if err := checkEvidenceQualification(object, FamilyN2); err != nil {
+		return err
+	}
+	if err := checkProjectionPresence(object); err != nil {
+		return err
+	}
 	return requireRawBytesPreserved(object)
+}
+
+// checkIEConsistency enforces that the per-IE projected flag and the per-IE
+// status cannot disagree: an IE is projected exactly when it was decoded.
+func checkIEConsistency(object map[string]any) error {
+	for _, evidence := range familyEvidence(object) {
+		status := familyString(evidence, "status")
+		if familyBool(evidence, "projected") != (status == "DECODED") {
+			return fmt.Errorf("invariant: IE %q projects=%v but status is %s",
+				familyString(evidence, "name"), familyBool(evidence, "projected"), status)
+		}
+	}
+	return nil
+}
+
+// checkEvidenceQualification enforces that a qualified result names a subject
+// that actually has an independent evidence record. The registry is the single
+// source of truth, so an output can never claim a qualification the evidence
+// does not back.
+func checkEvidenceQualification(object map[string]any, family string) error {
+	qualification, _ := object["qualification"].(map[string]any)
+	if !familyBool(qualification, "qualified") {
+		return nil
+	}
+	switch family {
+	case FamilyNAS:
+		code, ok := familyInteger(object, "messageTypeCode")
+		if !ok || !NASQualifiedMessageType(int(code)) {
+			return fmt.Errorf("invariant: qualified NAS message type has no evidence record")
+		}
+	case FamilyN2:
+		if !N2QualifiedRoot(familyString(object, "root")) {
+			return fmt.Errorf("invariant: qualified N2 root has no evidence record")
+		}
+	}
+	return nil
+}
+
+// checkProjectionPresence enforces that a SUCCESS result which reports IEs also
+// carries a typed projection. A successful decode with present IEs and an empty
+// projection is a producer bug, not a qualified result.
+func checkProjectionPresence(object map[string]any) error {
+	if familyString(object, "status") != "SUCCESS" {
+		return nil
+	}
+	if len(familyEvidence(object)) == 0 {
+		return nil
+	}
+	projection, ok := object["projection"].(map[string]any)
+	if !ok || len(projection) == 0 {
+		return fmt.Errorf("invariant: SUCCESS with present IEs requires a non-empty projection")
+	}
+	return nil
 }
 
 func requireRawBytesPreserved(object map[string]any) error {

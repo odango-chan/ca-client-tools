@@ -63,7 +63,10 @@ func TestNASLifecycleMatrix(t *testing.T) {
 				Cause5GSM: &ie.Cause5GSM{Value: 0x1a},
 			},
 			message: NASMessageTypeModificationRequest, lifecycle: LifecycleModify, direction: DirectionUEToNetwork,
-			status: StatusSuccess,
+			// Only Cause5GSM is present here. The independent 0xC9 evidence
+			// covers the Requested QoS IEs (QFI plus GFBR/MFBR), so this input
+			// stays decodable but outside the evidenced IE scope.
+			status: StatusNotQualified,
 		},
 		{
 			name: "CA modification reject",
@@ -81,7 +84,10 @@ func TestNASLifecycleMatrix(t *testing.T) {
 				SessAMBR: &ie.SessAMBR{UnitDownlink: 0x06, ValueDownlink: 200, UnitUplink: 0x06, ValueUplink: 200},
 			},
 			message: NASMessageTypeModificationCommand, lifecycle: LifecycleModify, direction: DirectionNetworkToUE,
-			status: StatusSuccess,
+			// Only SessAMBR is present here. The independent 0xCB evidence
+			// covers the Authorized QoS IEs (QFI, authorized 5QI, GFBR/MFBR),
+			// so this input stays decodable but is not in the evidenced scope.
+			status: StatusNotQualified,
 		},
 		{
 			name: "CC modification complete",
@@ -176,12 +182,18 @@ func TestN2RootMatrix(t *testing.T) {
 		root      string
 		lifecycle string
 		direction string
-		value     interface {
+		// status is the expected qualification outcome. A self-encoded value is
+		// not an evidenced vector, so a root whose evidence is an exact vector
+		// stays decodable but not qualified unless the bytes happen to equal the
+		// registered vector.
+		status Status
+		value  interface {
 			Write(*aper.PerBitData) error
 		}
 	}{
 		{
 			root: N2RootSetupResponse, lifecycle: LifecycleCreate, direction: DirectionResponse,
+			status: StatusNotQualified,
 			value: &ngapie.PDUSessionResourceSetupResponseTransfer{
 				DLQosFlowPerTNLInformation: &ngapie.QosFlowPerTNLInformation{
 					UPTransportLayerInformation: tunnel([]byte{1, 2, 3, 4}),
@@ -193,6 +205,7 @@ func TestN2RootMatrix(t *testing.T) {
 		},
 		{
 			root: N2RootModifyResponse, lifecycle: LifecycleModify, direction: DirectionResponse,
+			status: StatusNotQualified,
 			value: &ngapie.PDUSessionResourceModifyResponseTransfer{
 				ULNGUUPTNLInformation: tunnel([]byte{5, 6, 7, 8}),
 				QosFlowAddOrModifyResponseList: &ngapie.QosFlowAddOrModifyResponseList{List: []ngapie.QosFlowAddOrModifyResponseItem{
@@ -202,13 +215,15 @@ func TestN2RootMatrix(t *testing.T) {
 		},
 		{
 			root: N2RootReleaseCommand, lifecycle: LifecycleRelease, direction: DirectionRequest,
+			status: StatusSuccess,
 			value: &ngapie.PDUSessionResourceReleaseCommandTransfer{
 				Cause: &ngapie.Cause{Choice: &ngapie.CauseNas{Value: ngapie.CauseNasPresentNormalRelease}},
 			},
 		},
 		{
 			root: N2RootReleaseResponse, lifecycle: LifecycleRelease, direction: DirectionResponse,
-			value: &ngapie.PDUSessionResourceReleaseResponseTransfer{},
+			status: StatusSuccess,
+			value:  &ngapie.PDUSessionResourceReleaseResponseTransfer{},
 		},
 	}
 	for _, testCase := range cases {
@@ -218,8 +233,8 @@ func TestN2RootMatrix(t *testing.T) {
 				t.Fatalf("encode: %v", err)
 			}
 			result := DecodeN2Transfer(testCase.root, raw)
-			if result.Status != StatusSuccess || !result.Qualification.Qualified {
-				t.Fatalf("status = %s qualified=%v: %+v", result.Status, result.Qualification.Qualified, result)
+			if result.Status != testCase.status {
+				t.Fatalf("status = %s, want %s: %+v", result.Status, testCase.status, result)
 			}
 			if result.Lifecycle != testCase.lifecycle || result.Direction != testCase.direction {
 				t.Fatalf("profile = %s/%s", result.Lifecycle, result.Direction)

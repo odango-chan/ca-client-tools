@@ -134,27 +134,27 @@ func familyDiagnosticIEI(code, message string, iei, offset int) Diagnostic {
 }
 
 // nasMessageProfile is the frozen per-message profile of the family decoder.
-// Qualified is only true for message types that carry independent CA evidence;
-// upstream decodability alone never qualifies a message.
+// Qualification is deliberately not a field here: the independent-evidence
+// registry in evidence.go is the single source of truth, so a profile can never
+// disagree with the recorded evidence.
 type nasMessageProfile struct {
 	Name      string
 	Code      int
 	Direction string
 	Lifecycle string
-	Qualified bool
 }
 
 var nasMessageProfiles = map[int]nasMessageProfile{
-	NASMessageCodeEstablishmentRequest:  {NASMessageTypeEstablishmentRequest, NASMessageCodeEstablishmentRequest, DirectionUEToNetwork, LifecycleCreate, true},
-	NASMessageCodeEstablishmentAccept:   {NASMessageTypeEstablishmentAccept, NASMessageCodeEstablishmentAccept, DirectionNetworkToUE, LifecycleCreate, true},
-	NASMessageCodeEstablishmentReject:   {NASMessageTypeEstablishmentReject, NASMessageCodeEstablishmentReject, DirectionNetworkToUE, LifecycleCreate, true},
-	NASMessageCodeModificationRequest:   {NASMessageTypeModificationRequest, NASMessageCodeModificationRequest, DirectionUEToNetwork, LifecycleModify, true},
-	NASMessageCodeModificationReject:    {NASMessageTypeModificationReject, NASMessageCodeModificationReject, DirectionNetworkToUE, LifecycleModify, false},
-	NASMessageCodeModificationCommand:   {NASMessageTypeModificationCommand, NASMessageCodeModificationCommand, DirectionNetworkToUE, LifecycleModify, true},
-	NASMessageCodeModificationComplete:  {NASMessageTypeModificationComplete, NASMessageCodeModificationComplete, DirectionUEToNetwork, LifecycleModify, false},
-	NASMessageCodeModificationCmdReject: {NASMessageTypeModificationCmdReject, NASMessageCodeModificationCmdReject, DirectionUEToNetwork, LifecycleModify, false},
-	NASMessageCodeReleaseRequest:        {NASMessageTypeReleaseRequest, NASMessageCodeReleaseRequest, DirectionUEToNetwork, LifecycleRelease, true},
-	NASMessageCodeReleaseReject:         {NASMessageTypeReleaseReject, NASMessageCodeReleaseReject, DirectionNetworkToUE, LifecycleRelease, false},
-	NASMessageCodeReleaseCommand:        {NASMessageTypeReleaseCommand, NASMessageCodeReleaseCommand, DirectionNetworkToUE, LifecycleRelease, true},
-	NASMessageCodeReleaseComplete:       {NASMessageTypeReleaseComplete, NASMessageCodeReleaseComplete, DirectionUEToNetwork, LifecycleRelease, true},
+	NASMessageCodeEstablishmentRequest:  {NASMessageTypeEstablishmentRequest, NASMessageCodeEstablishmentRequest, DirectionUEToNetwork, LifecycleCreate},
+	NASMessageCodeEstablishmentAccept:   {NASMessageTypeEstablishmentAccept, NASMessageCodeEstablishmentAccept, DirectionNetworkToUE, LifecycleCreate},
+	NASMessageCodeEstablishmentReject:   {NASMessageTypeEstablishmentReject, NASMessageCodeEstablishmentReject, DirectionNetworkToUE, LifecycleCreate},
+	NASMessageCodeModificationRequest:   {NASMessageTypeModificationRequest, NASMessageCodeModificationRequest, DirectionUEToNetwork, LifecycleModify},
+	NASMessageCodeModificationReject:    {NASMessageTypeModificationReject, NASMessageCodeModificationReject, DirectionNetworkToUE, LifecycleModify},
+	NASMessageCodeModificationCommand:   {NASMessageTypeModificationCommand, NASMessageCodeModificationCommand, DirectionNetworkToUE, LifecycleModify},
+	NASMessageCodeModificationComplete:  {NASMessageTypeModificationComplete, NASMessageCodeModificationComplete, DirectionUEToNetwork, LifecycleModify},
+	NASMessageCodeModificationCmdReject: {NASMessageTypeModificationCmdReject, NASMessageCodeModificationCmdReject, DirectionUEToNetwork, LifecycleModify},
+	NASMessageCodeReleaseRequest:        {NASMessageTypeReleaseRequest, NASMessageCodeReleaseRequest, DirectionUEToNetwork, LifecycleRelease},
+	NASMessageCodeReleaseReject:         {NASMessageTypeReleaseReject, NASMessageCodeReleaseReject, DirectionNetworkToUE, LifecycleRelease},
+	NASMessageCodeReleaseCommand:        {NASMessageTypeReleaseCommand, NASMessageCodeReleaseCommand, DirectionNetworkToUE, LifecycleRelease},
+	NASMessageCodeReleaseComplete:       {NASMessageTypeReleaseComplete, NASMessageCodeReleaseComplete, DirectionUEToNetwork, LifecycleRelease},
 }

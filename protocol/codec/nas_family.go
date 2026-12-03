@@ -5,6 +5,8 @@ import (
 	"errors"
 	"reflect"
 	"regexp"
+	"strconv"
+	"strings"
 
 	"github.com/free5gc/nas/ie"
 	"github.com/free5gc/nas/message"
@@ -195,11 +197,25 @@ func DecodeNAS5GSM(input []byte) NASFamilyResult {
 	result.Qualification.ReencodeVerified = verified
 	result.Qualification.ConsumedBits = result.Qualification.TotalBits
 
+	// projectionValid is a real semantic check, not a hardcoded flag: it holds
+	// only when every present IE is covered by the typed projection.
+	projectionValid := true
 	unprojected := false
 	for _, evidence := range result.IEs {
 		if evidence.Status == "UNPROJECTED" {
 			unprojected = true
 		}
+		if evidence.Status != "DECODED" {
+			projectionValid = false
+		}
+	}
+	result.Qualification.ProjectionValid = projectionValid
+
+	// A Requested QoS that carried a 5QI parameter has no authorized meaning and
+	// no independent evidence; it stays decodable but cannot be qualified.
+	unauthorizedRequestedFiveQI := false
+	if flag, ok := result.Projection["requestedQosHasUnauthorizedFiveQi"].(bool); ok && flag {
+		unauthorizedRequestedFiveQI = true
 	}
 
 	switch {
@@ -209,7 +225,13 @@ func DecodeNAS5GSM(input []byte) NASFamilyResult {
 	case unprojected:
 		result.Status = StatusNotQualified
 		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagNASUnprojectedIE, "nas_unprojected_ie"))
-	case !profile.Qualified:
+	case unauthorizedRequestedFiveQI:
+		result.Status = StatusNotQualified
+		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagNASMessageOutOfSet, "nas_message_out_of_evidence_set"))
+	case !NASQualifiedMessageType(code):
+		result.Status = StatusNotQualified
+		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagNASMessageOutOfSet, "nas_message_out_of_evidence_set"))
+	case !nasInputWithinEvidence(code, result.IEs):
 		result.Status = StatusNotQualified
 		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagNASMessageOutOfSet, "nas_message_out_of_evidence_set"))
 	default:
@@ -337,7 +359,7 @@ func nasProjection(code int, msg message.GSMMessage) (map[string]any, []IEEviden
 		addQosRules(projection, projected, "AuthoQosRules", value.AuthoQosRules)
 		addCause5GSM(projection, projected, "Cause5GSM", value.Cause5GSM)
 		addPDUAddress(projection, projected, "PDUAddr", value.PDUAddr)
-		addQosFlowDescs(projection, projected, "AuthoQosFlowDescs", value.AuthoQosFlowDescs)
+		addAuthorizedQosFlows(projection, projected, "AuthoQosFlowDescs", value.AuthoQosFlowDescs)
 		addDNN(projection, projected, "DNN", value.DNN)
 		addSNSSAI(projection, projected, "SNSSAI", value.SNSSAI)
 		if value.AlwaysonPDUSessInd != nil {
@@ -351,7 +373,7 @@ func nasProjection(code int, msg message.GSMMessage) (map[string]any, []IEEviden
 		addAllowedSSCMode(projection, projected, "AllowedSSCMode", value.AllowedSSCMode)
 	case *message.PDUSessModReq:
 		addCause5GSM(projection, projected, "Cause5GSM", value.Cause5GSM)
-		addQosFlowDescs(projection, projected, "ReqQosFlowDescs", value.ReqQosFlowDescs)
+		addRequestedQosFlows(projection, projected, "ReqQosFlowDescs", value.ReqQosFlowDescs)
 		addQosRules(projection, projected, "ReqQosRules", value.ReqQosRules)
 		if value.Capability5GSM != nil {
 			projection["capability5GSM"] = map[string]any{
@@ -367,7 +389,7 @@ func nasProjection(code int, msg message.GSMMessage) (map[string]any, []IEEviden
 		addCause5GSM(projection, projected, "Cause5GSM", value.Cause5GSM)
 		addSessionAMBR(projection, projected, "SessAMBR", value.SessAMBR)
 		addQosRules(projection, projected, "AuthoQosRules", value.AuthoQosRules)
-		addQosFlowDescs(projection, projected, "AuthoQosFlowDescs", value.AuthoQosFlowDescs)
+		addAuthorizedQosFlows(projection, projected, "AuthoQosFlowDescs", value.AuthoQosFlowDescs)
 		if value.AlwaysonPDUSessInd != nil {
 			projection["alwaysOnIndication"] = value.AlwaysonPDUSessInd.APSI
 			projected["AlwaysonPDUSessInd"] = true
@@ -591,7 +613,95 @@ func addQosRules(projection map[string]any, projected map[string]bool, name stri
 	projected[name] = true
 }
 
-func addQosFlowDescs(projection map[string]any, projected map[string]bool, name string, value any) {
+// nasBitRateUnits maps the pinned decoder's unit suffixes to bits per second.
+var nasBitRateUnits = map[string]uint64{
+	"Kbps": 1_000,
+	"Mbps": 1_000_000,
+	"Gbps": 1_000_000_000,
+	"Tbps": 1_000_000_000_000,
+	"Pbps": 1_000_000_000_000_000,
+}
+
+// nasBitRateBps normalizes one pinned-decoder bit-rate string ("200 Kbps") to
+// bits per second. An unparseable value is omitted rather than guessed.
+func nasBitRateBps(raw string) (uint64, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, false
+	}
+	parts := strings.Fields(raw)
+	if len(parts) != 2 {
+		return 0, false
+	}
+	value, err := strconv.ParseUint(parts[0], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	unit, ok := nasBitRateUnits[parts[1]]
+	if !ok {
+		return 0, false
+	}
+	return value * unit, true
+}
+
+func addBitRateBps(flow map[string]any, key, raw string) {
+	if bps, ok := nasBitRateBps(raw); ok {
+		flow[key] = bps
+	}
+}
+
+// nasQosFlowRates adds GFBR/MFBR in bits per second. Absent parameters are
+// omitted, never zero-filled.
+func nasQosFlowRates(flow map[string]any, desc reflect.Value) {
+	addBitRateBps(flow, "gfbrUplinkBps", desc.FieldByName("GFBRUplink").String())
+	addBitRateBps(flow, "gfbrDownlinkBps", desc.FieldByName("GFBRDownlink").String())
+	addBitRateBps(flow, "mfbrUplinkBps", desc.FieldByName("MFBRUplink").String())
+	addBitRateBps(flow, "mfbrDownlinkBps", desc.FieldByName("MFBRDownlink").String())
+}
+
+// addRequestedQosFlows projects the Requested QoS of a 0xC9 PDU Session
+// Modification Request.
+//
+// A Requested QoS carries no authorization: it must never publish a fiveQi
+// value. If the peer nevertheless supplied a 5QI parameter, the raw value is
+// preserved under an explicitly non-authorized key and the message is reported
+// as not qualified; it is neither silently dropped nor re-labelled as an
+// authorized 5QI.
+func addRequestedQosFlows(projection map[string]any, projected map[string]bool, name string, value any) {
+	if value == nil {
+		return
+	}
+	fields := reflect.ValueOf(value)
+	if fields.Kind() != reflect.Ptr || fields.IsNil() {
+		return
+	}
+	descs := fields.Elem().FieldByName("Descs")
+	flows := make([]map[string]any, 0, descs.Len())
+	unauthorizedFiveQI := false
+	for index := 0; index < descs.Len(); index++ {
+		desc := descs.Index(index)
+		flow := map[string]any{
+			"qfi":       uint64(desc.FieldByName("QFI").Uint()),
+			"operation": uint64(desc.FieldByName("OpCode").Uint()),
+		}
+		if fiveQI := uint64(desc.FieldByName("FiveQI").Uint()); fiveQI != 0 {
+			flow["fiveQiWithoutAuthorization"] = fiveQI
+			unauthorizedFiveQI = true
+		}
+		nasQosFlowRates(flow, desc)
+		flows = append(flows, flow)
+	}
+	projection["requestedQosFlows"] = flows
+	if unauthorizedFiveQI {
+		projection["requestedQosHasUnauthorizedFiveQi"] = true
+	}
+	projected[name] = true
+}
+
+// addAuthorizedQosFlows projects the Authorized QoS of a 0xC2 Establishment
+// Accept or a 0xCB Modification Command. An authorized flow carries QFI,
+// operation, authorized 5QI and GFBR/MFBR.
+func addAuthorizedQosFlows(projection map[string]any, projected map[string]bool, name string, value any) {
 	if value == nil {
 		return
 	}
@@ -603,17 +713,15 @@ func addQosFlowDescs(projection map[string]any, projected map[string]bool, name 
 	flows := make([]map[string]any, 0, descs.Len())
 	for index := 0; index < descs.Len(); index++ {
 		desc := descs.Index(index)
-		flows = append(flows, map[string]any{
-			"qfi":          uint64(desc.FieldByName("QFI").Uint()),
-			"operation":    uint64(desc.FieldByName("OpCode").Uint()),
-			"fiveQi":       uint64(desc.FieldByName("FiveQI").Uint()),
-			"gfbrUplink":   desc.FieldByName("GFBRUplink").String(),
-			"gfbrDownlink": desc.FieldByName("GFBRDownlink").String(),
-			"mfbrUplink":   desc.FieldByName("MFBRUplink").String(),
-			"mfbrDownlink": desc.FieldByName("MFBRDownlink").String(),
-		})
+		flow := map[string]any{
+			"qfi":       uint64(desc.FieldByName("QFI").Uint()),
+			"operation": uint64(desc.FieldByName("OpCode").Uint()),
+			"fiveQi":    uint64(desc.FieldByName("FiveQI").Uint()),
+		}
+		nasQosFlowRates(flow, desc)
+		flows = append(flows, flow)
 	}
-	projection["qosFlows"] = flows
+	projection["authorizedQosFlows"] = flows
 	projected[name] = true
 }
 

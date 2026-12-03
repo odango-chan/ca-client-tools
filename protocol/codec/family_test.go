@@ -34,10 +34,15 @@ func TestDecodeNASReleaseRequestHeaderOnly(t *testing.T) {
 }
 
 func TestDecodeNASModificationRequestWithCause(t *testing.T) {
-	// 0xC9 with Cause5GSM (TV 2) only.
+	// 0xC9 with Cause5GSM (TV 2) only. The message decodes, but the independent
+	// 0xC9 evidence covers the Requested QoS IEs, so a Cause-only input is
+	// outside the evidenced scope and must not be qualified.
 	result := DecodeNAS5GSM([]byte{0x2e, 0x05, 0x01, 0xc9, 0x59, 0x01})
-	if result.Status != StatusSuccess {
-		t.Fatalf("status = %s, want SUCCESS: %+v", result.Status, result)
+	if result.Status != StatusNotQualified {
+		t.Fatalf("status = %s, want NOT_QUALIFIED: %+v", result.Status, result)
+	}
+	if result.Qualification.Qualified {
+		t.Fatalf("out-of-scope input must not be qualified: %+v", result.Qualification)
 	}
 	if result.MessageType != NASMessageTypeModificationRequest || result.Lifecycle != LifecycleModify {
 		t.Fatalf("message = %s/%s", result.MessageType, result.Lifecycle)
@@ -64,8 +69,8 @@ func TestDecodeNASModificationCommandAuthorizedQoS(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 	result := DecodeNAS5GSM(raw)
-	if result.Status != StatusSuccess || !result.Qualification.Qualified {
-		t.Fatalf("status = %s qualified=%v: %+v (%s)", result.Status, result.Qualification.Qualified, result, hex.EncodeToString(raw))
+	if result.Status != StatusNotQualified || result.Qualification.Qualified {
+		t.Fatalf("AMBR-only 0xCB is outside the evidenced Authorized QoS scope: %+v (%s)", result, hex.EncodeToString(raw))
 	}
 	if result.MessageType != NASMessageTypeModificationCommand || result.Lifecycle != LifecycleModify {
 		t.Fatalf("message = %s", result.MessageType)

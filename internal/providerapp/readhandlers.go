@@ -2,7 +2,7 @@ package providerapp
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 
 	"github.com/odango-chan/ca-client-tools/internal/artifactchannel"
 	"github.com/odango-chan/ca-client-tools/internal/catalog"
@@ -110,11 +110,11 @@ func (r *providerRuntime) invokeNASCodecRead(ctx context.Context, invocationID s
 	if err := codec.CheckNASFamilyInvariants(encoded); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	if err := r.nasOutputSchema.Validate(encodedJSONValue(encoded)); err != nil {
+	response, err := codecResponse(encoded)
+	if err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	var response map[string]any
-	if err := json.Unmarshal(encoded, &response); err != nil {
+	if err := r.nasOutputSchema.Validate(response); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
 	return provider.Result{HTTPStatus: 200, Response: response}, nil
@@ -140,11 +140,11 @@ func (r *providerRuntime) invokeNGAPCodecRead(ctx context.Context, invocationID 
 	if err := codec.CheckN2FamilyInvariants(encoded); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	if err := r.n2OutputSchema.Validate(encodedJSONValue(encoded)); err != nil {
+	response, err := codecResponse(encoded)
+	if err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
-	var response map[string]any
-	if err := json.Unmarshal(encoded, &response); err != nil {
+	if err := r.n2OutputSchema.Validate(response); err != nil {
 		return provider.Result{}, &provider.Fault{Code: provider.CodeProviderInternal}
 	}
 	return provider.Result{HTTPStatus: 200, Response: response}, nil
@@ -181,12 +181,21 @@ func (r *providerRuntime) readCodecArtifact(ctx context.Context, invocationID st
 	return data, nil
 }
 
-// encodedJSONValue decodes canonical JSON for Schema validation with number
-// preservation.
-func encodedJSONValue(raw []byte) any {
+// codecResponse parses one canonical Codec family result exactly once. The same
+// parsed value is used for Schema validation and for the Provider Response, so
+// the validated document and the returned document cannot diverge.
+//
+// Numbers stay json.Number: a value above 2^53 is never rounded through
+// float64, and a re-serialization of the Result is byte-identical for integers.
+// Trailing data, an empty document and a non-object top level are rejected.
+func codecResponse(raw []byte) (map[string]any, error) {
 	value, err := schemacheck.DecodeJSON(raw)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return value
+	object, ok := value.(map[string]any)
+	if !ok {
+		return nil, errors.New("codec response must be a JSON object")
+	}
+	return object, nil
 }

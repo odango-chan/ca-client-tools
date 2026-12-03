@@ -154,6 +154,10 @@ func DecodeN2Transfer(root string, input []byte) N2FamilyResult {
 		}
 	}
 
+	// projectionValid is a real semantic check, not a hardcoded flag: it holds
+	// only when every present IE was decoded and projected.
+	result.Qualification.ProjectionValid = !unknown && !duplicate && unprojected == 0
+
 	switch {
 	case unknown:
 		result.Status = StatusNotQualified
@@ -169,6 +173,17 @@ func DecodeN2Transfer(root string, input []byte) N2FamilyResult {
 		result.Status = StatusNotQualified
 		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2ExtensionPresent, "ngap_extension_present"))
 	case unprojected > 0:
+		result.Status = StatusNotQualified
+		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2NotQualified, "ngap_not_qualified"))
+	case !N2QualifiedRoot(root):
+		// No independent evidence record: upstream decodability alone never
+		// qualifies a root.
+		result.Status = StatusNotQualified
+		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2NotQualified, "ngap_not_qualified"))
+	case !n2InputWithinEvidence(root, raw, ies):
+		// A byte-identical round trip proves only that the pinned encoder and
+		// decoder agree. It does not prove the input is inside the evidenced
+		// scope of this root.
 		result.Status = StatusNotQualified
 		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2NotQualified, "ngap_not_qualified"))
 	default:
