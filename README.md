@@ -13,9 +13,11 @@ CA Agent Host.
 
 The internal demo uses **one Provider protocol** (`ca-client-tools.provider/v2`) and
 **one embedded trusted Catalog**, with no Provider backward-compatibility path.
-Launch `ca-client-tools provider serve`. All eleven typed OpenAMSM read
-bindings and the generic SBI execution path share the trusted service
-configuration, transport and Payload Engine. The former Provider v1 protocol,
+Launch `ca-client-tools provider serve`. The four public backend bindings (two
+READ dispatchers and the two family-level Codec READs) and the generic SBI
+execution path share the trusted service configuration, transport and Payload
+Engine. The eleven typed OpenAMSM reads remain private routing values inside
+the two dispatchers; they are not public Callables. The former Provider v1 protocol,
 Catalog and version-dispatch code are removed; a legacy frame is rejected.
 Production mutation dispatch remains gated: the only mutation path is the typed
 OpenAMSM MAS orchestration handler, which requires the private orchestration
@@ -35,21 +37,24 @@ canonical Go-owned Tool definition
 - the Host **runtime binding** `provider.yaml` plus the Provider executable.
 
 Each platform archive contains the binary, `provider.yaml` and the identical
-`interface/` tree. The public interface publishes the eleven READ Tools only;
-no MUTATION Tool is exported because the Owner publishes no receipt,
+`interface/` tree. The v1.1.0 public interface published the eleven READ Tools
+only; no MUTATION Tool is exported because the Owner publishes no receipt,
 commit-proof or reconcile contract for a Provider mutation binding.
 `ca-client-tools-release generate|verify` produces and checks the package
 deterministically. See [the release package contract](docs/tool-provider-release-package-vnext.md).
 
-> **Current main (Provider 2.0.0 candidate).** The release generator now emits
+> **Current branch (Provider 3.0.0 candidate).** The release generator emits
 > the native Compiler `/2` Interface Package
 > `connectionagent.io/interface-package/2` (`languageTarget=connectionagent.io/v1.6.0`)
 > from `contracts/provider-bindings/v3/provider-bindings.yaml`:
-> `interface/package.json` plus standalone JSON Schemas, with the `/2` export
+> `interface/package.json` plus 8 standalone JSON Schemas, with the `/2` export
 > kinds `capability`/`callable`/`schema` and no digest, checksum or signature.
-> The v1alpha1 generator path and `tool-catalog.yaml`/`capabilities.json` wire
-> files were removed; a v1alpha1 package fails `API_VERSION_MISMATCH` at the
-> Compiler. The v1.1.0 description above is the historical published release.
+> The candidate Interface Package SemVer is `3.0.0`; nothing is released,
+> merged or tagged. The candidate public closure is 4 Capability / 4 Callable
+> (see [Codec](#codec-provider-300-candidate)). The v1alpha1 generator path and
+> `tool-catalog.yaml`/`capabilities.json` wire files were removed; a v1alpha1
+> package fails `API_VERSION_MISMATCH` at the Compiler. The v1.1.0 description
+> above is the historical published release.
 
 The **Host-owned artifact channel is implemented**, not merely designed.
 With the published [Host Artifact Store contract](https://github.com/odango-chan/ca-agent/blob/2c0b07f2eaff3bc1020bfc6775ef9bf09e3052ae/docs/design/host-artifact-store-v1.md),
@@ -62,6 +67,50 @@ multipart remains `NOT_VERIFIED`. No artifact bytes travel in NDJSON, and
 the Provider does not own an artifact namespace. See
 [Host integration](docs/host-integration.md) and the
 [P1 closeout evidence](docs/evidence/provider-p1-closeout-20261118.md).
+
+## Codec (Provider 3.0.0 candidate)
+
+`protocol/codec` is the only Codec implementation entry. It is a pure Go facade
+over the pinned `github.com/free5gc/nas v1.3.1` and `github.com/free5gc/ngap
+v1.2.0` modules: decode runs inside the Provider process with no Python worker,
+no network I/O and no Owner mutation. The candidate public closure is four
+Capability ↔ Callable pairs (4/4):
+
+| Capability | Callable |
+|---|---|
+| `protocol.nas.5gsm.decode` | `ca-client-tools.codec.nas.5gsm.decode` |
+| `protocol.ngap.n2-sm-transfer.decode` | `ca-client-tools.codec.ngap.n2-sm-transfer.decode` |
+| `openamsm.smf.mas.context.read` | `ca-client-tools.openamsm.smf.mas.context.read` |
+| `openamsm.nf.metrics.read` | `ca-client-tools.openamsm.nf.metrics.read` |
+
+The NAS 5GSM family READ covers the twelve PDU Session lifecycle message types
+(Establishment, Modification and Release, in both directions). Its raw input is
+the Host-owned slot `n1Message` at pointer `/n1_sm`
+(`application/vnd.3gpp.5gnas`); the message type is derived from the NAS header
+and is not a caller parameter.
+
+The N2 SM Transfer family READ covers the six PDU Session Resource transfer
+roots. Its raw input is the Host-owned slot `n2Message` at pointer `/n2_sm`
+(`application/vnd.3gpp.ngap`), and the root is the Host-owned private argument
+`n2_root`, a closed six-value enum; the Provider never guesses the root from the
+APER bytes. Neither the bytes nor the root is a Skill, LLM or caller parameter.
+
+Both families return one closed result vocabulary and never substitute a
+re-encoded payload for the Host-retained raw bytes. `SUCCESS` does not imply a
+qualified decode; qualification is reported separately.
+
+The D1-only Codec READ of the 2.0.0 candidate
+(`protocol.nas.5gsm.release-request.decode` /
+`ca-client-tools.codec.nas.5gsm.release-request.decode`) is **historical and
+superseded**: it is not part of the 3.0.0 public closure and has no
+compatibility alias. Its legacy Output Schema and 32-case conformance fixture
+are preserved under `testdata/legacy-d1/` as evidence only. The legacy D1-only
+Go API in `protocol/codec/nas.go`, `output.go` and `status.go` is retained
+unchanged for migration and is no longer a public MCP/Tool entry.
+
+The `EncodeNAS5GSM` and `EncodeN2Transfer` helpers in the same package are
+trusted-Go-only: they are used by test integration code to build N1/N2 messages
+and are not Agent-facing Capabilities or Callables.
 
 Start with [AGENTS](AGENTS.md) for repository rules, [WORK](docs/WORK.md) for verified implementation status, and [RELEASE](docs/RELEASE.md) for the release procedure.
 
@@ -96,9 +145,10 @@ The eight SMF context types are `session`, `policy`, `up-node`,
 `signaling-session`, `ip-address`, `up-selection`, `charging` and
 `session-auth`. Each maps to one existing OpenAMSM v0.10 read-only SBI route.
 
-The same eleven tools are also reachable through the resident Provider machine
-interface; the CLI v1 command tree, help surface and JSON stdin/stdout/stderr
-contract are unchanged by the Provider addition.
+The same eleven reads remain reachable through the resident Provider machine
+interface as two private READ dispatchers, exposed publicly through the 4/4
+candidate closure above; the CLI v1 command tree, help surface and JSON
+stdin/stdout/stderr contract are unchanged by the Provider addition.
 
 The primary workflow needs no list lookup first. When the Agent already knows
 the SUPI and PDU Session ID, it queries the target session context directly:

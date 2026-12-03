@@ -1,5 +1,15 @@
 # Scoped 5GSM codec (`protocol/nas5gsm`)
 
+> **Historical document.** This page describes the handwritten `protocol/nas5gsm`
+> codec slice and is kept for its history and evidence. `protocol/nas5gsm` and
+> the handwritten NAS codec are no longer the active implementation entry;
+> `protocol/codec` (pinned `github.com/free5gc/nas v1.3.1` and
+> `github.com/free5gc/ngap v1.2.0`) is the only one. The raw vectors under
+> `testdata/nas5gsm/` and the OpenAMSM C oracle under `tools/nas5gsm-oracle/`
+> are preserved as test evidence. Statements below about the implementation
+> entry, the Provider facade or Agent exposure describe the historical slice,
+> not the current Provider.
+
 Status: Accepted for the scoped slices (establishment, release, modification)
 Version: v0.4
 Date: 2026-11-30

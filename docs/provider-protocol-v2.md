@@ -1,6 +1,6 @@
 # Provider Process Protocol
 
-Implemented for the internal demo. The sole accepted wire identity is `ca-client-tools.provider/v2`. The suffix identifies the consolidated contract. The v1 path, version selection and fallback were removed in P0: a frame carrying any other identity is rejected with `PROTOCOL_VERSION_UNSUPPORTED`. P1 adds Host Artifact Store streaming inside this same protocol and Catalog; there is no second protocol, Catalog or compatibility layer. The Provider 2.0.0 candidate (Issue #47) keeps this wire identity, moves the private Catalog to v3 with a 3/3 public closure and requires the v2 Host Artifact Channel; it adds no second protocol or v2→v3 compatibility layer. See [WORK](WORK.md) for the verified implementation state and the candidate's NOT_RUN boundaries.
+Implemented for the internal demo. The sole accepted wire identity is `ca-client-tools.provider/v2`. The suffix identifies the consolidated contract. The v1 path, version selection and fallback were removed in P0: a frame carrying any other identity is rejected with `PROTOCOL_VERSION_UNSUPPORTED`. P1 adds Host Artifact Store streaming inside this same protocol and Catalog; there is no second protocol, Catalog or compatibility layer. The Provider 3.0.0 candidate (Issue #55) keeps this wire identity, moves the private Catalog to v3 with a 4/4 family-level public closure and requires the v2 Host Artifact Channel; it adds no second protocol or v2→v3 compatibility layer. See [WORK](WORK.md) for the verified implementation state and the candidate's NOT_RUN boundaries.
 
 ## 1. Framing, envelope, correlation and lifecycle
 
@@ -161,20 +161,20 @@ IDs exactly, preserving request order:
 }
 ```
 
-The historical v2 sample above shows private backend IDs. The Provider 2.0.0
-candidate reports `catalogVersion: "3"` and exactly the three public-closure
+The historical v2 sample above shows private backend IDs. The Provider 3.0.0
+candidate reports `catalogVersion: "3"` and exactly the four public-closure
 backend IDs (`openamsm.smf.mas.context.read`, `openamsm.nf.metrics.read`,
-`protocol.nas.5gsm.release-request.decode`). An artifact-bearing binding's
-descriptor additionally carries the closed `artifactSlots` object, including
-for the typed Codec READ.
+`protocol.nas.5gsm.decode`, `protocol.ngap.n2-sm-transfer.decode`). An
+artifact-bearing binding's descriptor additionally carries the closed
+`artifactSlots` object, including for both family-level Codec READs.
 
 `reason` is `NOT_IMPLEMENTED` (no such backend binding, or its declared response
 shape is neither projectable JSON nor an artifact-bearing contract) or
 `NOT_CONFIGURED` (binding exists but its trusted service is not configured, or
 the binding is artifact-bearing and the Host did not configure an
 `artifactChannel`). An artifact-bearing binding (the generic `genericSBI` shape
-or the typed Codec READ) is `NOT_CONFIGURED` without a channel and available
-with one; a `genericSBI` binding whose declared
+or either family-level Codec READ) is `NOT_CONFIGURED` without a channel and
+available with one; a `genericSBI` binding whose declared
 response is neither JSON nor an artifact shape is reported `NOT_IMPLEMENTED` and
 rejected with `BACKEND_OPERATION_UNSUPPORTED`
 (`detail.reason: "NOT_IMPLEMENTED"`) before any remote I/O.
@@ -200,6 +200,30 @@ inside `response` of the decoded part's `RefToBinaryData` object; the private
 catalog content-ID pointer is never published. The empty output pointer `""`
 denotes the whole `response` value for a binary response body. `artifactSlots`
 is present only when at least one direction declares a part.
+
+The two family-level Codec READs declare exactly one closed input slot and no
+output slot. The NAS 5GSM READ (`protocol.nas.5gsm.decode`) uses slot
+`n1Message` at pointer `/n1_sm` with media type `application/vnd.3gpp.5gnas`;
+the NAS message type is derived from the four-octet 5GSM header inside the
+facade. The N2 SM Transfer READ (`protocol.ngap.n2-sm-transfer.decode`) uses
+slot `n2Message` at pointer `/n2_sm` with media type
+`application/vnd.3gpp.ngap`. The N2 transfer root is not part of the public
+query context: it is the Host-owned private argument `n2_root`, a closed
+six-value enum (`PDUSessionResourceSetupRequestTransfer`,
+`PDUSessionResourceSetupResponseTransfer`,
+`PDUSessionResourceModifyRequestTransfer`,
+`PDUSessionResourceModifyResponseTransfer`,
+`PDUSessionResourceReleaseCommandTransfer`,
+`PDUSessionResourceReleaseResponseTransfer`). The Provider never guesses the
+root from the APER bytes.
+
+Both Codec families return one closed result vocabulary: `protocol` (the family
+name `NAS_5GSM` or `NGAP_N2_SM_TRANSFER`), `status`, the message identity
+(`messageType`/`messageTypeCode` for NAS, `root` for N2), `lifecycle`,
+`direction`, `rawLength`, `projection`, `ies`, `qualification` and
+`diagnostics`. Raw bytes stay in the Host Artifact Store; the result never
+carries them and never substitutes a re-encoded payload. `SUCCESS` does not
+imply a qualified decode.
 
 A descriptor contains only private binding metadata. Typed bindings publish their scalar profiles below. Generic bindings publish the closed nested schema as `argumentSchema` and omit the scalar `arguments` field:
 
