@@ -243,6 +243,11 @@ type nasScopeEntry struct {
 	decodedVectors int
 }
 
+// nasMessageTypeOffset is the byte index of the NAS 5GSM message type: the byte
+// after the extended protocol discriminator, PDU session identity and procedure
+// transaction identity.
+const nasMessageTypeOffset = nasHeaderLen - 1
+
 func nasEvidenceScopeState(code int) nasScopeEntry {
 	nasScopeMu.Lock()
 	defer nasScopeMu.Unlock()
@@ -253,6 +258,13 @@ func nasEvidenceScopeState(code int) nasScopeEntry {
 	evidence, ok := nasEvidence[code]
 	if ok {
 		for _, raw := range evidence.decodedVectors() {
+			// A vector only evidences this record when it actually is a message
+			// of this type. A vector bound to the wrong record proves nothing
+			// about this message type, so it neither counts as a valid vector nor
+			// extends the evidenced IE scope.
+			if len(raw) < nasHeaderLen || int(raw[nasMessageTypeOffset]) != code {
+				continue
+			}
 			msg, err := message.ParseGSM(append([]byte(nil), raw...))
 			if err != nil || msg == nil {
 				continue

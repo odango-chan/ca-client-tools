@@ -89,6 +89,84 @@ func checkDeclaredIEProjections(object map[string]any, family string) error {
 	return nil
 }
 
+// projectionEntries returns the object entries of a projection list field. The
+// invariant always receives a JSON-parsed document, so list items are []any, but
+// direct callers may hand over a typed slice.
+func projectionEntries(value any) []map[string]any {
+	switch typed := value.(type) {
+	case []map[string]any:
+		return typed
+	case []any:
+		out := make([]map[string]any, 0, len(typed))
+		for _, item := range typed {
+			if entry, ok := item.(map[string]any); ok {
+				out = append(out, entry)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// checkProjectionValues enforces that the typed projection carries real values.
+// A declared field whose key survives while its value is nulled out is a
+// producer defect: the decoder never emits null, so the value proves nothing
+// about the message.
+func checkProjectionValues(object map[string]any) error {
+	projection, ok := object["projection"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	return requireNonNullProjection(projection, "projection")
+}
+
+func requireNonNullProjection(value any, path string) error {
+	switch typed := value.(type) {
+	case nil:
+		return fmt.Errorf("invariant: %s must not be null", path)
+	case map[string]any:
+		for key, item := range typed {
+			if err := requireNonNullProjection(item, path+"."+key); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for index, item := range typed {
+			if err := requireNonNullProjection(item, fmt.Sprintf("%s[%d]", path, index)); err != nil {
+				return err
+			}
+		}
+	case []map[string]any:
+		for index, item := range typed {
+			if err := requireNonNullProjection(item, fmt.Sprintf("%s[%d]", path, index)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkRequestedQoSRejectsAuthorization enforces that no Requested QoS entry
+// carries an authorized fiveQi.
+//
+// A Requested QoS (0xC9) asks for authorization and has no authorized 5QI. When
+// the peer nevertheless sends a 5QI parameter the decoder preserves it under
+// fiveQiWithoutAuthorization and reports NOT_QUALIFIED; it never publishes it as
+// an authorized fiveQi. An authorized fiveQi key in a Requested flow is
+// therefore a producer bug, not a decode outcome.
+func checkRequestedQoSRejectsAuthorization(object map[string]any) error {
+	projection, _ := object["projection"].(map[string]any)
+	if projection == nil {
+		return nil
+	}
+	for index, flow := range projectionEntries(projection["requestedQosFlows"]) {
+		if _, present := flow["fiveQi"]; present {
+			return fmt.Errorf("invariant: requestedQosFlows[%d] must not carry an authorized fiveQi", index)
+		}
+	}
+	return nil
+}
+
 // checkNASMessageIdentity enforces that the reported message identity is the one
 // the message type code actually denotes. A projection or identity pair that
 // disagrees with the frozen profile is a producer defect.
