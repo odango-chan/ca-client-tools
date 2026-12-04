@@ -92,6 +92,14 @@ const (
 	DiagN2NotQualified      = "NGAP_NOT_QUALIFIED"
 	DiagN2ContainerInvalid  = "NGAP_CONTAINER_INVALID"
 	DiagN2DuplicateIE       = "NGAP_DUPLICATE_IE"
+	// DiagN2RequiredIEMissing reports a container root that omits a mandatory
+	// Protocol IE of its fixed transfer contract. The input stays decodable and
+	// may round-trip byte for byte, but it is semantically incomplete.
+	DiagN2RequiredIEMissing = "NGAP_REQUIRED_IE_MISSING"
+	// DiagN2ProjectionIncomplete reports a container root whose typed projection
+	// does not carry the minimal fields (or the supported nested branch) its
+	// transfer requires.
+	DiagN2ProjectionIncomplete = "NGAP_PROJECTION_INCOMPLETE"
 )
 
 // IEEvidence is one auditable per-IE record. ID is the NAS IEI or the NGAP

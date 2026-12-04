@@ -179,6 +179,9 @@ func CheckNASFamilyInvariants(raw []byte) error {
 	if err := checkDeclaredIEProjections(object, FamilyNAS); err != nil {
 		return err
 	}
+	if err := checkProjectionProfile(object, FamilyNAS); err != nil {
+		return err
+	}
 	if err := checkProjectionValues(object); err != nil {
 		return err
 	}
@@ -259,6 +262,9 @@ func CheckN2FamilyInvariants(raw []byte) error {
 		return err
 	}
 	if err := checkDeclaredIEProjections(object, FamilyN2); err != nil {
+		return err
+	}
+	if err := checkProjectionProfile(object, FamilyN2); err != nil {
 		return err
 	}
 	if err := checkProjectionValues(object); err != nil {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	aper "github.com/free5gc/ngap/aper"
 	ngapie "github.com/free5gc/ngap/ie"
 
 	"github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
@@ -92,6 +93,27 @@ func TestN2MaxLegalBitRateOnRealChain(t *testing.T) {
 					PDUSessionAggregateMaximumBitRateDL: &ngapie.BitRate{Value: maxLegal},
 					PDUSessionAggregateMaximumBitRateUL: &ngapie.BitRate{Value: 1},
 				}},
+				// The mandatory transfer IEs are present too, so the chain is
+				// exercised on a qualified result rather than on an incomplete
+				// container.
+				{ULNGUUPTNLInformation: &ngapie.UPTransportLayerInformation{Choice: &ngapie.GTPTunnel{
+					GTPTEID:               &ngapie.GTPTEID{Value: aper.OctetString([]byte{1, 2, 3, 4})},
+					TransportLayerAddress: &ngapie.TransportLayerAddress{Value: aper.BitString{Bytes: []byte{0x0a, 0x00, 0x00, 0x01}, BitLength: 32}},
+				}}},
+				{PDUSessionType: &ngapie.PDUSessionType{Value: 1}},
+				{QosFlowSetupRequestList: &ngapie.QosFlowSetupRequestList{List: []ngapie.QosFlowSetupRequestItem{{
+					QosFlowIdentifier: &ngapie.QosFlowIdentifier{Value: 1},
+					QosFlowLevelQosParameters: &ngapie.QosFlowLevelQosParameters{
+						QosCharacteristics: &ngapie.QosCharacteristics{
+							Choice: &ngapie.NonDynamic5QIDescriptor{FiveQI: &ngapie.FiveQI{Value: 9}},
+						},
+						AllocationAndRetentionPriority: &ngapie.AllocationAndRetentionPriority{
+							PriorityLevelARP:        &ngapie.PriorityLevelARP{Value: 1},
+							PreEmptionCapability:    &ngapie.PreEmptionCapability{Value: 0},
+							PreEmptionVulnerability: &ngapie.PreEmptionVulnerability{Value: 0},
+						},
+					},
+				}}}},
 			},
 		},
 	}

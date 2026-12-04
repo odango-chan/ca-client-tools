@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/free5gc/nas/message"
+	ngapie "github.com/free5gc/ngap/ie"
 )
 
 // CAEvidence is the single independent-evidence registry of the family-level
@@ -313,28 +314,219 @@ func n2EvidenceIsContainer(evidence CAEvidence) bool {
 	return len(evidence.ScopeIEIDs) > 0
 }
 
+// n2ProjectionRequirement is one clause of the minimal projection of a
+// container root.
+//
+// A clause proves that a projected field carries usable data: Key must be
+// present, every SubKeys entry of a nested object must be present and non-empty,
+// every ItemKeys entry of a projected list must be present and non-empty in
+// every entry, and NonEmpty forbids a projected list with no entry.
+type n2ProjectionRequirement struct {
+	Key      string
+	SubKeys  []string
+	ItemKeys []string
+	NonEmpty bool
+}
+
+// n2ContainerContract is the fixed qualification contract of one container
+// root. It is authored from the pinned TS 38.413 transfer sequences and from the
+// registered evidence vectors, not from whatever a given decode happens to
+// produce:
+//
+//   - RequiredIEIDs are the Protocol IE IDs the transfer sequence itself marks
+//     mandatory, restricted to the IDs the registered evidence vectors exercise.
+//     A decode that omits one of them is semantically incomplete even when every
+//     present IE projects and the bytes round-trip exactly.
+//   - Minimal is the smallest typed projection that still carries the transfer's
+//     meaning. It is what makes "the fields I saw were projected" weaker than
+//     "the container is complete".
+//
+// Nested branches are covered by the SubKeys / ItemKeys clauses: a transport
+// layer that decodes to a branch the projection cannot represent, or a QoS
+// characteristic that is not the supported non-dynamic 5QI branch, leaves the
+// required keys empty and therefore fails qualification instead of silently
+// qualifying.
+type n2ContainerContract struct {
+	RequiredIEIDs []int64
+	Minimal       []n2ProjectionRequirement
+}
+
+var n2ContainerContracts = map[string]n2ContainerContract{
+	N2RootSetupRequest: {
+		// A Setup Request must name the PDU Session type, the uplink transport
+		// layer and the QoS flows it asks to set up. The aggregate maximum bit
+		// rate is not mandatory in the evidenced transfer: the first registered
+		// vector carries no IE 130 and still sets the session up.
+		RequiredIEIDs: []int64{
+			ngapie.ProtocolIEIDPDUSessionType,
+			ngapie.ProtocolIEIDQosFlowSetupRequestList,
+			ngapie.ProtocolIEIDULNGUUPTNLInformation,
+		},
+		Minimal: []n2ProjectionRequirement{
+			{Key: "pduSessionType"},
+			{Key: "ulUpTransport", SubKeys: []string{"teid", "transportLayerAddress"}},
+			{Key: "qosFlows", NonEmpty: true, ItemKeys: []string{"qfi", "fiveQi"}},
+		},
+	},
+	N2RootModifyRequest: {
+		// A Modify Request must carry the QoS flow add-or-modify list: it is the
+		// only IE the evidenced transfer exercises and the only one that states
+		// what is being modified.
+		RequiredIEIDs: []int64{ngapie.ProtocolIEIDQosFlowAddOrModifyRequestList},
+		Minimal: []n2ProjectionRequirement{
+			{Key: "qosFlows", NonEmpty: true, ItemKeys: []string{"qfi", "fiveQi"}},
+		},
+	},
+}
+
+// n2EvidenceVerdict is the explicit outcome of the container-root evidence gate.
+// Code is empty exactly when Within is true.
+type n2EvidenceVerdict struct {
+	Within  bool
+	Code    string
+	Message string
+}
+
+var (
+	n2VerdictWithin     = n2EvidenceVerdict{Within: true}
+	n2VerdictOutOfScope = n2EvidenceVerdict{Code: DiagN2NotQualified, Message: "ngap_not_qualified"}
+	n2VerdictMissingIE  = n2EvidenceVerdict{Code: DiagN2RequiredIEMissing, Message: "ngap_required_ie_missing"}
+	n2VerdictIncomplete = n2EvidenceVerdict{Code: DiagN2ProjectionIncomplete, Message: "ngap_projection_incomplete"}
+)
+
 // n2InputWithinEvidence reports whether the current input is inside the
-// evidenced scope of its root: a container root must present only evidenced IE
-// IDs, and a non-container root must equal an evidenced vector byte for byte.
-func n2InputWithinEvidence(root string, raw []byte, ies []IEEvidence) bool {
+// evidenced scope of its root.
+//
+// A container root must present only evidenced IE IDs, every mandatory IE of the
+// root's fixed contract, and the minimal typed projection of that contract. A
+// non-container root must equal an evidenced vector byte for byte.
+//
+// Being inside the evidence scope is one of the conditions of qualification, not
+// a substitute for the others: the caller separately requires structural parse,
+// complete projection, no unknown/duplicate/extension IE and a byte-identical
+// re-encode.
+func n2InputWithinEvidence(root string, raw []byte, ies []IEEvidence, projection map[string]any) n2EvidenceVerdict {
 	evidence, ok := n2Evidence[root]
 	if !ok || !evidence.Qualified {
+		return n2VerdictOutOfScope
+	}
+	if !n2EvidenceIsContainer(evidence) {
+		if evidence.vectorSet()[hex.EncodeToString(raw)] {
+			return n2VerdictWithin
+		}
+		return n2VerdictOutOfScope
+	}
+	return n2ContainerWithinEvidence(root, evidence, ies, projection)
+}
+
+// n2ContainerWithinEvidence applies the fixed per-root container contract.
+func n2ContainerWithinEvidence(root string, evidence CAEvidence, ies []IEEvidence, projection map[string]any) n2EvidenceVerdict {
+	allowed := make(map[int64]bool, len(evidence.ScopeIEIDs))
+	for _, id := range evidence.ScopeIEIDs {
+		allowed[id] = true
+	}
+	present := make(map[int64]bool, len(ies))
+	for _, item := range ies {
+		if item.ID == 0 {
+			continue
+		}
+		if !allowed[int64(item.ID)] {
+			return n2VerdictOutOfScope
+		}
+		present[int64(item.ID)] = true
+	}
+	contract, declared := n2ContainerContracts[root]
+	if !declared {
+		// A container root without a contract cannot prove completeness.
+		return n2VerdictIncomplete
+	}
+	for _, id := range contract.RequiredIEIDs {
+		if !present[id] {
+			return n2VerdictMissingIE
+		}
+	}
+	for _, requirement := range contract.Minimal {
+		if !n2ProjectionSatisfies(projection, requirement) {
+			return n2VerdictIncomplete
+		}
+	}
+	return n2VerdictWithin
+}
+
+// n2ProjectionSatisfies reports whether one minimal-projection clause holds.
+func n2ProjectionSatisfies(projection map[string]any, requirement n2ProjectionRequirement) bool {
+	value, present := projection[requirement.Key]
+	if !present {
 		return false
 	}
-	if n2EvidenceIsContainer(evidence) {
-		allowed := make(map[int64]bool, len(evidence.ScopeIEIDs))
-		for _, id := range evidence.ScopeIEIDs {
-			allowed[id] = true
+	if len(requirement.SubKeys) > 0 {
+		nested, ok := value.(map[string]any)
+		if !ok {
+			return false
 		}
-		for _, item := range ies {
-			if item.ID == 0 {
-				continue
-			}
-			if !allowed[int64(item.ID)] {
+		for _, key := range requirement.SubKeys {
+			if !projectionValueCarriesData(nested[key]) {
 				return false
 			}
 		}
+	}
+	if requirement.NonEmpty || len(requirement.ItemKeys) > 0 {
+		entries, ok := projectionList(value)
+		if !ok {
+			return false
+		}
+		if requirement.NonEmpty && len(entries) == 0 {
+			return false
+		}
+		for _, entry := range entries {
+			for _, key := range requirement.ItemKeys {
+				if !projectionValueCarriesData(entry[key]) {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+// projectionList accepts both the typed slice the decoder builds and the []any
+// a JSON round trip produces.
+func projectionList(value any) ([]map[string]any, bool) {
+	switch typed := value.(type) {
+	case []map[string]any:
+		return typed, true
+	case []any:
+		entries := make([]map[string]any, 0, len(typed))
+		for _, item := range typed {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return nil, false
+			}
+			entries = append(entries, entry)
+		}
+		return entries, true
+	default:
+		return nil, false
+	}
+}
+
+// projectionValueCarriesData reports whether a projected value proves something
+// about the input. A missing key, nil, an empty string and an empty collection
+// are all "the projection said nothing", which never satisfies a minimal
+// projection clause.
+func projectionValueCarriesData(value any) bool {
+	switch typed := value.(type) {
+	case nil:
+		return false
+	case string:
+		return typed != ""
+	case map[string]any:
+		return len(typed) > 0
+	case []any:
+		return len(typed) > 0
+	case []map[string]any:
+		return len(typed) > 0
+	default:
 		return true
 	}
-	return evidence.vectorSet()[hex.EncodeToString(raw)]
 }

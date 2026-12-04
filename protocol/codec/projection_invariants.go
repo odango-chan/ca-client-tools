@@ -43,7 +43,7 @@ var n2IEProjectionKeys = map[string][]string{
 	"NetworkInstance":                      {"networkInstance"},
 	"QosFlowSetupRequestList":              {"qosFlows"},
 	"ULNGUUPTNLInformation":                {"ulUpTransport"},
-	"ULNGUUPTNLModifyList":                 {"ulUpTransport"},
+	"ULNGUUPTNLModifyList":                 {"ulUpTransportList"},
 	"DLNGUUPTNLInformation":                {"dlUpTransport"},
 	"QosFlowAddOrModifyRequestList":        {"qosFlows"},
 	"QosFlowAddOrModifyResponseList":       {"qosFlows"},

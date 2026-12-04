@@ -158,6 +158,10 @@ func DecodeN2Transfer(root string, input []byte) N2FamilyResult {
 	// only when every present IE was decoded and projected.
 	result.Qualification.ProjectionValid = !unknown && !duplicate && unprojected == 0
 
+	// The evidence gate is evaluated before the status switch so its verdict can
+	// name the exact reason the input is outside the qualified scope.
+	evidenceVerdict := n2InputWithinEvidence(root, raw, ies, result.Projection)
+
 	switch {
 	case unknown:
 		result.Status = StatusNotQualified
@@ -180,12 +184,13 @@ func DecodeN2Transfer(root string, input []byte) N2FamilyResult {
 		// qualifies a root.
 		result.Status = StatusNotQualified
 		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2NotQualified, "ngap_not_qualified"))
-	case !n2InputWithinEvidence(root, raw, ies):
+	case !evidenceVerdict.Within:
 		// A byte-identical round trip proves only that the pinned encoder and
 		// decoder agree. It does not prove the input is inside the evidenced
-		// scope of this root.
+		// scope of this root, carries the mandatory IEs of its transfer or
+		// projects the fields that transfer needs.
 		result.Status = StatusNotQualified
-		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(DiagN2NotQualified, "ngap_not_qualified"))
+		result.Diagnostics = append(result.Diagnostics, familyDiagnostic(evidenceVerdict.Code, evidenceVerdict.Message))
 	default:
 		result.Status = StatusSuccess
 		result.Qualification.Complete = true
@@ -344,7 +349,12 @@ func projectModifyRequest(value *ie.PDUSessionResourceModifyRequestTransfer) ([]
 			projection["sessionAmbr"] = projectAMBR(item.PDUSessionAggregateMaximumBitRate)
 			projected = true
 		case item.ULNGUUPTNLModifyList != nil:
-			projection["ulUpTransport"] = projectULModifyList(item.ULNGUUPTNLModifyList)
+			// The uplink list is projected under its own key: a Setup Request
+			// projects a single uplink transport object under ulUpTransport,
+			// while a Modify Request carries a list of uplink/downlink transport
+			// pairs. One published projection key must have exactly one type, so
+			// the list is named for what it is.
+			projection["ulUpTransportList"] = projectULModifyList(item.ULNGUUPTNLModifyList)
 			projected = true
 		case item.QosFlowAddOrModifyRequestList != nil:
 			projection["qosFlows"] = projectAddOrModifyQosFlows(item.QosFlowAddOrModifyRequestList)

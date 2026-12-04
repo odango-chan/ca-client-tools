@@ -86,8 +86,183 @@
     },
     "projection": {
       "type": "object",
-      "description": "Typed projection of the message profile. It is never a replacement for the raw N1 bytes and never carries them.",
-      "additionalProperties": true
+      "additionalProperties": false,
+      "description": "Typed projection of the message profile. It is never a replacement for the raw N1 bytes and never carries them. This object is closed and every field is typed, so a consumer can reject an undeclared field, a wrongly typed field and a Requested QoS that carries an authorization field without re-implementing the decoder. The G.4 Schema dialect has no conditional keyword, so the per-message field ownership below is declared here and enforced by the Producer invariant of the same published contract: PDU_SESSION_ESTABLISHMENT_REQUEST = integrityProtectionMaxDataRate|pduSessionType|sscMode|capability5GSM|maxSupportedPacketFilters|alwaysOnRequested; PDU_SESSION_ESTABLISHMENT_ACCEPT = pduSessionType|sscMode|sessionAmbr|qosRules|cause5gsm|pduAddress|authorizedQosFlows|dnn|snssai|alwaysOnIndication|rqTimer; PDU_SESSION_ESTABLISHMENT_REJECT = cause5gsm|backoffTimer|allowedSSCMode; PDU_SESSION_MODIFICATION_REQUEST = cause5gsm|requestedQosFlows|requestedQosHasUnauthorizedFiveQi|qosRules|capability5GSM|integrityProtectionMaxDataRate; PDU_SESSION_MODIFICATION_REJECT = cause5gsm|backoffTimer; PDU_SESSION_MODIFICATION_COMMAND = cause5gsm|sessionAmbr|qosRules|authorizedQosFlows|alwaysOnIndication|rqTimer; PDU_SESSION_MODIFICATION_COMPLETE = none; PDU_SESSION_MODIFICATION_COMMAND_REJECT = cause5gsm; PDU_SESSION_RELEASE_REQUEST = cause5gsm; PDU_SESSION_RELEASE_REJECT = cause5gsm; PDU_SESSION_RELEASE_COMMAND = cause5gsm|backoffTimer|accessType; PDU_SESSION_RELEASE_COMPLETE = cause5gsm; UNKNOWN = none.",
+      "properties": {
+        "accessType": {
+          "type": "integer",
+          "description": "Release Command access type."
+        },
+        "allowedSSCMode": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ssc1", "ssc2", "ssc3"],
+          "description": "Allowed SSC modes of an Establishment Reject.",
+          "properties": {
+            "ssc1": { "type": "integer" },
+            "ssc2": { "type": "integer" },
+            "ssc3": { "type": "integer" }
+          }
+        },
+        "alwaysOnIndication": {
+          "type": "boolean",
+          "description": "Always-on PDU session indication."
+        },
+        "alwaysOnRequested": {
+          "type": "boolean",
+          "description": "Always-on PDU session requested."
+        },
+        "authorizedQosFlows": {
+          "type": "array",
+          "description": "Authorized QoS flows of a network-to-UE authorization message (0xC2, 0xCB). Every entry carries the authorized fiveQi; a Requested QoS (0xC9) never publishes this list.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["qfi", "operation", "fiveQi"],
+            "properties": {
+              "qfi": { "type": "integer" },
+              "operation": { "type": "integer" },
+              "fiveQi": { "type": "integer" },
+              "gfbrUplinkBps": { "type": "integer" },
+              "gfbrDownlinkBps": { "type": "integer" },
+              "mfbrUplinkBps": { "type": "integer" },
+              "mfbrDownlinkBps": { "type": "integer" }
+            }
+          }
+        },
+        "backoffTimer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unit", "value"],
+          "description": "Back-off timer of a reject or command message.",
+          "properties": {
+            "unit": { "type": "integer" },
+            "value": { "type": "integer" }
+          }
+        },
+        "capability5GSM": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Negotiated 5GSM capabilities. An Establishment Request publishes all six flags; a Modification Request publishes only tpmic and atsss.",
+          "properties": {
+            "tpmic": { "type": "boolean" },
+            "atsss": { "type": "integer" },
+            "epts1": { "type": "boolean" },
+            "mh6pdu": { "type": "boolean" },
+            "rqos": { "type": "boolean" },
+            "apmqf": { "type": "boolean" }
+          }
+        },
+        "cause5gsm": {
+          "type": "integer",
+          "description": "5GSM cause value."
+        },
+        "dnn": {
+          "type": "string",
+          "description": "Data network name."
+        },
+        "integrityProtectionMaxDataRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["uplink", "downlink"],
+          "description": "Maximum integrity-protected data rate.",
+          "properties": {
+            "uplink": { "type": "integer" },
+            "downlink": { "type": "integer" }
+          }
+        },
+        "maxSupportedPacketFilters": {
+          "type": "integer",
+          "description": "Maximum number of supported packet filters."
+        },
+        "pduAddress": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Allocated PDU session address, as lowercase hex octets. At least one of the two fields is present in practice, but neither is published when the peer did not allocate it.",
+          "properties": {
+            "ipv4": { "type": "string" },
+            "ipv6InterfaceId": { "type": "string" }
+          }
+        },
+        "pduSessionType": {
+          "type": "integer",
+          "description": "PDU session type value."
+        },
+        "qosRules": {
+          "type": "array",
+          "description": "QoS rules, requested (0xC9) or authorized (0xC2, 0xCB).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ruleId", "operation", "precedence", "qfi", "isDefault"],
+            "properties": {
+              "ruleId": { "type": "integer" },
+              "operation": { "type": "integer" },
+              "precedence": { "type": "integer" },
+              "qfi": { "type": "integer" },
+              "isDefault": { "type": "boolean" }
+            }
+          }
+        },
+        "requestedQosFlows": {
+          "type": "array",
+          "description": "Requested QoS flows of a UE-to-network request (0xC9). A Requested QoS carries no authorization: fiveQi is not a declared field, so a Requested flow that carries one is rejected by this Schema. A 5QI parameter the peer nevertheless sent is preserved under fiveQiWithoutAuthorization and the result stays NOT_QUALIFIED.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["qfi", "operation"],
+            "properties": {
+              "qfi": { "type": "integer" },
+              "operation": { "type": "integer" },
+              "fiveQiWithoutAuthorization": { "type": "integer" },
+              "gfbrUplinkBps": { "type": "integer" },
+              "gfbrDownlinkBps": { "type": "integer" },
+              "mfbrUplinkBps": { "type": "integer" },
+              "mfbrDownlinkBps": { "type": "integer" }
+            }
+          }
+        },
+        "requestedQosHasUnauthorizedFiveQi": {
+          "type": "boolean",
+          "description": "Set only when a Requested QoS carried a 5QI parameter; such a result is never qualified."
+        },
+        "rqTimer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unit", "value"],
+          "description": "RQ timer value.",
+          "properties": {
+            "unit": { "type": "integer" },
+            "value": { "type": "integer" }
+          }
+        },
+        "sessionAmbr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["downlinkUnit", "downlinkValue", "uplinkUnit", "uplinkValue"],
+          "description": "Session aggregate maximum bit rate. The two directions are separate fields and are never merged.",
+          "properties": {
+            "downlinkUnit": { "type": "integer" },
+            "downlinkValue": { "type": "integer" },
+            "uplinkUnit": { "type": "integer" },
+            "uplinkValue": { "type": "integer" }
+          }
+        },
+        "snssai": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sst", "sd"],
+          "description": "Single network slice selection assistance information.",
+          "properties": {
+            "sst": { "type": "integer" },
+            "sd": { "type": "string" }
+          }
+        },
+        "sscMode": {
+          "type": "integer",
+          "description": "Session and service continuity mode."
+        }
+      }
     },
     "ies": {
       "type": "array",
@@ -180,4 +355,3 @@
     }
   }
 }
-

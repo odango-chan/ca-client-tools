@@ -187,3 +187,170 @@ by this record.
 - The D1-only Go API remains only as a migration bridge. It will be deleted
   only after `env-5gc-sim#92` fixes the shared facade commit, migration
   completes, and a separate authorization is given.
+
+## 6. Strongest-review remediation round (2026-12-04): P1-1 / P1-2
+
+Fixed head of this round: `568c349086d2dfc6264a0c8b575a1e22e66af60d` was the
+reviewed head; the remediation commit follows on the same branch. Base is
+unchanged (`99541d9c987ca867f289b98b6ba009eafe3c23af`). Only the two P1 findings
+are addressed; nothing is merged, released or tagged.
+
+### 6.1 P1-1 — N2 container qualification is per root, not per present IE
+
+**Finding.** `n2InputWithinEvidence` only checked that the Protocol IE IDs that
+*appeared* were inside `ScopeIEIDs`. A Setup Request that projected the fields it
+carried and re-encoded byte-identically was therefore `SUCCESS` / `qualified`
+even when it omitted the transport or the QoS flows needed to establish a
+session.
+
+**Fix.**
+
+- `protocol/codec/evidence.go` — `n2ContainerContracts` fixes, per container
+  root, the mandatory Protocol IE IDs and the minimal typed projection:
+  - `PDUSessionResourceSetupRequestTransfer` requires IE 134 (PDU Session Type),
+    136 (QoS Flow Setup Request List) and 139 (UL NGU UP TNL Information). IE 130
+    (Session AMBR) is inside the evidenced scope but is not mandatory: the first
+    registered vector carries no IE 130 and still sets the session up.
+  - `PDUSessionResourceModifyRequestTransfer` requires IE 135 (QoS Flow
+    Add Or Modify Request List).
+  - Both roots require a non-empty `qosFlows` list whose entries carry `qfi` and
+    `fiveQi`; the Setup Request additionally requires `pduSessionType` and a
+    `ulUpTransport` with `teid` and `transportLayerAddress`.
+- The `SubKeys` / `ItemKeys` clauses are how unsupported nested branches are
+  refused: a transport branch the projection does not represent leaves
+  `teid` / `transportLayerAddress` empty, and a QoS characteristic that is not
+  the supported non-dynamic 5QI branch leaves `fiveQi` absent. The input stays
+  decodable but cannot be qualified.
+- `n2InputWithinEvidence` now returns an explicit verdict, evaluated before the
+  status switch, so the result names the precise reason:
+  `NGAP_REQUIRED_IE_MISSING` or `NGAP_PROJECTION_INCOMPLETE` (both
+  `NOT_QUALIFIED`, both new closed diagnostic codes in the Output Schema). An IE
+  outside `ScopeIEIDs` keeps reporting `NGAP_NOT_QUALIFIED`.
+- The six frozen roots, the exact-vector rule for the four non-container roots
+  and the ABSENCE of a Setup Unsuccessful root are unchanged.
+
+**Regression coverage.** `protocol/codec/family_container_contract_test.go`:
+complete Setup Request qualifies; a Setup Request missing IE 139 / 136 / 134 is
+`NOT_QUALIFIED` + `NGAP_REQUIRED_IE_MISSING` while `structuralParse`,
+`projectionValid` and `reencodeVerified` stay true; a dynamic-5QI Setup Request
+and Modify Request are `NOT_QUALIFIED` + `NGAP_PROJECTION_INCOMPLETE` with the
+flow still projected; a Modify Request without IE 135 stays out of scope; the
+contract table is proven to be a subset of the evidenced IE scope; a
+non-evidenced Release Command stays `NOT_QUALIFIED` (exact-vector rule intact).
+
+**The tests are load-bearing.** Bypassing the container contract gate makes
+`TestN2SetupRequestMandatoryIEs` (three subtests),
+`TestN2SetupRequestRequiresSupportedQosBranch`,
+`TestN2ModifyRequestMandatoryIEAndProjection/unsupported_qos_branch` and
+`.../missing_qos_list` fail with `SUCCESS {Qualified:true}` — the exact behaviour
+the review reported.
+
+### 6.2 P1-2 — the projection contract is fixed in the public Output Schemas
+
+**Finding.** Both published Output Schemas declared `"projection": {"type":
+"object", "additionalProperties": true}` with no fields and no types, so a
+consumer using only the published Schema could not reject a wrongly typed field,
+an undeclared field or a Requested QoS carrying an authorization field.
+
+**What the validators actually support (checked first).**
+
+- `internal/schemacheck` (the validator the Provider runtime uses on the
+  published bytes) implements `type`, `properties`, `required`,
+  `additionalProperties`, `items`, `enum`, `const`, `minimum`, `maximum`,
+  `minLength`, `maxLength`, `pattern`, `oneOf` — and rejects every other keyword
+  fail-closed.
+- The Compiler `/2` consumer path (`ca-skill-compiler @ 996b536`,
+  `internal/compiler/schema_g4.go`) enforces the frozen CA-SL **G.4** keyword
+  allowlist for every exported Schema it walks: `$schema`, `$id`, `title`,
+  `description`, `default`, `examples`, `$ref`, `type`, `properties`, `required`,
+  `additionalProperties`, `items`, `minItems`, `maxItems`, `minLength`,
+  `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
+  `enum`, `const`. **`oneOf`, `if`/`then`, `dependentSchemas`, `allOf`, `$defs`
+  and `pattern` are not in it**, and the package declares these Schemas as
+  dialect `g4`.
+
+**Fix (both Schemas).**
+
+- `projection` is now closed (`additionalProperties: false`) and every field is
+  typed and structurally closed: `cause5gsm`, `qosRules[]`, `sessionAmbr`,
+  `pduAddress`, `snssai`, `backoffTimer`, `rqTimer`, `allowedSSCMode`,
+  `integrityProtectionMaxDataRate`, `capability5GSM`, `requestedQosFlows[]`,
+  `authorizedQosFlows[]`, `requestedQosHasUnauthorizedFiveQi`, `alwaysOn*`,
+  `maxSupportedPacketFilters`, `accessType`, `sscMode`, `pduSessionType` (NAS);
+  `sessionAmbr`, `ulUpTransport`, `ulUpTransportList[]`, `dlUpTransport`,
+  `dlQosFlowPerTnl`, `additionalDlQosFlowPerTnl[]`, `qosFlows[]`,
+  `qosFlowsFailed[]`, `qosFlowsToRelease[]`, `networkInstance`,
+  `pduSessionType`, `cause` (N2).
+- **Requested / Authorized QoS boundary.** A `requestedQosFlows` entry declares
+  `qfi`, `operation`, `fiveQiWithoutAuthorization` and the four bit-rate fields
+  and **does not declare `fiveQi`**, so a Requested QoS that publishes an
+  authorization field is rejected by the Schema alone. An `authorizedQosFlows`
+  entry requires `fiveQi` and does not declare `fiveQiWithoutAuthorization`.
+- The two new N2 diagnostic codes are added to the closed diagnostics enum.
+- One projection key had to be renamed to keep "one key, one type": a Modify
+  Request projected its uplink/downlink transport pairs under `ulUpTransport`
+  (a list) while a Setup Request projects a single transport object under the same
+  key. The list is now `ulUpTransportList`;
+  `n2IEProjectionKeys["ULNGUUPTNLModifyList"]` follows.
+- `protocol/codec/projection_profiles.go` binds the closed field set to the
+  profile that owns it (`nasProjectionProfiles`, `n2ProjectionProfiles`) and
+  `CheckNASFamilyInvariants` / `CheckN2FamilyInvariants` reject a projection
+  field the result's message type or root cannot have. This is the producer half
+  of the same published contract and is guarded against drift by
+  `TestPublishedSchemasBindProjectionFieldsToProfiles`.
+- Numeric fields are declared as `integer` without invented ranges: the pinned
+  APER readers do not enforce the ASN.1 value bounds, so a range in the Schema
+  would turn a decodable-but-out-of-range peer value into a Provider fault
+  instead of a closed protocol result.
+
+**Consumer-side coverage (uses the Schema bytes the candidate package exports).**
+`protocol/codec/family_schema_contract_test.go` compiles
+`providerbindings.NAS5GSMDecodeOutputSchema` / `...N2SMTransferDecodeOutputSchema`
+exactly as the runtime does and covers: every registered vector of both families
+accepted; a wrongly typed top-level, nested and list-item field rejected; an
+undeclared top-level and nested field rejected; a Requested QoS carrying
+`fiveQi` rejected while the 0xCB authorized control stays valid and an authorized
+entry carrying `fiveQiWithoutAuthorization` is rejected; the N2 equivalents; and
+the profile-table/Schema cross-check.
+
+**Dialect guard.** `internal/interfacepkg/schema_dialect_test.go` walks every
+Schema the package exports and fails on any keyword outside the frozen G.4
+allowlist (plus the Compiler's `$ref`-fragment and `required`-is-declared rules).
+The Compiler only walks the closure a Skill references, so this guard is what
+keeps every exported Schema usable by a G.4 consumer.
+
+**Recorded dialect gap (handed back for a contract decision).** G.4 has no
+conditional construct, so a single exported Schema document cannot select a
+projection branch by `messageType` / `root`. What is enforced by the published
+Schema alone: the closed field set, field types, nested structure and the
+Requested/Authorized QoS boundary. What is enforced by the Producer invariant of
+the same contract: which of those fields a given message type or root may
+publish. The per-profile field ownership is also declared, per profile, in the
+`projection` description of both Schemas. Making the Schema itself
+profile-conditional would require either a G.4 dialect extension or a per-profile
+Schema export; both are contract decisions outside this P1 fix.
+
+### 6.3 Gates re-run on this round
+
+| Command | Result |
+|---|---|
+| `go test ./...` | PASS |
+| `go test -tags providerfixture ./...` | PASS |
+| `go vet ./...` | PASS |
+| `go vet -tags providerfixture ./...` | PASS |
+| `go test -race ./internal/...` | PASS |
+| `go mod tidy -diff` | empty |
+| `git diff --check` | clean |
+| `gofmt -l .` | clean |
+| `generate` / `verify` Provider 3.0.0 candidate | PASS, 9 interface files, 4 Capability / 4 Callable / 8 Schema |
+| Compiler `/2` link gate (`CA_SKILLC2`, pinned 996b536) | PASS (`TestCompiler2*`) |
+
+Candidate identities for this round (version 3.0.0):
+`interfaceSnapshotDigest = sha256:d46116adf6f7a6bb5941b9f2546fccb51ecedbf84a39ab54356dd94e597107ad`,
+`backendCatalogDigest` unchanged
+(`sha256:fc61d50706e76d36929cd340bd9e0099ccee3d68fa1fc9d598aa99f76f9432b9`).
+
+Unchanged by this round: four NAS message types stay unqualified
+(`0xCA`/`0xCC`/`0xCD`/`0xD2`), non-container N2 roots stay exact-vector matched,
+and Provider 3.0.0 publication, Mock AMF, Host/T2 consumption, Skills/Bundle and
+the real Create → Modify → Release E2E remain **NOT_RUN**.

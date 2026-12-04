@@ -287,3 +287,48 @@ func TestExpectedProjectionTableCoversRegistry(t *testing.T) {
 	}
 	_ = fmt.Sprint
 }
+
+// --- R1: the Producer enforces the per-profile projection field set -------
+
+// TestNASInvariantRejectsFieldFromAnotherProfile proves the producer half of the
+// per-profile contract: a Release Complete cannot publish a field that belongs to
+// an Establishment Accept, even though the published Schema declares that field
+// for the family.
+func TestNASInvariantRejectsFieldFromAnotherProfile(t *testing.T) {
+	object := nasOutputFor(t, NASMessageCodeReleaseComplete)
+	projection := object["projection"].(map[string]any)
+	if len(projection) != 0 {
+		t.Fatalf("control projection = %#v", projection)
+	}
+	if err := CheckNASFamilyInvariants(mustMarshal(t, object)); err != nil {
+		t.Fatalf("control output rejected: %v", err)
+	}
+	projection["sessionAmbr"] = map[string]any{
+		"downlinkUnit": uint64(2), "downlinkValue": uint64(1),
+		"uplinkUnit": uint64(2), "uplinkValue": uint64(1),
+	}
+	if err := CheckNASFamilyInvariants(mustMarshal(t, object)); err == nil {
+		t.Fatal("a 0xD4 output publishing a 0xC2 projection field was accepted")
+	}
+}
+
+// TestN2InvariantRejectsFieldFromAnotherRoot is the N2 counterpart: a Release
+// Response has no projected field, so it cannot publish a QoS flow list.
+func TestN2InvariantRejectsFieldFromAnotherRoot(t *testing.T) {
+	result := DecodeN2Transfer(N2RootReleaseResponse, mustHex(t, n2Evidence[N2RootReleaseResponse].Vectors[0]))
+	encoded, err := MarshalN2FamilyOutput(RenderN2FamilyOutput(result))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	object, err := familyObject(encoded)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if err := CheckN2FamilyInvariants(mustMarshal(t, object)); err != nil {
+		t.Fatalf("control output rejected: %v", err)
+	}
+	object["projection"].(map[string]any)["qosFlows"] = []map[string]any{{"qfi": uint64(1)}}
+	if err := CheckN2FamilyInvariants(mustMarshal(t, object)); err == nil {
+		t.Fatal("a Release Response publishing a Setup Request projection field was accepted")
+	}
+}
