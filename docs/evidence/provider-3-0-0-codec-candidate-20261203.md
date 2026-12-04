@@ -354,3 +354,90 @@ Unchanged by this round: four NAS message types stay unqualified
 (`0xCA`/`0xCC`/`0xCD`/`0xD2`), non-container N2 roots stay exact-vector matched,
 and Provider 3.0.0 publication, Mock AMF, Host/T2 consumption, Skills/Bundle and
 the real Create → Modify → Release E2E remain **NOT_RUN**.
+
+## 7. D-026-P12 closing work (2026-12-04): the O-01 whitelist guard
+
+Central contract: [ca-agent-next PR #201](https://github.com/odango-chan/ca-agent-next/pull/201)
+(SR-026 §3.3 / F03.05 §8.2.4). Driven by the review finding that a consumer
+holding only the family Output Schema could not check profile field ownership.
+
+### 7.1 Carrier: an explicit normative block
+
+The per-profile field whitelist is carried in `projection.description`, because
+the frozen G.4 dialect allows no extension keyword. The previous text was
+readable but not unambiguously parseable as a contract:
+
+- the declaration list had no explicit boundary, so the start of the list was
+  anchored only by an English prose sentence;
+- the last row was terminated by `.` while every other row used `;`;
+- whitespace, duplicate rows and duplicate fields were not specified;
+- `UNKNOWN = none` was present but its role was undefined.
+
+Minimal adjustment applied to both Schemas: keep every row exactly as published,
+wrap the list in `[[profile-field-ownership]]` … `[[/profile-field-ownership]]`
+and terminate the last row with `;`. The prose before the block stays
+illustrative and is never parsed (rule R-2).
+
+### 7.2 Rules (normative, see SR-026 §3.3)
+
+| Rule | Requirement |
+|---|---|
+| R-1 | Exactly one open marker and one close marker, in that order, no nesting |
+| R-2 | Text outside the markers is illustrative and never parsed |
+| R-3 | Rows are `profile = fields ;`; whitespace allowed around `=`, `\|`, `;` and between rows, never inside a token; a row without `;` is an error |
+| R-4 | `none` is the empty set and must be the only token; an empty right-hand side is an error |
+| R-5 | A profile is declared exactly once |
+| R-6 | A field appears at most once per profile |
+| R-7 | The declared profile set equals the family's profile set (12 NAS lifecycle types + `UNKNOWN`, 6 N2 roots + `UNKNOWN`) |
+| R-8 | Each declared field set equals the Producer execution table entry |
+| R-9 | Each declared field exists in the same Schema's `projection.properties` |
+| R-10 | `UNKNOWN` is declared and empty |
+
+### 7.3 Guard
+
+`protocol/codec/projection_whitelist_test.go` reads the Schema bytes the
+candidate Interface Package exports (`providerbindings.NAS5GSMDecodeOutputSchema`
+/ `N2SMTransferDecodeOutputSchema`, copied byte-for-byte into the package),
+parses the block with R-1…R-6 and checks R-7…R-10 against
+`nasProjectionProfiles` / `n2ProjectionProfiles` and the Schema's own
+`projection.properties`.
+
+Negative coverage, each mutating the real exported document so the same code
+path is exercised: missing block, duplicate block, reversed markers, row without
+terminator, missing empty-set token, `none` combined with fields, duplicate
+field, invalid field token, duplicate profile, unknown profile, missing profile,
+drift from the execution table, missing `UNKNOWN`, non-empty `UNKNOWN`, syntax
+error in a row, and a whitelist field the Schema no longer declares. One positive
+case proves illustrative text outside the block cannot change the parse.
+
+Both directions were ablated: dropping a field from the execution table and
+removing the block opener each make the guard fail with the exact reason.
+
+### 7.4 Results
+
+| Command | Result |
+|---|---|
+| `go test ./...` | PASS |
+| `go test -tags providerfixture ./...` | PASS |
+| `go vet ./...` | PASS |
+| `go vet -tags providerfixture ./...` | PASS |
+| `go test -race ./internal/...` | PASS |
+| `go mod tidy -diff` | empty |
+| `git diff --check` | clean |
+| `gofmt -l .` | clean |
+| `generate` / `verify` Provider 3.0.0 candidate | PASS, 9 interface files, 4 Capability / 4 Callable / 8 Schema |
+| Compiler `/2` link gate (`CA_SKILLC2`, pinned 996b536) | PASS |
+
+Package identity after the carrier adjustment:
+`interfaceSnapshotDigest = sha256:a3d4778fdeffa79bb5094d068d29fc56b18eb8342622c84d65190b0071f8038a`;
+`backendCatalogDigest` unchanged
+(`sha256:fc61d50706e76d36929cd340bd9e0099ccee3d68fa1fc9d598aa99f76f9432b9`).
+
+### 7.5 Scope
+
+O-01 is a published-contract consistency guard. It does not add a consumer
+parser, does not change profile ownership, qualification scope or Provider
+runtime behaviour, and does not run Host/T2 consumption (AC-026-16 / AC-026-18
+stay **NOT_RUN**). P1-2 stays `PARTIAL / CONTRACT_DECISION_REQUIRED` until the
+owner confirms D-026-P12, O-01 passes on the final head and an independent review
+confirms this PR against that decision.
