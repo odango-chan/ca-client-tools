@@ -1,5 +1,67 @@
 # Work
 
+## Issue #55 Provider 3.0.0 Codec candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
+
+`ca-client-tools#55` ([SR-026][T2]) implements the unified PDU Session lifecycle
+Codec on `feature/issue-55-sr-026-unified-lifecycle-codec`, based on
+`main@99541d9c987ca867f289b98b6ba009eafe3c23af`. The central cross-repository
+design is `ca-agent-next@c9b77420236a5f2b2b20e800e2a12b940dbe0a6d`. This is an
+implemented candidate, not a release: nothing is released, merged or tagged,
+and the candidate Interface Package SemVer is `3.0.0`.
+
+Implemented:
+
+- `protocol/codec` is the single Free5GC-backed Go facade and the only Codec
+  implementation entry. Its only third-party dependencies are the pinned modules
+  `github.com/free5gc/nas v1.3.1` and `github.com/free5gc/ngap v1.2.0`; there is
+  no Python worker, no network I/O and no Owner mutation, and decode runs inside
+  the Provider process.
+- The legacy D1-only Go API (`protocol/codec/nas.go`, `output.go`, `status.go`)
+  is preserved unchanged for callers that still migrate. It is no longer a
+  public MCP or Tool entry.
+- Public 4/4 Capability↔Callable family closure:
+  - `protocol.nas.5gsm.decode` ↔ `ca-client-tools.codec.nas.5gsm.decode`,
+    covering the twelve NAS 5GSM PDU Session lifecycle message types;
+  - `protocol.ngap.n2-sm-transfer.decode` ↔
+    `ca-client-tools.codec.ngap.n2-sm-transfer.decode`, covering the six N2 SM
+    Transfer roots;
+  - the two pre-existing generic READ queries
+    `openamsm.smf.mas.context.read` and `openamsm.nf.metrics.read`, unchanged.
+- Two family-level Output Schemas with their query Schemas:
+  `urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-output:v3` and
+  `urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-query:v3`;
+  `urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3`
+  and
+  `urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-query:v3`.
+  Each query context is an intentionally empty closed object: neither the raw
+  bytes nor the N2 root appears in it.
+- NAS input is unchanged: slot `n1Message`, pointer `/n1_sm`, media type
+  `application/vnd.3gpp.5gnas`. The N2 input is slot `n2Message`, pointer
+  `/n2_sm`, media type `application/vnd.3gpp.ngap`, with the Host-owned private
+  argument `n2_root` selecting the root from a closed six-value enum.
+- The D1-only Codec Capability/Callable/Schema (`protocol.nas.5gsm.release-request.decode` /
+  `ca-client-tools.codec.nas.5gsm.release-request.decode`) is removed from the
+  candidate package with no compatibility alias. Its legacy Output Schema and
+  32-case conformance fixture now live under `testdata/legacy-d1/` as evidence
+  only.
+- The Provider wire protocol remains `ca-client-tools.provider/v2`, the Runtime
+  Bindings sidecar remains `ca.tool-provider-runtime-bindings/v2` and the
+  private Catalog remains `ca-client-tools.provider-bindings/v3`. The Interface
+  Package is `connectionagent.io/interface-package/2` with 4 Capability, 4
+  Callable and 8 standalone Schema exports.
+
+Non-claims:
+
+- No Provider 3.0.0 release, tag or merge; Provider 3.0.0 publication is
+  `NOT_RUN`.
+- Mock AMF migration (#92) is `NOT_RUN`.
+- Host/T2 consumption (#16/#18) is `NOT_RUN`.
+- Real lifecycle end-to-end acceptance (#19) is `NOT_RUN`.
+- Skills/Bundle integration is `NOT_RUN`.
+- Local gate results and exact commands are recorded in the evidence document,
+  not restated here:
+  [Provider 3.0.0 Codec candidate evidence](evidence/provider-3-0-0-codec-candidate-20261203.md).
+
 ## Issue #47 Provider 2.0.0 candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
 
 `ca-client-tools#47` ([SR-026][T2]) implements the first 0xD1 Codec READ slice
@@ -8,6 +70,10 @@ on `feat/issue-47-codec-read-20261201`, based on current `origin/main`
 design base `7328778524786ab4ce995d3b5de1e156704a8757`). The candidate is a private Provider
 closure plus a fixture Package; it is **not** a Provider 2.0.0 release and **not**
 a G0-06/07 PASS.
+
+The D1-only 3/3 Codec closure recorded in this section is superseded by the
+Issue #55 family-level closure above; the rest of the section records the
+historical 2.0.0 candidate state.
 
 Implemented:
 

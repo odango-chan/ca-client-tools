@@ -66,13 +66,13 @@ func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
 		t.Fatalf("snapshot digest changed between runs")
 	}
 
-	// package.json plus the six standalone Schema sources.
-	if len(first.Files) != 7 {
+	// package.json plus the eight standalone Schema sources.
+	if len(first.Files) != 9 {
 		paths := make([]string, 0, len(first.Files))
 		for _, file := range first.Files {
 			paths = append(paths, file.Path)
 		}
-		t.Fatalf("generated %d interface files, want 7: %v", len(first.Files), paths)
+		t.Fatalf("generated %d interface files, want 9: %v", len(first.Files), paths)
 	}
 
 	manifest := decodedManifest(t, first)
@@ -119,8 +119,8 @@ func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
 	}
 
 	files, ok := manifest["files"].([]any)
-	if !ok || len(files) != 6 {
-		t.Fatalf("files = %v, want 6 Schema files", manifest["files"])
+	if !ok || len(files) != 8 {
+		t.Fatalf("files = %v, want 8 Schema files", manifest["files"])
 	}
 	declared := make(map[string]bool, len(files))
 	for _, entry := range files {
@@ -168,8 +168,8 @@ func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
 			t.Fatalf("unexpected export kind %q", export["kind"])
 		}
 	}
-	if len(capabilities) != 3 || len(callables) != 3 || len(schemas) != 6 {
-		t.Fatalf("export index = %d capabilities, %d callables, %d schemas; want 3/3/6",
+	if len(capabilities) != 4 || len(callables) != 4 || len(schemas) != 8 {
+		t.Fatalf("export index = %d capabilities, %d callables, %d schemas; want 4/4/8",
 			len(capabilities), len(callables), len(schemas))
 	}
 	claimed := make(map[string]string, len(callables))

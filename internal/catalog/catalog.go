@@ -38,6 +38,7 @@ const (
 	HandlerSMFContextRead = "openamsmSMFContextRead"
 	HandlerMetricsRead    = "openamsmMetricsRead"
 	HandlerNASCodecRead   = "openamsmNASCodecRead"
+	HandlerNGAPCodecRead  = "openamsmNGAPCodecRead"
 )
 
 // Supported catalog identity. P0 consolidated to exactly one artifact and one

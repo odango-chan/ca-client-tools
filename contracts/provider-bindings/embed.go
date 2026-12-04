@@ -19,3 +19,15 @@ var Catalog []byte
 //
 //go:embed v3/provider-bindings.yaml
 var CatalogV3 []byte
+
+// NAS5GSMDecodeOutputSchema is the normative Provider-owned Output Schema of
+// the family-level NAS 5GSM READ Capability.
+//
+//go:embed v3/schemas/codec/nas-5gsm-decode-output.schema.json
+var NAS5GSMDecodeOutputSchema []byte
+
+// N2SMTransferDecodeOutputSchema is the normative Provider-owned Output Schema
+// of the family-level N2 SM Transfer READ Capability.
+//
+//go:embed v3/schemas/codec/ngap-n2-sm-transfer-decode-output.schema.json
+var N2SMTransferDecodeOutputSchema []byte

@@ -1,0 +1,12 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-query:v3
+title: NAS 5GSM family-level Codec READ query
+description: >-
+  Public query context of the single NAS 5GSM family-level Codec READ operation.
+  The object is intentionally empty: the raw N1 bytes are supplied by the Host
+  only through the PRIVATE_MATERIAL argument n1_sm and the n1Message artifact
+  slot. They are never a Skill, LLM or caller parameter and never appear in this
+  Schema. The message type is derived from the NAS header inside the facade.
+type: object
+additionalProperties: false
+properties: {}

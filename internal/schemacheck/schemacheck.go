@@ -208,8 +208,9 @@ func compileSchema(value any) (*Schema, error) {
 				}
 				schema.oneOf = append(schema.oneOf, child)
 			}
-		case "title", "description":
-			// Annotation keywords carry no validation semantics.
+		case "title", "description", "$schema", "$id":
+			// Annotation and dialect-identification keywords carry no
+			// validation semantics in this subset.
 			if _, ok := raw.(string); !ok {
 				return nil, schemaError("%s must be a string", keyword)
 			}

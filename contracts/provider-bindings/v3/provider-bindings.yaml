@@ -1,18 +1,20 @@
 apiVersion: ca-client-tools.provider-bindings/v3
 kind: ProviderBackendBindingCatalog
-# Provider 2.0.0 private Catalog v3. It is trusted package content embedded in
-# the Provider build, not a CapabilityContracts grant and not Skill-authored
-# input. The frozen v2 Catalog identity is unchanged and remains historical.
+# Provider 3.0.0 candidate private Catalog v3. It is trusted package content
+# embedded in the Provider build, not a CapabilityContracts grant and not
+# Skill-authored input. The v2 Catalog identity and the frozen Provider wire v2
+# protocol are unchanged.
 #
-# The public surface is the frozen 3/3 closure: two selector dispatchers over
-# the previously separate read backends, plus the local NAS Codec READ. The
-# eight SMF context backend IDs and the three metrics backend IDs are private
-# routing values inside the two dispatchers; they are no longer Skill-facing
-# Callables.
+# The public surface is the frozen 4/4 closure: two selector dispatchers over
+# the previously separate read backends, plus one family-level NAS 5GSM Codec
+# READ and one family-level N2 SM Transfer Codec READ. The eight SMF context
+# backend IDs and the three metrics backend IDs are private routing values
+# inside the two dispatchers; they are no longer Skill-facing Callables.
 #
-# The selector dispatchers compose upstream operations that are still pinned in
-# metadata.sources. `source.operationId` names the private dispatcher identity,
-# not a new upstream OpenAPI operation.
+# The D1-only Codec Capability/Callable of 2.0.0 is removed from this closure.
+# It is not replaced by compatibility aliases: the family-level Capability
+# covers the same PDU Session Release Request vectors plus the rest of the
+# Create/Modify/Release lifecycle.
 metadata:
   providerId: ca-client-tools.sbi
   catalogVersion: "3"
@@ -44,12 +46,18 @@ metadata:
       commit: 594dec78b95bff4fdc34deac8a3a9681fb41228f
       path: upstream/openamsm/src/smf/init.c
       gitBlobSha: ce8aea73ddcc0dddb84f6c839fe2f4b6c096a88b
-    - sourceId: free5gc-nas-v1.3.1
+    - sourceId: free5gc-nas-v1.3.1-parse-gsm
       kind: go-module
       repository: github.com/free5gc/nas
       commit: ff5ea67383b7b5841247aab712889890b4c67d55
-      path: message/pdu_session_release_request.go
-      gitBlobSha: 04a984a78b479f94759a3be064f462bb3b522531
+      path: message/message.go
+      gitBlobSha: 57f2bfa9ca673d7bfa7dfb71ba579318e59687a4
+    - sourceId: free5gc-ngap-v1.2.0
+      kind: go-module
+      repository: github.com/free5gc/ngap
+      commit: 7c6125004f5fa914412a4a87de3d48f0ca2ab1c8
+      path: ie/pdu_session_resource_setup_request_transfer.go
+      gitBlobSha: b19f8cbab1722ddda94a30a3e3e99ed222506c8f
 spec:
   schemas:
     masContextResult:
@@ -157,13 +165,13 @@ spec:
           maximum: 100
           default: 100
 
-    - backendOperationId: protocol.nas.5gsm.release-request.decode
+    - backendOperationId: protocol.nas.5gsm.decode
       effect: READ
       handler: openamsmNASCodecRead
       serviceKey: openamsm-nas-codec
       source:
-        sourceId: free5gc-nas-v1.3.1
-        operationId: PDUSessRelReq
+        sourceId: free5gc-nas-v1.3.1-parse-gsm
+        operationId: ParseGSM
       request:
         mediaType: application/json
       response:
@@ -180,8 +188,41 @@ spec:
             required: true
         outputs: []
 
+    - backendOperationId: protocol.ngap.n2-sm-transfer.decode
+      effect: READ
+      handler: openamsmNGAPCodecRead
+      serviceKey: openamsm-ngap-codec
+      source:
+        sourceId: free5gc-ngap-v1.2.0
+        operationId: PDUSessionResourceTransfer
+      request:
+        mediaType: application/json
+      response:
+        mediaTypes: [application/json]
+      arguments:
+        - name: n2_sm
+          type: object
+          required: true
+        - name: n2_root
+          type: string
+          required: true
+          enum:
+            - PDUSessionResourceSetupRequestTransfer
+            - PDUSessionResourceSetupResponseTransfer
+            - PDUSessionResourceModifyRequestTransfer
+            - PDUSessionResourceModifyResponseTransfer
+            - PDUSessionResourceReleaseCommandTransfer
+            - PDUSessionResourceReleaseResponseTransfer
+      artifactSlots:
+        inputs:
+          - slot: n2Message
+            pointer: /n2_sm
+            mediaType: application/vnd.3gpp.ngap
+            required: true
+        outputs: []
+
   # Standalone JSON Schema sources of the public Tool contracts. The Codec
-  # output Schema is the normative F03.05 file exported byte-for-byte.
+  # Output Schemas are the normative Provider-owned files exported byte-for-byte.
   schemaFiles:
     - id: urn:wtlab:ca-client-tools:openamsm:mas-context-read-query:v1
       path: schemas/mas-context-read-query.schema.yaml
@@ -191,10 +232,14 @@ spec:
       path: schemas/metrics-read-query.schema.yaml
     - id: urn:wtlab:ca-client-tools:openamsm:metrics-page:v1
       path: schemas/metrics-page.schema.yaml
-    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-query:v1
-      path: schemas/codec-release-request-query.schema.yaml
-    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-output:v1
-      path: schemas/codec/nas-pdu-session-release-request-output.schema.json
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-query:v3
+      path: schemas/codec-nas-5gsm-decode-query.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-output:v3
+      path: schemas/codec/nas-5gsm-decode-output.schema.json
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-query:v3
+      path: schemas/codec-ngap-n2-sm-transfer-decode-query.schema.yaml
+    - id: urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3
+      path: schemas/codec/ngap-n2-sm-transfer-decode-output.schema.json
   tools:
     - callableId: ca-client-tools.openamsm.smf.mas.context.read
       backendOperationId: openamsm.smf.mas.context.read
@@ -218,13 +263,24 @@ spec:
       outputSchema:
         $ref: urn:wtlab:ca-client-tools:openamsm:metrics-page:v1
 
-    - callableId: ca-client-tools.codec.nas.5gsm.release-request.decode
-      backendOperationId: protocol.nas.5gsm.release-request.decode
+    - callableId: ca-client-tools.codec.nas.5gsm.decode
+      backendOperationId: protocol.nas.5gsm.decode
       kind: observation
       effect: READ
       ownerOutcomes: [SUCCEEDED, FAILED]
-      capabilities: [protocol.nas.5gsm.release-request.decode]
+      capabilities: [protocol.nas.5gsm.decode]
       queryContextSchema:
-        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-query:v1
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-query:v3
       outputSchema:
-        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-pdu-session-release-request-output:v1
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-output:v3
+
+    - callableId: ca-client-tools.codec.ngap.n2-sm-transfer.decode
+      backendOperationId: protocol.ngap.n2-sm-transfer.decode
+      kind: observation
+      effect: READ
+      ownerOutcomes: [SUCCEEDED, FAILED]
+      capabilities: [protocol.ngap.n2-sm-transfer.decode]
+      queryContextSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-query:v3
+      outputSchema:
+        $ref: urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3

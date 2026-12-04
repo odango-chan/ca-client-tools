@@ -217,7 +217,7 @@ func TestRuntimeAllToolsConfigured(t *testing.T) {
 			// build and are NOT_CONFIGURED in this env.
 			continue
 		}
-		if id == "protocol.nas.5gsm.release-request.decode" {
+		if id == "protocol.nas.5gsm.decode" || id == "protocol.ngap.n2-sm-transfer.decode" {
 			// The Codec binding requires a Host Artifact Channel and is
 			// NOT_CONFIGURED when this environment supplies none.
 			continue

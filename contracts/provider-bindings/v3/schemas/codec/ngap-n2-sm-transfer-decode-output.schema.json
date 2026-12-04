@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3",
+  "title": "N2 SM Transfer family-level Decode Result",
+  "description": "Closed Provider-owned result of the single N2 SM Transfer family-level READ Capability protocol.ngap.n2-sm-transfer.decode. The root is supplied by trusted Host context as the private argument n2_root and is echoed here as evidence only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "status",
+    "root",
+    "lifecycle",
+    "direction",
+    "rawLength",
+    "projection",
+    "ies",
+    "qualification",
+    "diagnostics"
+  ],
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "enum": ["NGAP_N2_SM_TRANSFER"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "PARTIAL", "INVALID", "UNSUPPORTED_MESSAGE", "UNSUPPORTED_IE", "DUPLICATE_IE", "NOT_QUALIFIED"]
+    },
+    "root": {
+      "type": "string",
+      "enum": [
+        "PDUSessionResourceSetupRequestTransfer",
+        "PDUSessionResourceSetupResponseTransfer",
+        "PDUSessionResourceModifyRequestTransfer",
+        "PDUSessionResourceModifyResponseTransfer",
+        "PDUSessionResourceReleaseCommandTransfer",
+        "PDUSessionResourceReleaseResponseTransfer",
+        "UNKNOWN"
+      ]
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["CREATE", "MODIFY", "RELEASE", "UNKNOWN"]
+    },
+    "direction": {
+      "type": "string",
+      "enum": ["REQUEST", "RESPONSE", "UNKNOWN"]
+    },
+    "rawLength": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Typed projection of the transfer root. It is never a replacement for the raw N2 bytes and never carries them. This object is closed and every field is typed, so a consumer can reject an undeclared field and a wrongly typed field without re-implementing the decoder. The G.4 Schema dialect has no conditional keyword, so the per-root field ownership below is declared here and enforced by the Producer invariant of the same published contract. [[profile-field-ownership]] PDUSessionResourceSetupRequestTransfer = sessionAmbr|ulUpTransport|pduSessionType|networkInstance|qosFlows; PDUSessionResourceSetupResponseTransfer = dlQosFlowPerTnl|qosFlowsFailed; PDUSessionResourceModifyRequestTransfer = sessionAmbr|ulUpTransportList|qosFlows|qosFlowsToRelease|networkInstance; PDUSessionResourceModifyResponseTransfer = dlUpTransport|ulUpTransport|qosFlows|additionalDlQosFlowPerTnl|qosFlowsFailed; PDUSessionResourceReleaseCommandTransfer = cause; PDUSessionResourceReleaseResponseTransfer = none; UNKNOWN = none; [[/profile-field-ownership]]",
+      "properties": {
+        "additionalDlQosFlowPerTnl": {
+          "type": "array",
+          "description": "Additional downlink QoS flow per transport layer entries of a Modify Response.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "upTransport": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "teid": { "type": "string" },
+                "transportLayerAddress": { "type": "string" }
+              }
+            },
+              "associatedQosFlows": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "qfi": { "type": "integer" } } } }
+            }
+          }
+        },
+        "cause": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "NGAP cause of a Release Command. The choice branch name is preserved; a branch that carries no numeric value publishes only the name.",
+          "properties": {
+            "choice": { "type": "string" },
+            "value": { "type": "integer" }
+          }
+        },
+        "dlQosFlowPerTnl": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Downlink QoS flow per transport layer information of a Setup Response.",
+          "properties": {
+            "upTransport": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "teid": { "type": "string" },
+                "transportLayerAddress": { "type": "string" }
+              }
+            },
+            "associatedQosFlows": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "qfi": { "type": "integer" } } } }
+          }
+        },
+        "dlUpTransport": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Downlink transport layer of a Modify Response.",
+          "properties": {
+            "teid": { "type": "string" },
+            "transportLayerAddress": { "type": "string" }
+          }
+        },
+        "networkInstance": {
+          "type": "integer",
+          "description": "Network instance value."
+        },
+        "pduSessionType": {
+          "type": "integer",
+          "description": "PDU session type value."
+        },
+        "qosFlows": {
+          "type": "array",
+          "description": "QoS flows the transfer sets up or modifies. Each entry carries the flow identity and, when the flow uses the supported non-dynamic 5QI branch, the authorized 5QI and bit rates.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "qfi": { "type": "integer" },
+              "fiveQi": { "type": "integer" },
+              "gfbrDownlink": { "type": "integer" },
+              "gfbrUplink": { "type": "integer" },
+              "mfbrDownlink": { "type": "integer" },
+              "mfbrUplink": { "type": "integer" }
+            }
+          }
+        },
+        "qosFlowsFailed": {
+          "type": "array",
+          "description": "QoS flows that failed to set up or modify, with their cause.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "qfi": { "type": "integer" },
+              "cause": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "choice": { "type": "string" },
+                  "value": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "qosFlowsToRelease": {
+          "type": "array",
+          "description": "QoS flows a Modify Request asks to release, with their cause.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "qfi": { "type": "integer" },
+              "cause": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "choice": { "type": "string" },
+                  "value": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "sessionAmbr": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Session aggregate maximum bit rate. The two directions are separate fields and are never merged.",
+          "properties": {
+            "downlink": { "type": "integer" },
+            "uplink": { "type": "integer" }
+          }
+        },
+        "ulUpTransport": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Uplink transport layer of a Setup Request or Modify Response. Only the GTP tunnel branch is represented: teid and transportLayerAddress are the fields that branch carries.",
+          "properties": {
+            "teid": { "type": "string" },
+            "transportLayerAddress": { "type": "string" }
+          }
+        },
+        "ulUpTransportList": {
+          "type": "array",
+          "description": "Uplink/downlink transport layer pairs of a Modify Request. The list has its own key because a Setup Request projects a single uplink transport object under ulUpTransport; one published projection key has exactly one type.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "ulTransport": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "teid": { "type": "string" },
+                  "transportLayerAddress": { "type": "string" }
+                }
+              },
+              "dlTransport": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "teid": { "type": "string" },
+                  "transportLayerAddress": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ies": {
+      "type": "array",
+      "description": "Per-IE qualification evidence from the pinned Free5GC NGAP decoder.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "projected"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DECODED", "UNPROJECTED", "UNKNOWN", "DUPLICATE", "TRUNCATED", "EXTENSION"]
+          },
+          "projected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "qualified",
+        "rawPreserved",
+        "structuralParse",
+        "projectionValid",
+        "reencodeEligible",
+        "reencodeVerified",
+        "extensionRisk",
+        "consumedBits",
+        "totalBits",
+        "ieToDo"
+      ],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "qualified": { "type": "boolean" },
+        "rawPreserved": { "type": "boolean" },
+        "structuralParse": { "type": "boolean" },
+        "projectionValid": { "type": "boolean" },
+        "reencodeEligible": { "type": "boolean" },
+        "reencodeVerified": { "type": "boolean" },
+        "extensionRisk": { "type": "boolean" },
+        "consumedBits": { "type": "integer", "minimum": 0 },
+        "totalBits": { "type": "integer", "minimum": 0 },
+        "ieToDo": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RAW_BYTES_PRESERVED",
+              "NGAP_ROOT_UNKNOWN",
+              "NGAP_CONTAINER_INVALID",
+              "NGAP_UNKNOWN_IE",
+              "NGAP_DUPLICATE_IE",
+              "NGAP_EXTENSION_PRESENT",
+              "NGAP_ROUND_TRIP_MISMATCH",
+              "NGAP_BIT_CONSUMPTION_MISMATCH",
+              "NGAP_NOT_QUALIFIED",
+              "NGAP_REQUIRED_IE_MISSING",
+              "NGAP_PROJECTION_INCOMPLETE"
+            ]
+          },
+          "message": { "type": "string" },
+          "iei": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "offset": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

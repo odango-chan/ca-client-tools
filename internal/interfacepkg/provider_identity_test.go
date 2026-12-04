@@ -327,8 +327,8 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 	}
 	catalogued := request("catalog-codec", "catalog", map[string]any{"backendOperationIds": operationIDs})
 	supported, _ := catalogued["supported"].([]any)
-	if len(supported) != 3 {
-		t.Fatalf("supported = %#v, want the 3/3 public closure", supported)
+	if len(supported) != 4 {
+		t.Fatalf("supported = %#v, want the 4/4 public closure", supported)
 	}
 	if unsupported, _ := catalogued["unsupported"].([]any); len(unsupported) != 0 {
 		t.Fatalf("unsupported = %#v, want empty with a valid v2 channel", unsupported)
@@ -337,7 +337,7 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 	var codecDescriptor map[string]any
 	for _, raw := range descriptors {
 		descriptor, _ := raw.(map[string]any)
-		if descriptor["backendOperationId"] == "protocol.nas.5gsm.release-request.decode" {
+		if descriptor["backendOperationId"] == "protocol.nas.5gsm.decode" {
 			codecDescriptor = descriptor
 		}
 	}
@@ -360,7 +360,7 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 	}
 
 	invoked := request("invoke-codec", "invoke", map[string]any{
-		"backendOperationId": "protocol.nas.5gsm.release-request.decode",
+		"backendOperationId": "protocol.nas.5gsm.decode",
 		"arguments":          map[string]any{"n1_sm": map[string]any{"artifactRef": artifactRef}},
 		"invocation": map[string]any{
 			"invocationId": "inv-codec-process", "producerInvocationId": "producer-codec-process",

@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 
+	providerbindings "github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
 	"github.com/odango-chan/ca-client-tools/internal/artifactchannel"
 	"github.com/odango-chan/ca-client-tools/internal/catalog"
 	"github.com/odango-chan/ca-client-tools/internal/openamsm/metrics"
@@ -46,6 +47,11 @@ type providerRuntime struct {
 	artifactSlots  map[string]*provider.ArtifactSlots
 	artifact       *artifactchannel.Channel
 	artifactLimits provider.ArtifactLimits
+	// nasOutputSchema and n2OutputSchema are the compiled Provider-owned family
+	// Output Schemas. Every Codec result is validated against its Schema before
+	// it can become a Provider response.
+	nasOutputSchema *schemacheck.Schema
+	n2OutputSchema  *schemacheck.Schema
 }
 
 func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig) (provider.Runtime, error) {
@@ -62,6 +68,14 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 	if err := catalog.InstallTypedMASBindings(cat); err != nil {
 		return nil, &provider.CatalogError{Reason: err.Error()}
 	}
+	nasSchema, schemaErr := schemacheck.Compile(providerbindings.NAS5GSMDecodeOutputSchema)
+	if schemaErr != nil {
+		return nil, &provider.CatalogError{Reason: "NAS family output schema is invalid"}
+	}
+	n2Schema, schemaErr := schemacheck.Compile(providerbindings.N2SMTransferDecodeOutputSchema)
+	if schemaErr != nil {
+		return nil, &provider.CatalogError{Reason: "N2 family output schema is invalid"}
+	}
 
 	services, err := loadTrustedServices(lookup)
 	if err != nil {
@@ -75,6 +89,8 @@ func newRuntime(lookup LookupEnv, artifactConfig provider.ArtifactChannelConfig)
 		operations:      make(map[string]executor.Operation),
 		argumentSchemas: make(map[string]*schemacheck.Schema),
 		artifactSlots:   make(map[string]*provider.ArtifactSlots),
+		nasOutputSchema: nasSchema,
+		n2OutputSchema:  n2Schema,
 	}
 	if artifactConfig.Configured() {
 		if artifactConfig.APIVersion != provider.ArtifactChannelAPIVersionV2 {
@@ -220,7 +236,7 @@ func (r *providerRuntime) availability(binding catalog.Binding) (bool, string) {
 			return false, "NOT_CONFIGURED"
 		}
 		return true, ""
-	case catalog.HandlerNASCodecRead:
+	case catalog.HandlerNASCodecRead, catalog.HandlerNGAPCodecRead:
 		if r.artifact == nil {
 			return false, "NOT_CONFIGURED"
 		}
@@ -382,6 +398,8 @@ func (r *providerRuntime) invoke(ctx context.Context, backendOperationID, invoca
 		return r.invokeMetricsRead(ctx, arguments)
 	case catalog.HandlerNASCodecRead:
 		return r.invokeNASCodecRead(ctx, invocationID, arguments)
+	case catalog.HandlerNGAPCodecRead:
+		return r.invokeNGAPCodecRead(ctx, invocationID, arguments)
 	case catalog.HandlerAMFMetricsList:
 		return r.invokeAMFMetrics(ctx, catalogBinding.BackendOperationID, arguments)
 	case catalog.HandlerSMFMetricsList:
