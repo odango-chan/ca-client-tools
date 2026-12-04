@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	ngapie "github.com/free5gc/ngap/ie"
+
 	providerbindings "github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
 	"github.com/odango-chan/ca-client-tools/internal/schemacheck"
 )
@@ -86,6 +88,59 @@ func ensureRejected(t *testing.T, schema *schemacheck.Schema, control, mutated m
 	}
 	if err := validatePublished(t, schema, mutated); err == nil {
 		t.Fatalf("the published Schema accepted %s", what)
+	}
+}
+
+// TestPublishedSchemaAcceptsIncompleteContainers proves the published N2 Schema
+// also accepts the results the new completeness gate produces. A diagnostic code
+// that the closed enum did not declare would turn a clean NOT_QUALIFIED result
+// into a Provider fault.
+func TestPublishedSchemaAcceptsIncompleteContainers(t *testing.T) {
+	schema := n2OutputSchema(t)
+	cases := []struct {
+		name string
+		root string
+		raw  []byte
+		code string
+	}{
+		{
+			name: "setup request without the uplink transport",
+			root: N2RootSetupRequest,
+			// AMBR, PDU Session Type and a QoS flow list only.
+			raw: encodeSetupRequest(t, []ngapie.PDUSessionResourceSetupRequestTransferIEs{
+				{PDUSessionAggregateMaximumBitRate: &ngapie.PDUSessionAggregateMaximumBitRate{
+					PDUSessionAggregateMaximumBitRateDL: &ngapie.BitRate{Value: 1000},
+					PDUSessionAggregateMaximumBitRateUL: &ngapie.BitRate{Value: 1000},
+				}},
+				{PDUSessionType: &ngapie.PDUSessionType{Value: 1}},
+				{QosFlowSetupRequestList: setupQosList(nonDynamicQosFlow(1, 9))},
+			}),
+			code: DiagN2RequiredIEMissing,
+		},
+		{
+			name: "setup request with an unsupported qos branch",
+			root: N2RootSetupRequest,
+			raw: encodeSetupRequest(t, []ngapie.PDUSessionResourceSetupRequestTransferIEs{
+				{ULNGUUPTNLInformation: setupTransport([]byte{9, 9, 9, 9}, []byte{0x0a, 0x00, 0x00, 0x02})},
+				{PDUSessionType: &ngapie.PDUSessionType{Value: 1}},
+				{QosFlowSetupRequestList: setupQosList(dynamicQosFlow(1))},
+			}),
+			code: DiagN2ProjectionIncomplete,
+		},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			result := DecodeN2Transfer(testCase.root, testCase.raw)
+			if result.Status != StatusNotQualified || result.Qualification.Qualified {
+				t.Fatalf("expected NOT_QUALIFIED, got %s %+v", result.Status, result.Qualification)
+			}
+			if !hasDiagnostic(result.Diagnostics, testCase.code) {
+				t.Fatalf("expected %s, got %+v", testCase.code, result.Diagnostics)
+			}
+			if err := validatePublished(t, schema, renderedN2(t, testCase.root, testCase.raw)); err != nil {
+				t.Fatalf("the published Schema rejected a %s result: %v", testCase.code, err)
+			}
+		})
 	}
 }
 
