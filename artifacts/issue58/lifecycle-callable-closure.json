@@ -1,0 +1,408 @@
+{
+  "deliberatelyExcluded": {
+    "note": "#58 requires binding only what the three lifecycle Skills use. Every other Owner mutation stays unbound for this Demo.",
+    "ownerMutationsNotRequiredByLifecycle": [
+      "PA.DELETE_SM_POLICY",
+      "SC.RELEASE_SM_CONTEXT",
+      "SC.UPDATE_SM_CONTEXT",
+      "SE.EMIT_RELEASE_EVENT",
+      "SSM.SIGNAL_UE_AN_MODIFY",
+      "SSM.SIGNAL_UE_AN_RELEASE",
+      "UPN.MODIFY_QOS_FLOWS",
+      "UPN.MODIFY_UP_SESSION_INTENT"
+    ]
+  },
+  "issue": "odango-chan/ca-client-tools#58",
+  "kind": "LifecycleCallableClosure",
+  "parentGoal": "odango-chan/ca-agent-next#197",
+  "perSkill": {
+    "create": {
+      "entries": [
+        {
+          "callableId": "CA.CREATE_CHARGING",
+          "capabilityId": "mas.ca.charging.create",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "IAM.ALLOCATE_ADDRESS",
+          "capabilityId": "mas.iam.address.allocate",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "PA.CREATE_SM_POLICY",
+          "capabilityId": "mas.pa.sm.policy.create",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "PA.UPDATE_SM_POLICY",
+          "capabilityId": "mas.pa.sm.policy.update",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SAA.SECONDARY_AUTH",
+          "capabilityId": "mas.saa.secondary.auth",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SC.CREATE_SM_CONTEXT",
+          "capabilityId": "mas.sc.context.create",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SC.VALIDATE_SUBSCRIPTION",
+          "capabilityId": "mas.sc.subscription.validate",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SC.REGISTER_UECM",
+          "capabilityId": "mas.sc.uecm.register",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SE.EMIT_EVENTS",
+          "capabilityId": "mas.se.establishment-event.record",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SSM.SIGNAL_UE_AN",
+          "capabilityId": "mas.ssm.ue.an.signal",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "UPN.CREATE_UP_SESSION",
+          "capabilityId": "mas.upn.up.session.create",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "UPN.MODIFY_UP_SESSION",
+          "capabilityId": "mas.upn.up.session.modify",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "UPS.DECIDE_ANCHOR",
+          "capabilityId": "mas.ups.anchor.decide",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "capabilityId": "openamsm.smf.mas.context.read",
+          "kind": "provider-read",
+          "note": "Provider READ observation; never enters the Mutation Journal"
+        },
+        {
+          "capabilityId": "protocol.nas.5gsm.decode",
+          "kind": "protocol-codec-read",
+          "note": "family-level Free5GC Codec READ; not a business Callable"
+        }
+      ],
+      "skill": "establish-pdu-session-mas"
+    },
+    "modify": {
+      "entries": [
+        {
+          "callableId": "UPN.MODIFY_QOS_DELTA",
+          "capabilityId": "mas.upn.up.qos.delta",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "capabilityId": "protocol.nas.5gsm.decode",
+          "kind": "protocol-codec-read",
+          "note": "family-level Free5GC Codec READ; not a business Callable"
+        }
+      ],
+      "skill": "modify-pdu-session-mas"
+    },
+    "release": {
+      "entries": [
+        {
+          "callableId": "PA.DELETE_SM_POLICY_C",
+          "capabilityId": "mas.pa.sm.policy.delete",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SC.RELEASE_SM_CONTEXT_C",
+          "capabilityId": "mas.sc.context.release",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SE.EMIT_RELEASE_EVENT_C",
+          "capabilityId": "mas.se.release-event-marker.write",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SSM.BUILD_RELEASE_COMMAND",
+          "capabilityId": "mas.ssm.n1.release.build",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SSM.RELEASE_CONFIRM_N1",
+          "capabilityId": "mas.ssm.n1.release.confirm.n1",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "SSM.RELEASE_CONFIRM_N2",
+          "capabilityId": "mas.ssm.n1.release.confirm.n2",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "callableId": "UPN.DELETE_UP_SESSION",
+          "capabilityId": "mas.upn.up.session.delete",
+          "effect": "MUTATION",
+          "kind": "owner-mutation"
+        },
+        {
+          "capabilityId": "protocol.nas.5gsm.decode",
+          "kind": "protocol-codec-read",
+          "note": "family-level Free5GC Codec READ; not a business Callable"
+        },
+        {
+          "capabilityId": "protocol.ngap.n2-sm-transfer.decode",
+          "kind": "protocol-codec-read",
+          "note": "family-level Free5GC Codec READ; not a business Callable"
+        }
+      ],
+      "skill": "release-pdu-session-mas"
+    }
+  },
+  "requiredOwnerMutationCount": 21,
+  "requiredOwnerMutations": {
+    "CA.CREATE_CHARGING": {
+      "callableId": "CA.CREATE_CHARGING",
+      "capabilityId": "mas.ca.charging.create",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "IAM.ALLOCATE_ADDRESS": {
+      "callableId": "IAM.ALLOCATE_ADDRESS",
+      "capabilityId": "mas.iam.address.allocate",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "PA.CREATE_SM_POLICY": {
+      "callableId": "PA.CREATE_SM_POLICY",
+      "capabilityId": "mas.pa.sm.policy.create",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "PA.DELETE_SM_POLICY_C": {
+      "callableId": "PA.DELETE_SM_POLICY_C",
+      "capabilityId": "mas.pa.sm.policy.delete",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "PA.UPDATE_SM_POLICY": {
+      "callableId": "PA.UPDATE_SM_POLICY",
+      "capabilityId": "mas.pa.sm.policy.update",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SAA.SECONDARY_AUTH": {
+      "callableId": "SAA.SECONDARY_AUTH",
+      "capabilityId": "mas.saa.secondary.auth",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SC.CREATE_SM_CONTEXT": {
+      "callableId": "SC.CREATE_SM_CONTEXT",
+      "capabilityId": "mas.sc.context.create",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SC.REGISTER_UECM": {
+      "callableId": "SC.REGISTER_UECM",
+      "capabilityId": "mas.sc.uecm.register",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SC.RELEASE_SM_CONTEXT_C": {
+      "callableId": "SC.RELEASE_SM_CONTEXT_C",
+      "capabilityId": "mas.sc.context.release",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "SC.VALIDATE_SUBSCRIPTION": {
+      "callableId": "SC.VALIDATE_SUBSCRIPTION",
+      "capabilityId": "mas.sc.subscription.validate",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SE.EMIT_EVENTS": {
+      "callableId": "SE.EMIT_EVENTS",
+      "capabilityId": "mas.se.establishment-event.record",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "SE.EMIT_RELEASE_EVENT_C": {
+      "callableId": "SE.EMIT_RELEASE_EVENT_C",
+      "capabilityId": "mas.se.release-event-marker.write",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "SSM.BUILD_RELEASE_COMMAND": {
+      "callableId": "SSM.BUILD_RELEASE_COMMAND",
+      "capabilityId": "mas.ssm.n1.release.build",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "SSM.RELEASE_CONFIRM_N1": {
+      "callableId": "SSM.RELEASE_CONFIRM_N1",
+      "capabilityId": "mas.ssm.n1.release.confirm.n1",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "SSM.RELEASE_CONFIRM_N2": {
+      "callableId": "SSM.RELEASE_CONFIRM_N2",
+      "capabilityId": "mas.ssm.n1.release.confirm.n2",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "SSM.SIGNAL_UE_AN": {
+      "callableId": "SSM.SIGNAL_UE_AN",
+      "capabilityId": "mas.ssm.ue.an.signal",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "UPN.CREATE_UP_SESSION": {
+      "callableId": "UPN.CREATE_UP_SESSION",
+      "capabilityId": "mas.upn.up.session.create",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "UPN.DELETE_UP_SESSION": {
+      "callableId": "UPN.DELETE_UP_SESSION",
+      "capabilityId": "mas.upn.up.session.delete",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "release"
+      ]
+    },
+    "UPN.MODIFY_QOS_DELTA": {
+      "callableId": "UPN.MODIFY_QOS_DELTA",
+      "capabilityId": "mas.upn.up.qos.delta",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "modify"
+      ]
+    },
+    "UPN.MODIFY_UP_SESSION": {
+      "callableId": "UPN.MODIFY_UP_SESSION",
+      "capabilityId": "mas.upn.up.session.modify",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    },
+    "UPS.DECIDE_ANCHOR": {
+      "callableId": "UPS.DECIDE_ANCHOR",
+      "capabilityId": "mas.ups.anchor.decide",
+      "effect": "MUTATION",
+      "kind": "operation",
+      "providerTypedHandler": true,
+      "requiredBy": [
+        "create"
+      ]
+    }
+  },
+  "requiredProtocolCodecReads": [
+    "protocol.nas.5gsm.decode",
+    "protocol.ngap.n2-sm-transfer.decode"
+  ],
+  "requiredProviderReads": [
+    "openamsm.smf.mas.context.read"
+  ],
+  "skillsSource": "ca-skills PR #105 (CA-SL 1.6.0 YAML lifecycle Skills)",
+  "unresolvedCapabilities": []
+}
