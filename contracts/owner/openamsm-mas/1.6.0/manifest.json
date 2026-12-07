@@ -1,0 +1,398 @@
+{
+  "apiVersion": "connectionagent.io/toolcatalog/2",
+  "artifactCount": 58,
+  "artifacts": {
+    "capability-contracts.yaml": "sha256:41c5d085a4983670d07ee90f5792a2ae1a172ecba22535096ea98084388fed2b",
+    "deployment-binding.schema.json": "sha256:b3c808240f195c00d3b51688e4121b2bce08eb8e4a9869594c371add9fa50a5a",
+    "deployment-binding.yaml": "sha256:ec80f3e95dc0d13a7ed9d527b58e6aa8d26b6bd8165c3621f4888ae1582d7fbb",
+    "evidence-guarantees.yaml": "sha256:a8c98616a6ef8edf409a1f982e8f4e6c183b3caa535bdc73586a4db7db24c8bc",
+    "proof.schema.json": "sha256:60bf46c63b569bbc5d96bf184ed05a5641ee5bdcb5a10fd7aa0ec3d9887d37fa",
+    "publication/capability-contracts.schema.json": "sha256:b23d3515175054e1ed74dc0d5b7ee190a645e2b8a697f62208b44c15102012c8",
+    "publication/evidence-guarantees.schema.json": "sha256:040e6d510fdc43b2d4e0625b60380d2b5531cb621f11dc47d8046636005344c2",
+    "publication/manifest.schema.json": "sha256:7d46171926187b3e5680595cf9d135a0dbfe4eeb9ce3048495ed268dbc530b15",
+    "publication/tool-catalog.schema.json": "sha256:75665665d17c1b0457d1c932d3de49128d8edb79ea8acd74b283905648871a48",
+    "receipt.schema.json": "sha256:0d08a55ea3339297e888dc9641ad9064765c700ee8f44da6e958186ddc46741a",
+    "reconcile-decision.schema.json": "sha256:a7b68910fcd74de84cd749543d8429ad96befe008a12aa1243790d3a67fcbf2b",
+    "schemas/ca-create_charging.input.schema.json": "sha256:bdf71ac8aad60994944cba79ccbdf40afc1b6e652d9693c182da66608e28ca2a",
+    "schemas/ca-create_charging.output.schema.json": "sha256:32aca2aea193dcf7020edeb854d7b28c6aa0c472bd57d9597d51dde1f86601e5",
+    "schemas/iam-allocate_address.input.schema.json": "sha256:56a3aef87a3c64153739183a00e6aef3a051a5bf30250bbca0e860d759730e23",
+    "schemas/iam-allocate_address.output.schema.json": "sha256:8e224247046fee8cdd1c8d5da660475cf31f6866289a8626db57c6d29fee658a",
+    "schemas/mas-receipt_query.input.schema.json": "sha256:b7a51955dce2895e53ff8005c7beafbdabf32daea1ee195a86fcbe313e63d0a6",
+    "schemas/mas-receipt_query.output.schema.json": "sha256:8c5090faba740eb987c792964e843a2fd67cc62027e5ea836ad759bacdcd87a4",
+    "schemas/mas-reconcile.input.schema.json": "sha256:6b26640bb6374417697a8a6037ed75d2a04c5082e146fccf5e5bdd3167c99913",
+    "schemas/mas-reconcile.output.schema.json": "sha256:c6cba9dce887ef12a4c85366279a0ae34da1ebbfc950652d7b0f8f8ef7eb23e4",
+    "schemas/pa-create_sm_policy.input.schema.json": "sha256:b7249e6efd42f67797c3cb5d7c9bc8f6accd5c507d10a5a1cc54e324709e48ef",
+    "schemas/pa-create_sm_policy.output.schema.json": "sha256:95d7e09947750ae458bf5e2314236d890d00cb47838b7d0641dc1b0d0e570df8",
+    "schemas/pa-delete_sm_policy_c.input.schema.json": "sha256:c4a78902dfb3153e5645ebadbffc5069884dc99dfb3b452b6347a41be169917a",
+    "schemas/pa-delete_sm_policy_c.output.schema.json": "sha256:63a71539efe8be872437797ab276af62262c639674a0e1c2e46acf6290a0523c",
+    "schemas/pa-update_sm_policy.input.schema.json": "sha256:b6c0c5ad269fb1ce5aeaff0ac7e9e0fd8ece135dd756385fd3b39a3378192d75",
+    "schemas/pa-update_sm_policy.output.schema.json": "sha256:afbdf78397539bce205228eab074493830eedb97fef6ab7e9509cc9c85eebe03",
+    "schemas/saa-secondary_auth.input.schema.json": "sha256:a5f723829c4ca7ccd17623e6eca7009095f2bf34b90215cb97add1da4c22a29c",
+    "schemas/saa-secondary_auth.output.schema.json": "sha256:f1f617b7b70035b53b2ceb662697f4ed2b595089f0c882b9c941c8a20248dbb8",
+    "schemas/sc-create_sm_context.input.schema.json": "sha256:f22c154f4deb0abbbd284e2d7bc93f5c442cec82f53e9b2445de2c57026ffb38",
+    "schemas/sc-create_sm_context.output.schema.json": "sha256:c89a881dc219d08ab3c3cb6cebf093c04a33f1e83c366229bc41ec4563f1fe51",
+    "schemas/sc-register_uecm.input.schema.json": "sha256:05c3501df29141b69dd2e70666d0944a74554c3f49a3948ee47f4bd979a59ea0",
+    "schemas/sc-register_uecm.output.schema.json": "sha256:cdc85106b39a98db4b539a30d3cd9c093bd88b6b22fe4b77d27c6d2744bc572c",
+    "schemas/sc-release_sm_context_c.input.schema.json": "sha256:8e59321cafec97db7a34df4fb44f732b5b55cd2331fdf0188c9f2b30a3006406",
+    "schemas/sc-release_sm_context_c.output.schema.json": "sha256:cee67940a12e32dc0d4b0cc51cc0844f2632fe6a559c00879e016ed94d159d21",
+    "schemas/sc-validate_subscription.input.schema.json": "sha256:a86b321ad2c0bae7226d5f57f46ec9ad1ea034c847c6061760e501f6051eca37",
+    "schemas/sc-validate_subscription.output.schema.json": "sha256:22778d7967d40bc7b89fa265a4ba22ee98b84b0b398093ae5e4834fc93320d4e",
+    "schemas/se-emit_events.input.schema.json": "sha256:b4a03a8e88172e0db2fba54153fedf264c9bc3c140d774c39fcc747e60d50c9c",
+    "schemas/se-emit_events.output.schema.json": "sha256:5ac966d9a3c00990978197c3b329a0d1c4b043a3ffa81ed1a0174e1852383ef7",
+    "schemas/se-emit_release_event_c.input.schema.json": "sha256:a6f66f4d43bff20a1c9b7f3b8c80315bfcb8790cbbfd03cfed53231f726dc463",
+    "schemas/se-emit_release_event_c.output.schema.json": "sha256:327d0e47af9721562d10fa9fbfe312099a2b78e3babeca1ad45e2f1afcd11527",
+    "schemas/ssm-build_release_command.input.schema.json": "sha256:287d6b10927883af0484b026c5dedfc62c391f8cc8a32ccb0c5cf68418a2d51c",
+    "schemas/ssm-build_release_command.output.schema.json": "sha256:ec1bb19adb8dc21d94513965fa4370ed2e73e8896f302708b7fb7645cc39b22a",
+    "schemas/ssm-release_confirm_n1.input.schema.json": "sha256:acca7a971e2d6893c2705614399d7a2658ca28adaa64f6ad0ebed0911436a84b",
+    "schemas/ssm-release_confirm_n1.output.schema.json": "sha256:340a4489868ae8b638ebf4850c38ed821313e2d37e1aa47c670d25993feee2ba",
+    "schemas/ssm-release_confirm_n2.input.schema.json": "sha256:fc5f5fb13a915ebc1bf316ffb979a2bd3e713295e41e43687d39ca5121ffc337",
+    "schemas/ssm-release_confirm_n2.output.schema.json": "sha256:1f2906d076acd87a07556c52f6975fb4cacfd5b0ec838e6266d9c5c8fa1b77d5",
+    "schemas/ssm-signal_ue_an.input.schema.json": "sha256:e93e9afda51a743236e5ea6e200d5aedfe1213df847bb3620e9d16b7b03e3a91",
+    "schemas/ssm-signal_ue_an.output.schema.json": "sha256:0bf8a4d664c81feb2366b89f4740e8a6d7b94597de001af9f10c5b30fb619973",
+    "schemas/upn-create_up_session.input.schema.json": "sha256:8897834a35aa5ed870c3ef6f0684413b264cb5189247bc3cefff09b015ea6149",
+    "schemas/upn-create_up_session.output.schema.json": "sha256:91aaf467c24260ba4d9fe5af5df119b7bd20942e04bd8e1bae3c939b22d88d8f",
+    "schemas/upn-delete_up_session.input.schema.json": "sha256:f33e9a7cf0af2ee465f1a674fda46d2d74b6e759a3d89c8612ce6b15d295209f",
+    "schemas/upn-delete_up_session.output.schema.json": "sha256:f44d27324f153388e10baf9f3cee0bb5c8847cfc53d9b3c5c7689f89c9a024d0",
+    "schemas/upn-modify_qos_delta.input.schema.json": "sha256:65a6c9598057db5164caaacfee64eb1eaa340b2c106bf6a6d1fa9d281676c400",
+    "schemas/upn-modify_qos_delta.output.schema.json": "sha256:ab37547fc0ef309be9d615e5c84ab1696da72ca141f36f28bc58585edbac4b7b",
+    "schemas/upn-modify_up_session.input.schema.json": "sha256:6a686e1897c9679519c690c2c0642a96e8efc64fedd93a93ba0629884c5ed299",
+    "schemas/upn-modify_up_session.output.schema.json": "sha256:8203d65cfbc571a8f994edecfbeee98c8a3033b2708d4e81679f4ef239c5affe",
+    "schemas/ups-decide_anchor.input.schema.json": "sha256:1f8345ba4724556e29c42864d0c6c89b798dc9dd4f2b6492187e126aa3db12e5",
+    "schemas/ups-decide_anchor.output.schema.json": "sha256:1c060aeb00404e8c695443b580e178c8c27e403779d1e6a4f551f255ccbe9556",
+    "tool-catalog.yaml": "sha256:82b9bae153a3d6d0f70e0f86d9bf0d280d7c71081890643550db9550fe73ab91"
+  },
+  "buildIdentity": "sha256:5837a9a097a7bf0b5116199f2f9f5e2ddca0e2c2ae7fc19f2fc1ee87b55fe35b",
+  "internalOnly": [
+    {
+      "callable": "MAS.RECONCILE",
+      "capability": "mas.reconcile.exact_original",
+      "decisionUrl": "https://github.com/odango-chan/env-openamsm/issues/30#issuecomment-7264986155",
+      "effect": "READ",
+      "kind": "operation",
+      "reason": "runtime-internal-only",
+      "runtimeBinding": {
+        "pointer": "commitProof.reconcile.bindingId",
+        "source": "provider-runtime-bindings-sidecar"
+      }
+    }
+  ],
+  "languageTarget": "connectionagent.io/v1.6.0",
+  "notPublished": [
+    {
+      "callable": "SC.UPDATE_SM_CONTEXT",
+      "reason": "legacy OES step m0; no merged Scheme C transaction"
+    },
+    {
+      "callable": "UPN.MODIFY_UP_SESSION_INTENT",
+      "reason": "legacy OES step m3; no merged Scheme C transaction"
+    },
+    {
+      "callable": "SSM.SIGNAL_UE_AN_MODIFY",
+      "reason": "legacy OES step m4; Scheme C Modify uses UPN.MODIFY_QOS_DELTA"
+    },
+    {
+      "callable": "SSM.SIGNAL_UE_AN_RELEASE",
+      "reason": "legacy OES step r3; Scheme C Release uses parse/build/confirm"
+    },
+    {
+      "callable": "PA.DELETE_SM_POLICY",
+      "reason": "legacy OES step r4; Scheme C uses PA.DELETE_SM_POLICY_C"
+    },
+    {
+      "callable": "SC.RELEASE_SM_CONTEXT",
+      "reason": "legacy OES step r5; Scheme C uses SC.RELEASE_SM_CONTEXT_C"
+    },
+    {
+      "callable": "SE.EMIT_RELEASE_EVENT",
+      "reason": "legacy OES step r6; Scheme C uses SE.EMIT_RELEASE_EVENT_C"
+    }
+  ],
+  "operationCount": 23,
+  "operations": [
+    {
+      "callable": "CA.CREATE_CHARGING",
+      "capability": "mas.ca.charging.create",
+      "commitBasis": "LOCAL_MARKER",
+      "effect": "MUTATION",
+      "guarantee": "ca.charging-step-skipped",
+      "kind": "operation",
+      "source": "src/smf/mas/ca/charge_adapter.c",
+      "sourceCapability": "mas.ca.charging.create",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "IAM.ALLOCATE_ADDRESS",
+      "capability": "mas.iam.address.allocate",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "iam.address-allocated",
+      "kind": "operation",
+      "source": "src/smf/mas/iam/iam_query_context.c",
+      "sourceCapability": "mas.iam.address.allocate",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "PA.CREATE_SM_POLICY",
+      "capability": "mas.pa.sm.policy.create",
+      "commitBasis": "PCF_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "pa.policy-association-created",
+      "kind": "operation",
+      "source": "src/smf/mas/pa/policy_adapter.c",
+      "sourceCapability": "mas.pa.sm.policy.create",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "PA.DELETE_SM_POLICY_C",
+      "capability": "mas.pa.sm.policy.delete",
+      "commitBasis": "PCF_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "pa.policy-association-released",
+      "kind": "operation",
+      "source": "src/smf/mas/pa/policy_adapter.c",
+      "sourceCapability": "mas.pa.sm.policy.delete",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "PA.UPDATE_SM_POLICY",
+      "capability": "mas.pa.sm.policy.update",
+      "commitBasis": "PCF_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "pa.policy-updated",
+      "kind": "operation",
+      "source": "src/smf/mas/pa/policy_adapter.c",
+      "sourceCapability": "mas.pa.sm.policy.update",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "MAS.RECEIPT_QUERY",
+      "capability": "mas.receipt.query",
+      "commitBasis": "READ",
+      "effect": "READ",
+      "guarantee": "mas.receipt-query",
+      "kind": "operation",
+      "source": "src/smf/mas/common/mas-orchestration-sbi.c",
+      "sourceCapability": "mas.receipt.query",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SAA.SECONDARY_AUTH",
+      "capability": "mas.saa.secondary.auth",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "saa.secondary-auth-disposition",
+      "kind": "operation",
+      "source": "src/smf/mas/saa/session_auth.c",
+      "sourceCapability": "mas.saa.secondary.auth",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SC.CREATE_SM_CONTEXT",
+      "capability": "mas.sc.context.create",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "sc.context-created",
+      "kind": "operation",
+      "source": "src/smf/mas/sc/session_context.c",
+      "sourceCapability": "mas.sc.context.create",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SC.RELEASE_SM_CONTEXT_C",
+      "capability": "mas.sc.context.release",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "sc.context-release-committed",
+      "kind": "operation",
+      "source": "src/smf/mas/sc/session_context.c",
+      "sourceCapability": "mas.sc.context.release",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SC.VALIDATE_SUBSCRIPTION",
+      "capability": "mas.sc.subscription.validate",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "sc.subscription-validated",
+      "kind": "operation",
+      "source": "src/smf/mas/sc/session_context.c",
+      "sourceCapability": "mas.sc.subscription.validate",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SC.REGISTER_UECM",
+      "capability": "mas.sc.uecm.register",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "sc.uecm-registered",
+      "kind": "operation",
+      "source": "src/smf/mas/sc/session_context.c",
+      "sourceCapability": "mas.sc.uecm.register",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SE.EMIT_EVENTS",
+      "capability": "mas.se.establishment-event.record",
+      "commitBasis": "LOCAL_MARKER",
+      "effect": "MUTATION",
+      "guarantee": "se.establishment-event-recorded",
+      "kind": "operation",
+      "source": "src/smf/mas/se/session_exposure.c",
+      "sourceCapability": "mas.se.events.emit",
+      "transformation": "split-public-1-to-2-event-capability"
+    },
+    {
+      "callable": "SE.EMIT_RELEASE_EVENT_C",
+      "capability": "mas.se.release-event-marker.write",
+      "commitBasis": "LOCAL_MARKER",
+      "effect": "MUTATION",
+      "guarantee": "se.release-event-marker-written",
+      "kind": "operation",
+      "source": "src/smf/mas/se/session_exposure.c",
+      "sourceCapability": "mas.se.events.emit",
+      "transformation": "split-public-1-to-2-event-capability"
+    },
+    {
+      "callable": "SSM.BUILD_RELEASE_COMMAND",
+      "capability": "mas.ssm.n1.release.build",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "ssm.release-command-built",
+      "kind": "operation",
+      "source": "src/smf/mas/ssm/ssm_ue.c",
+      "sourceCapability": "mas.ssm.n1.release.build",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SSM.RELEASE_CONFIRM_N1",
+      "capability": "mas.ssm.n1.release.confirm.n1",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "ssm.release-n1-confirmed",
+      "kind": "operation",
+      "source": "src/smf/mas/ssm/ssm_ue.c",
+      "sourceCapability": "mas.ssm.n1.release.confirm.n1",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SSM.RELEASE_CONFIRM_N2",
+      "capability": "mas.ssm.n1.release.confirm.n2",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "ssm.release-n2-confirmed",
+      "kind": "operation",
+      "source": "src/smf/mas/ssm/ssm_ue.c",
+      "sourceCapability": "mas.ssm.n1.release.confirm.n2",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "SSM.SIGNAL_UE_AN",
+      "capability": "mas.ssm.ue.an.signal",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "ssm.access-network-ready",
+      "kind": "operation",
+      "source": "src/smf/mas/ssm/ssm_ran.c",
+      "sourceCapability": "mas.ssm.ue.an.signal",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "UPN.MODIFY_QOS_DELTA",
+      "capability": "mas.upn.up.qos.delta",
+      "commitBasis": "PFCP_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "upn.qos-delta-applied",
+      "kind": "operation",
+      "source": "src/smf/mas/upn/upnode.c",
+      "sourceCapability": "mas.upn.up.qos.delta",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "UPN.CREATE_UP_SESSION",
+      "capability": "mas.upn.up.session.create",
+      "commitBasis": "PFCP_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "upn.n4-session-established",
+      "kind": "operation",
+      "source": "src/smf/mas/upn/upnode.c",
+      "sourceCapability": "mas.upn.up.session.create",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "UPN.DELETE_UP_SESSION",
+      "capability": "mas.upn.up.session.delete",
+      "commitBasis": "PFCP_DELETE",
+      "effect": "MUTATION",
+      "guarantee": "upn.up-session-released",
+      "kind": "operation",
+      "source": "src/smf/mas/upn/upnode.c",
+      "sourceCapability": "mas.upn.up.session.delete",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "UPN.MODIFY_UP_SESSION",
+      "capability": "mas.upn.up.session.modify",
+      "commitBasis": "PFCP_TRANSACTION",
+      "effect": "MUTATION",
+      "guarantee": "upn.n3-synchronized",
+      "kind": "operation",
+      "source": "src/smf/mas/upn/upnode.c",
+      "sourceCapability": "mas.upn.up.session.modify",
+      "transformation": "preserved-from-historical-source"
+    },
+    {
+      "callable": "UPS.DECIDE_ANCHOR",
+      "capability": "mas.ups.anchor.decide",
+      "commitBasis": "LOCAL_STATE",
+      "effect": "MUTATION",
+      "guarantee": "ups.anchor-selected",
+      "kind": "operation",
+      "source": "src/smf/mas/ups/up_selector.c",
+      "sourceCapability": "mas.ups.anchor.decide",
+      "transformation": "preserved-from-historical-source"
+    }
+  ],
+  "owner": {
+    "id": "openamsm.smf.mas",
+    "product": "OpenAMSM",
+    "upstreamCommit": "c27e1761ae09957a474cc2b0208d227cde64aabf",
+    "upstreamTreeSha256": "7dfe5a3db4d4bc920bfaa7b844b80336698f90f6c7086b060b93afa4c8556c8d",
+    "version": "2.8.0"
+  },
+  "package": {
+    "stableId": "urn:openamsm:mas:tool-contracts",
+    "version": "1.6.0"
+  },
+  "publicCount": {
+    "callables": 22,
+    "capabilities": 22
+  },
+  "publicationDigest": "sha256:630e8206157344b21fc42cb58dc4322f3c6fc5da4b8ed99fd743f2b8eefa061b",
+  "release": "2026-11-30",
+  "retiredFromPublic": [
+    {
+      "callable": "SSM.PARSE_N1_MODIFY",
+      "capability": "mas.ssm.n1.modify.parse",
+      "decision": "REMOVE_FROM_PUBLIC_1_6_0",
+      "decisionUrl": "https://github.com/odango-chan/env-openamsm/issues/30#issuecomment-7264986155",
+      "reason": "NAS 0xC9 decoding is assigned to a qualified Provider Codec READ; no Skill-facing Owner READ is retained",
+      "sourceEvidence": [
+        "contracts/mas/operations.yaml",
+        "patches/openamsm/0007-ssm-n1-modify-parse.patch"
+      ]
+    },
+    {
+      "callable": "SSM.PARSE_N1_RELEASE",
+      "capability": "mas.ssm.n1.release.parse",
+      "decision": "REMOVE_FROM_PUBLIC_1_6_0",
+      "decisionUrl": "https://github.com/odango-chan/env-openamsm/issues/30#issuecomment-7264986155",
+      "reason": "NAS 0xD1 decoding is assigned to a qualified Provider Codec READ; the Build Release Command keeps the explicit PTI transaction input",
+      "sourceEvidence": [
+        "contracts/mas/operations.yaml",
+        "patches/openamsm/0011-ue-release-pure-mas.patch",
+        "patches/openamsm/0022-ssm-parse-release-readonly.patch"
+      ]
+    }
+  ],
+  "schemaVersion": "openamsm.mas-publication/v2"
+}

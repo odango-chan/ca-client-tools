@@ -1,0 +1,262 @@
+{
+  "$id": "urn:openamsm:mas:v2:publication:tool-catalog",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "connectionagent.io/toolcatalog/2"
+    },
+    "kind": {
+      "const": "ToolCatalog"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "openamsm-mas"
+        },
+        "owner": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "contracts": {
+          "items": {
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "effect": {
+                      "const": "MUTATION"
+                    }
+                  },
+                  "required": [
+                    "effect"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "receiptSchema",
+                    "mutation"
+                  ]
+                }
+              }
+            ],
+            "properties": {
+              "effect": {
+                "enum": [
+                  "READ",
+                  "MUTATION"
+                ]
+              },
+              "guarantees": {
+                "additionalProperties": false,
+                "properties": {
+                  "evidence": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "provides": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "guarantee": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "path": {
+                              "const": "output"
+                            }
+                          },
+                          "required": [
+                            "guarantee",
+                            "path"
+                          ],
+                          "type": "object"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "provides"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "evidence"
+                ],
+                "type": "object"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "$ref": {
+                    "pattern": "^urn:openamsm:mas:v2:",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "$ref"
+                ],
+                "type": "object"
+              },
+              "kind": {
+                "const": "operation"
+              },
+              "mutation": {
+                "additionalProperties": false,
+                "properties": {
+                  "commitProof": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "bind": {
+                        "const": "originalInvocationId"
+                      },
+                      "path": {
+                        "const": "receipt.commit"
+                      },
+                      "schema": {
+                        "pattern": "^urn:openamsm:mas:v2:",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "schema",
+                      "path",
+                      "bind"
+                    ],
+                    "type": "object"
+                  },
+                  "failureClassPath": {
+                    "type": "string"
+                  },
+                  "failureClasses": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "noSideEffect": {
+                          "const": true
+                        },
+                        "outcome": {
+                          "const": "NOT_COMMITTED"
+                        },
+                        "proofPath": {
+                          "const": "receipt.commit"
+                        },
+                        "proofSchema": {
+                          "pattern": "^urn:openamsm:mas:v2:",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "const": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "outcome",
+                        "proofSchema",
+                        "proofPath",
+                        "noSideEffect",
+                        "retryable"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "commitProof",
+                  "failureClassPath",
+                  "failureClasses"
+                ],
+                "type": "object"
+              },
+              "outputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "$ref": {
+                    "pattern": "^urn:openamsm:mas:v2:",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "$ref"
+                ],
+                "type": "object"
+              },
+              "ownerOutcomes": {
+                "items": {
+                  "enum": [
+                    "SUCCEEDED",
+                    "FAILED",
+                    "NOT_COMMITTED"
+                  ]
+                },
+                "minItems": 2,
+                "type": "array"
+              },
+              "receiptSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "$ref": {
+                    "pattern": "^urn:openamsm:mas:v2:",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "$ref"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "effect",
+              "ownerOutcomes",
+              "inputSchema",
+              "outputSchema",
+              "guarantees"
+            ],
+            "type": "object"
+          },
+          "maxItems": 23,
+          "minItems": 23,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "contracts"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "OpenAMSM MAS Owner ToolCatalog /2",
+  "type": "object"
+}

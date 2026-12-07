@@ -1,0 +1,52 @@
+{
+  "$id": "urn:openamsm:mas:v2:mas-reconcile-input",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "deploymentId": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "operator": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "originalInvocationId": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "ownerInstanceId": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "psi": {
+      "maximum": 15,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "reason": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "ue_identity": {
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "originalInvocationId",
+    "deploymentId",
+    "ownerInstanceId",
+    "ue_identity",
+    "psi",
+    "operator",
+    "reason"
+  ],
+  "type": "object"
+}
