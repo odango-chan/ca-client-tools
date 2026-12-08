@@ -1,0 +1,11 @@
+{
+  "httpStatus": 502,
+  "response": {
+    "observation": {
+      "code": "OWNER_ERROR",
+      "httpStatus": 502,
+      "outputNames": null,
+      "outputs": {}
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "bindings": [
+    {
+      "arguments": [
+        {
+          "name": "supi",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "maximum": 255,
+          "minimum": 0,
+          "name": "pduSessionId",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "enum": [
+            "sc",
+            "pa",
+            "upn",
+            "ssm",
+            "iam",
+            "ups",
+            "ca",
+            "saa"
+          ],
+          "name": "contextKind",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "backendOperationId": "openamsm.smf.mas.context.read",
+      "effect": "READ",
+      "request": {
+        "mediaType": "application/json"
+      },
+      "response": {
+        "mediaTypes": [
+          "application/json"
+        ]
+      },
+      "source": {
+        "operationId": "queryMasContext",
+        "sourceId": "openamsm-mas-context-openapi"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "originalInvocationId",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "deploymentId",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "ownerInstanceId",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "backendOperationId": "openamsm.smf.mas.receipt.query",
+      "effect": "READ",
+      "request": {
+        "mediaType": "application/json"
+      },
+      "response": {
+        "mediaTypes": [
+          "application/json"
+        ]
+      },
+      "source": {
+        "operationId": "MAS.RECEIPT_QUERY",
+        "sourceId": "openamsm-mas-orchestration-openapi"
+      }
+    },
+    {
+      "arguments": [
+        {
+          "name": "ue_identity",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "psi",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "qos_flows_delta",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "qfi",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "five_qi",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "gfbr_ul",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "gfbr_dl",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "mfbr_ul",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "mfbr_dl",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "backendOperationId": "openamsm.smf.mas.upn.modify_qos_delta",
+      "effect": "MUTATION",
+      "request": {
+        "mediaType": "application/json"
+      },
+      "response": {
+        "mediaTypes": [
+          "application/json"
+        ]
+      },
+      "source": {
+        "operationId": "UPN.MODIFY_QOS_DELTA",
+        "sourceId": "openamsm-mas-orchestration-openapi"
+      }
+    }
+  ],
+  "catalogVersion": "3",
+  "supported": [
+    "openamsm.smf.mas.context.read",
+    "openamsm.smf.mas.receipt.query",
+    "openamsm.smf.mas.upn.modify_qos_delta"
+  ],
+  "unsupported": []
+}

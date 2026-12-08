@@ -1,0 +1,124 @@
+{
+  "conclusion": {
+    "blockingGap": "Provider must re-pin the Owner 1.6.0 contract, derive the lifecycle callable closure, and publish a qualified private Runtime Bindings sidecar. The typed Go handlers already exist; this is publication work, not new implementation.",
+    "missingImplementation": true,
+    "providerHandlerCoverage": "21/21",
+    "publishedMutationRuntimeBindings": 0
+  },
+  "delta": {
+    "internalOnlyInProviderTable": [],
+    "ownerMutationImplementedByProviderHandler": [
+      "CA.CREATE_CHARGING",
+      "IAM.ALLOCATE_ADDRESS",
+      "PA.CREATE_SM_POLICY",
+      "PA.DELETE_SM_POLICY_C",
+      "PA.UPDATE_SM_POLICY",
+      "SAA.SECONDARY_AUTH",
+      "SC.CREATE_SM_CONTEXT",
+      "SC.REGISTER_UECM",
+      "SC.RELEASE_SM_CONTEXT_C",
+      "SC.VALIDATE_SUBSCRIPTION",
+      "SE.EMIT_EVENTS",
+      "SE.EMIT_RELEASE_EVENT_C",
+      "SSM.BUILD_RELEASE_COMMAND",
+      "SSM.RELEASE_CONFIRM_N1",
+      "SSM.RELEASE_CONFIRM_N2",
+      "SSM.SIGNAL_UE_AN",
+      "UPN.CREATE_UP_SESSION",
+      "UPN.DELETE_UP_SESSION",
+      "UPN.MODIFY_QOS_DELTA",
+      "UPN.MODIFY_UP_SESSION",
+      "UPS.DECIDE_ANCHOR"
+    ],
+    "ownerMutationWithoutProviderHandler": [],
+    "providerTypedCallableNotOwner16Mutation": [
+      "PA.DELETE_SM_POLICY",
+      "SC.RELEASE_SM_CONTEXT",
+      "SC.UPDATE_SM_CONTEXT",
+      "SE.EMIT_RELEASE_EVENT",
+      "SSM.PARSE_N1_MODIFY",
+      "SSM.PARSE_N1_RELEASE",
+      "SSM.SIGNAL_UE_AN_MODIFY",
+      "SSM.SIGNAL_UE_AN_RELEASE",
+      "UPN.MODIFY_QOS_FLOWS",
+      "UPN.MODIFY_UP_SESSION_INTENT"
+    ],
+    "retiredCallablesStillInProviderTable": [
+      "SSM.PARSE_N1_MODIFY",
+      "SSM.PARSE_N1_RELEASE"
+    ]
+  },
+  "issue": "odango-chan/ca-client-tools#58",
+  "kind": "OwnerProviderMutationDelta",
+  "owner": {
+    "catalogSha256": "sha256:82b9bae153a3d6d0f70e0f86d9bf0d280d7c71081890643550db9550fe73ab91",
+    "internalOnly": [
+      "MAS.RECONCILE"
+    ],
+    "languageTarget": "connectionagent.io/v1.6.0",
+    "mutationCount": 21,
+    "mutationsWithReceiptAndCommitProof": 21,
+    "nonMutationCount": 2,
+    "operationCount": 23,
+    "release": "owner-mas-1.6.0",
+    "releaseZipSha256": "a4d5272b8a71ca673293eb837834d588465cb5b6a7e8279da5f4f2a68a99d027",
+    "retiredFromPublic": [
+      "SSM.PARSE_N1_MODIFY",
+      "SSM.PARSE_N1_RELEASE"
+    ]
+  },
+  "parentGoal": "odango-chan/ca-agent-next#197",
+  "providerPublicInterface": {
+    "callables": 4,
+    "capabilities": 4,
+    "identifiers": [
+      "ca-client-tools.codec.nas.5gsm.decode",
+      "ca-client-tools.codec.ngap.n2-sm-transfer.decode",
+      "ca-client-tools.openamsm.nf.metrics.read",
+      "ca-client-tools.openamsm.smf.mas.context.read",
+      "openamsm.nf.metrics.read",
+      "openamsm.smf.mas.context.read",
+      "protocol.nas.5gsm.decode",
+      "protocol.ngap.n2-sm-transfer.decode"
+    ],
+    "mutationExports": 0,
+    "note": "The public Interface Package carries protocol/query READ surface only. Business MUTATION execution belongs to the private Runtime Bindings sidecar, not this package.",
+    "source": "internal/catalog (build-generated Interface Package input)"
+  },
+  "providerTypedHandlers": {
+    "callableCount": 31,
+    "callables": [
+      "CA.CREATE_CHARGING",
+      "IAM.ALLOCATE_ADDRESS",
+      "PA.CREATE_SM_POLICY",
+      "PA.DELETE_SM_POLICY",
+      "PA.DELETE_SM_POLICY_C",
+      "PA.UPDATE_SM_POLICY",
+      "SAA.SECONDARY_AUTH",
+      "SC.CREATE_SM_CONTEXT",
+      "SC.REGISTER_UECM",
+      "SC.RELEASE_SM_CONTEXT",
+      "SC.RELEASE_SM_CONTEXT_C",
+      "SC.UPDATE_SM_CONTEXT",
+      "SC.VALIDATE_SUBSCRIPTION",
+      "SE.EMIT_EVENTS",
+      "SE.EMIT_RELEASE_EVENT",
+      "SE.EMIT_RELEASE_EVENT_C",
+      "SSM.BUILD_RELEASE_COMMAND",
+      "SSM.PARSE_N1_MODIFY",
+      "SSM.PARSE_N1_RELEASE",
+      "SSM.RELEASE_CONFIRM_N1",
+      "SSM.RELEASE_CONFIRM_N2",
+      "SSM.SIGNAL_UE_AN",
+      "SSM.SIGNAL_UE_AN_MODIFY",
+      "SSM.SIGNAL_UE_AN_RELEASE",
+      "UPN.CREATE_UP_SESSION",
+      "UPN.DELETE_UP_SESSION",
+      "UPN.MODIFY_QOS_DELTA",
+      "UPN.MODIFY_QOS_FLOWS",
+      "UPN.MODIFY_UP_SESSION",
+      "UPN.MODIFY_UP_SESSION_INTENT",
+      "UPS.DECIDE_ANCHOR"
+    ]
+  }
+}

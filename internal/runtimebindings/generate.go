@@ -38,9 +38,16 @@ import (
 	"github.com/odango-chan/ca-client-tools/internal/openamsm/smf/mas"
 )
 
-// OwnerDirectory is the pinned Owner publication directory, relative to the
-// repository root.
-const OwnerDirectory = "contracts/owner/openamsm-mas/v1alpha4"
+// OwnerDirectory is the pinned Owner publication directory the release
+// generator consumes, relative to the repository root. It is the formally
+// published OpenAMSM Owner MAS 1.6.0 contract, not the historical v1alpha4
+// publication.
+const OwnerDirectory = "contracts/owner/openamsm-mas/1.6.0"
+
+// OwnerDirectoryV1Alpha4 is the historical Owner publication retained for
+// loader-compatibility tests. It is not a release input: no binding, Callable,
+// Capability or Schema identity is aliased between it and Owner 1.6.0.
+const OwnerDirectoryV1Alpha4 = "contracts/owner/openamsm-mas/v1alpha4"
 
 // SidecarName is the exact runtime-only sidecar file name.
 const SidecarName = "runtime-bindings.yaml"
@@ -53,10 +60,27 @@ const SidecarAPIVersion = "ca.tool-provider-runtime-bindings/v1"
 const SchemaDirectory = "runtime/schemas"
 
 const (
-	ownerCallablePrefix = "urn:openamsm:mas:v1alpha4:"
-	schemaIDSuffixIn    = "-input"
-	schemaIDSuffixOut   = "-output"
+	schemaIDSuffixIn  = "-input"
+	schemaIDSuffixOut = "-output"
 )
+
+// ownerExportPrefixes are the publication-versioned Owner export namespaces.
+// v1alpha4 is the historical layout; `/2` is the frozen Owner 1.6.0 layout.
+// A reference must match exactly one of them and is never rewritten across them.
+var ownerExportPrefixes = []string{
+	"urn:openamsm:mas:v2:",
+	"urn:openamsm:mas:v1alpha4:",
+}
+
+// matchOwnerExportPrefix returns the publication namespace a reference belongs to.
+func matchOwnerExportPrefix(reference string) (string, bool) {
+	for _, prefix := range ownerExportPrefixes {
+		if strings.HasPrefix(reference, prefix) {
+			return prefix, true
+		}
+	}
+	return "", false
+}
 
 // legacyUnpublished lists the callables the Go Provider still contains but the
 // Owner deliberately did not publish. The value is the audited reason.
@@ -74,6 +98,17 @@ var legacyUnpublished = map[string]string{
 	"SC.RELEASE_SM_CONTEXT":        "legacy OES step r5; Scheme C uses SC.RELEASE_SM_CONTEXT_C",
 	"SE.EMIT_RELEASE_EVENT":        "legacy OES step r6; Scheme C uses SE.EMIT_RELEASE_EVENT_C",
 	"UPN.MODIFY_QOS_FLOWS":         "legacy OES QoS flow list; Owner publishes UPN.MODIFY_QOS_DELTA",
+}
+
+// retiredFromPublic lists callables the Owner explicitly RETIRED from its public
+// surface (Owner 1.6.0 retiredFromPublic). NAS 0xC9 decoding became a qualified
+// Provider Codec READ, so no Skill-facing business callable is retained. The Go
+// table keeps them for historical decode tests, but they must never reach a
+// published Runtime Binding. Unlike legacyUnpublished they MAY still appear in an
+// Owner publication's retired list, so they are audited separately.
+var retiredFromPublic = map[string]string{
+	"SSM.PARSE_N1_MODIFY":  "retired in Owner 1.6.0; NAS 0xC9 decode is a Provider Codec READ",
+	"SSM.PARSE_N1_RELEASE": "retired in Owner 1.6.0; NAS 0xC9 decode is a Provider Codec READ",
 }
 
 // Options are the exact inputs of one deterministic generation.
@@ -232,6 +267,14 @@ func auditedClosure(owner *ownerPackage) ([]string, []string, error) {
 	for _, binding := range typed {
 		goCallables[binding.Callable] = binding
 	}
+	// The Owner evidence reads (MAS.RECEIPT_QUERY / MAS.RECONCILE) are implemented
+	// by the Provider evidence handlers, not by the typed business table. They are
+	// READ-only and never dispatch a mutation, so they are a separate audited
+	// closure that must still be present for a published READ operation.
+	evidenceCallables := make(map[string]catalog.Binding)
+	for _, binding := range catalog.RuntimeEvidenceBindings() {
+		evidenceCallables[binding.SourceOperationID] = binding
+	}
 	ownerCallables := make(map[string]ownerOperation, len(owner.Manifest.Operations))
 	for _, operation := range owner.Manifest.Operations {
 		ownerCallables[operation.Callable] = operation
@@ -243,6 +286,10 @@ func auditedClosure(owner *ownerPackage) ([]string, []string, error) {
 		operation := ownerCallables[callable]
 		bind, ok := goCallables[callable]
 		if !ok {
+			if _, isEvidence := evidenceCallables[callable]; isEvidence {
+				business = append(business, callable)
+				continue
+			}
 			if operation.Table == "evidence" {
 				business = append(business, callable)
 				continue
@@ -269,7 +316,9 @@ func auditedClosure(owner *ownerPackage) ([]string, []string, error) {
 			continue
 		}
 		if _, audited := legacyUnpublished[callable]; !audited {
-			unexpected = append(unexpected, callable)
+			if _, retired := retiredFromPublic[callable]; !retired {
+				unexpected = append(unexpected, callable)
+			}
 		}
 	}
 	if len(unexpected) > 0 {
@@ -348,7 +397,11 @@ func buildBinding(
 	privateNames := []privateArgument{}
 	hostInvocation := (*hostInvocationDocument)(nil)
 	ownerMAS, ownerOp, ownerStep := "", "", ""
-	if operation.Table != "evidence" {
+	// Evidence operations (MAS.RECEIPT_QUERY / MAS.RECONCILE) are implemented by
+	// the Provider evidence handlers, not by the typed business table.
+	if _, isEvidence := evidenceBackendID(operation.Callable); isEvidence {
+		backendID = mustEvidenceBackendID(operation.Callable)
+	} else if operation.Table != "evidence" {
 		bind, ok := mas.LookupTypedBinding(operation.Callable)
 		if !ok {
 			return bindingDocument{}, fmt.Errorf("runtimebindings: %s has no typed binding", operation.Callable)
@@ -546,4 +599,20 @@ func encodeJSON(value any) ([]byte, error) {
 		return nil, fmt.Errorf("runtimebindings: encode JSON: %w", err)
 	}
 	return append(encoded, '\n'), nil
+}
+
+// evidenceBackendID reports the Provider evidence backend for a callable that the
+// Owner publishes as a READ evidence operation.
+func evidenceBackendID(callable string) (string, bool) {
+	for _, binding := range catalog.RuntimeEvidenceBindings() {
+		if binding.SourceOperationID == callable {
+			return binding.BackendOperationID, true
+		}
+	}
+	return "", false
+}
+
+func mustEvidenceBackendID(callable string) string {
+	backend, _ := evidenceBackendID(callable)
+	return backend
 }

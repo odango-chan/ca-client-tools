@@ -161,36 +161,63 @@ type ownerPackage struct {
 
 type ownerManifest struct {
 	APIVersion        string              `json:"apiVersion"`
+	ArtifactCount     int                 `json:"artifactCount"`
 	Artifacts         map[string]string   `json:"artifacts"`
 	BuildIdentity     string              `json:"buildIdentity"`
+	InternalOnly      []ownerNotPublished `json:"internalOnly"`
+	LanguageTarget    string              `json:"languageTarget"`
 	NotPublished      []ownerNotPublished `json:"notPublished"`
 	NotPublishedIndex map[string]string   `json:"-"`
 	OperationCount    int                 `json:"operationCount"`
 	Operations        []ownerOperation    `json:"operations"`
-	Owner             json.RawMessage     `json:"owner"`
-	Package           struct {
+	Owner             struct {
+		ID                 string `json:"id"`
+		Product            string `json:"product"`
+		Version            string `json:"version"`
+		UpstreamCommit     string `json:"upstreamCommit"`
+		UpstreamTreeSHA256 string `json:"upstreamTreeSha256"`
+	} `json:"owner"`
+	Package struct {
 		StableID string `json:"stableId"`
 		Version  string `json:"version"`
 	} `json:"package"`
-	PublicationDigest string `json:"publicationDigest"`
-	Release           string `json:"release"`
-	SchemaVersion     string `json:"schemaVersion"`
+	PublicCount struct {
+		Callables    int `json:"callables"`
+		Capabilities int `json:"capabilities"`
+	} `json:"publicCount"`
+	PublicationDigest string              `json:"publicationDigest"`
+	Release           string              `json:"release"`
+	RetiredFromPublic []ownerNotPublished `json:"retiredFromPublic"`
+	SchemaVersion     string              `json:"schemaVersion"`
 }
 
 type ownerNotPublished struct {
-	Callable string `json:"callable"`
-	Reason   string `json:"reason"`
+	Callable       string   `json:"callable"`
+	Capability     string   `json:"capability"`
+	Decision       string   `json:"decision"`
+	DecisionURL    string   `json:"decisionUrl"`
+	Effect         string   `json:"effect"`
+	Kind           string   `json:"kind"`
+	Reason         string   `json:"reason"`
+	SourceEvidence []string `json:"sourceEvidence"`
+	RuntimeBinding struct {
+		Pointer string `json:"pointer"`
+		Source  string `json:"source"`
+	} `json:"runtimeBinding"`
 }
 
 type ownerOperation struct {
-	Callable    string `json:"callable"`
-	Capability  string `json:"capability"`
-	CommitBasis string `json:"commitBasis"`
-	Effect      string `json:"effect"`
-	Guarantee   string `json:"guarantee"`
-	Source      string `json:"source"`
-	Step        string `json:"step"`
-	Table       string `json:"table"`
+	Callable         string `json:"callable"`
+	Capability       string `json:"capability"`
+	CommitBasis      string `json:"commitBasis"`
+	Effect           string `json:"effect"`
+	Guarantee        string `json:"guarantee"`
+	Kind             string `json:"kind"`
+	Source           string `json:"source"`
+	SourceCapability string `json:"sourceCapability"`
+	Step             string `json:"step"`
+	Table            string `json:"table"`
+	Transformation   string `json:"transformation"`
 }
 
 type ownerCatalog struct {
@@ -213,7 +240,10 @@ type ownerToolContract struct {
 	InputSchema   schemaReference  `yaml:"inputSchema"`
 	OutputSchema  schemaReference  `yaml:"outputSchema"`
 	ReceiptSchema *schemaReference `yaml:"receiptSchema"`
-	Guarantees    struct {
+	Contexts      []struct {
+		Name string `yaml:"name"`
+	} `yaml:"contexts"`
+	Guarantees struct {
 		Evidence struct {
 			Provides []struct {
 				Guarantee string `yaml:"guarantee"`
@@ -274,7 +304,7 @@ func loadCapabilities(directory string) (map[string]map[string]string, error) {
 	if err := strict.Decode(&document); err != nil {
 		return nil, fmt.Errorf("runtimebindings: decode Owner capability contracts: %w", err)
 	}
-	if document.APIVersion != "connectionagent.io/capability-contracts/v1alpha4" ||
+	if !supportedCapabilityContractsAPIVersion(document.APIVersion) ||
 		document.Kind != "CapabilityContracts" {
 		return nil, fmt.Errorf("runtimebindings: unsupported Owner capability contract identity")
 	}
@@ -309,14 +339,26 @@ func loadOwner(directory string) (*ownerPackage, error) {
 	if err := decoder.Decode(&manifest); err != nil {
 		return nil, fmt.Errorf("runtimebindings: decode Owner manifest: %w", err)
 	}
-	if manifest.SchemaVersion != "openamsm.mas-publication/v1" {
+	switch manifest.SchemaVersion {
+	case "openamsm.mas-publication/v1", "openamsm.mas-publication/v2":
+		// v1 is the historical v1alpha4 publication; v2 is the frozen Owner 1.6.0
+		// publication. Only the identity is widened: no field, Callable or
+		// Capability identity is aliased between the two.
+	default:
 		return nil, fmt.Errorf("runtimebindings: unsupported Owner publication schema %q", manifest.SchemaVersion)
 	}
 	if manifest.Package.StableID != "urn:openamsm:mas:tool-contracts" {
 		return nil, fmt.Errorf("runtimebindings: unexpected Owner package %q", manifest.Package.StableID)
 	}
-	if manifest.OperationCount != len(manifest.Operations) {
-		return nil, fmt.Errorf("runtimebindings: Owner operationCount does not match operations")
+	// The Owner 1.6.0 publication counts internal-only operations in
+	// operationCount but keeps them OUT of the public operations list, so the
+	// public operation list may be shorter by exactly the internal-only set.
+	// v1alpha4 had no internal-only split, so there the two must be equal.
+	if manifest.OperationCount != len(manifest.Operations)+len(manifest.InternalOnly) {
+		return nil, fmt.Errorf(
+			"runtimebindings: Owner operationCount %d does not match %d public + %d internal-only operations",
+			manifest.OperationCount, len(manifest.Operations), len(manifest.InternalOnly),
+		)
 	}
 	manifest.NotPublishedIndex = make(map[string]string, len(manifest.NotPublished))
 	for _, entry := range manifest.NotPublished {
@@ -365,9 +407,12 @@ func loadOwner(directory string) (*ownerPackage, error) {
 	if err := strict.Decode(&toolCatalog); err != nil {
 		return nil, fmt.Errorf("runtimebindings: decode Owner ToolCatalog: %w", err)
 	}
-	if toolCatalog.APIVersion != "connectionagent.io/toolcatalog/v1alpha4" ||
+	if !supportedToolCatalogAPIVersion(toolCatalog.APIVersion) ||
 		toolCatalog.Kind != "ToolCatalog" {
-		return nil, fmt.Errorf("runtimebindings: unsupported Owner ToolCatalog identity")
+		return nil, fmt.Errorf(
+			"runtimebindings: unsupported Owner ToolCatalog identity %q",
+			toolCatalog.APIVersion,
+		)
 	}
 	contracts := make(map[string]ownerToolContract, len(toolCatalog.Spec.Contracts))
 	for _, contract := range toolCatalog.Spec.Contracts {
@@ -384,14 +429,27 @@ func loadOwner(directory string) (*ownerPackage, error) {
 		return nil, err
 	}
 
+	// The receipt Schema id is publication-versioned: v1alpha4 used the v1alpha4
+	// identity and Owner 1.6.0 uses the frozen `/2` v2 identity. Accept exactly the
+	// identity the publication declares; never alias one onto the other.
 	receiptIdentity := ""
-	if document, ok := documents["urn:openamsm:mas:v1alpha4:mutation-receipt"]; ok {
+	for _, receiptSchemaID := range []string{
+		"urn:openamsm:mas:v2:mutation-receipt",
+		"urn:openamsm:mas:v1alpha4:mutation-receipt",
+	} {
+		document, ok := documents[receiptSchemaID]
+		if !ok {
+			continue
+		}
 		if object, ok := document.(map[string]any); ok {
 			if properties, ok := object["properties"].(map[string]any); ok {
 				if schemaVersion, ok := properties["schemaVersion"].(map[string]any); ok {
 					receiptIdentity, _ = schemaVersion["const"].(string)
 				}
 			}
+		}
+		if receiptIdentity != "" {
+			break
 		}
 	}
 
@@ -409,10 +467,12 @@ func loadOwner(directory string) (*ownerPackage, error) {
 	if receiptIdentity == "" {
 		return nil, fmt.Errorf("runtimebindings: Owner receipt Schema has no schemaVersion identity")
 	}
-	if len(contracts) != len(manifest.Operations) {
+	// The ToolCatalog lists a contract for every operation the publication
+	// defines, including internal-only ones that the public operations list omits.
+	if len(contracts) != len(manifest.Operations)+len(manifest.InternalOnly) {
 		return nil, fmt.Errorf(
-			"runtimebindings: Owner ToolCatalog declares %d contracts for %d manifest operations",
-			len(contracts), len(manifest.Operations),
+			"runtimebindings: Owner ToolCatalog declares %d contracts for %d public + %d internal-only operations",
+			len(contracts), len(manifest.Operations), len(manifest.InternalOnly),
 		)
 	}
 	for _, operation := range manifest.Operations {
@@ -524,14 +584,15 @@ func (r *schemaRegistry) exportFiles() ([]GeneratedFile, error) {
 }
 
 func ownerSchemaIdentity(reference string) (string, bool) {
-	if !strings.HasPrefix(reference, ownerCallablePrefix) {
+	if _, ok := matchOwnerExportPrefix(reference); !ok {
 		return "", false
 	}
 	return reference, true
 }
 
 func pathForSchemaIdentity(identity string) string {
-	slug := strings.TrimPrefix(identity, ownerCallablePrefix)
+	prefix, _ := matchOwnerExportPrefix(identity)
+	slug := strings.TrimPrefix(identity, prefix)
 	kind := ""
 	switch {
 	case strings.HasSuffix(slug, schemaIDSuffixIn):
@@ -552,20 +613,22 @@ func pathForSchemaIdentity(identity string) string {
 func inlineOwnerRefs(owner *ownerPackage, value any, visiting map[string]bool) (any, error) {
 	switch typed := value.(type) {
 	case map[string]any:
-		if reference, ok := typed["$ref"].(string); ok && strings.HasPrefix(reference, ownerCallablePrefix) {
-			if visiting[reference] {
-				return nil, fmt.Errorf("runtimebindings: Owner Schema reference cycle at %q", reference)
+		if reference, ok := typed["$ref"].(string); ok {
+			if _, isOwnerRef := matchOwnerExportPrefix(reference); isOwnerRef {
+				if visiting[reference] {
+					return nil, fmt.Errorf("runtimebindings: Owner Schema reference cycle at %q", reference)
+				}
+				target, ok := owner.SchemaDocuments[reference]
+				if !ok {
+					return nil, fmt.Errorf("runtimebindings: Owner Schema reference %q does not resolve", reference)
+				}
+				next := make(map[string]bool, len(visiting)+1)
+				for key := range visiting {
+					next[key] = true
+				}
+				next[reference] = true
+				return inlineOwnerRefs(owner, target, next)
 			}
-			target, ok := owner.SchemaDocuments[reference]
-			if !ok {
-				return nil, fmt.Errorf("runtimebindings: Owner Schema reference %q does not resolve", reference)
-			}
-			next := make(map[string]bool, len(visiting)+1)
-			for key := range visiting {
-				next[key] = true
-			}
-			next[reference] = true
-			return inlineOwnerRefs(owner, target, next)
 		}
 		result := make(map[string]any, len(typed))
 		for key, child := range typed {
@@ -588,5 +651,33 @@ func inlineOwnerRefs(owner *ownerPackage, value any, visiting map[string]bool) (
 		return result, nil
 	default:
 		return value, nil
+	}
+}
+
+// Supported Owner publication identities. The historical v1alpha4 layout and the
+// frozen Owner 1.6.0 `/2` layout are accepted by exact name only; nothing is
+// aliased, and no Callable or Capability identity is synthesised across them.
+const (
+	capabilityContractsAPIVersionV1Alpha4 = "connectionagent.io/capability-contracts/v1alpha4"
+	capabilityContractsAPIVersion2        = "connectionagent.io/capability-contracts/2"
+	toolCatalogAPIVersionV1Alpha4         = "connectionagent.io/toolcatalog/v1alpha4"
+	toolCatalogAPIVersion2                = "connectionagent.io/toolcatalog/2"
+)
+
+func supportedCapabilityContractsAPIVersion(version string) bool {
+	switch version {
+	case capabilityContractsAPIVersionV1Alpha4, capabilityContractsAPIVersion2:
+		return true
+	default:
+		return false
+	}
+}
+
+func supportedToolCatalogAPIVersion(version string) bool {
+	switch version {
+	case toolCatalogAPIVersionV1Alpha4, toolCatalogAPIVersion2:
+		return true
+	default:
+		return false
 	}
 }

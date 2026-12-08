@@ -1,0 +1,13 @@
+run_utc=2026-12-08T07:18:43Z
+provider_head=919ceac73de34484accffdf46f85145a3f30f7ff
+provider_bin=/tmp/provider-live/ca-client-tools-fixed
+receipts_dir=/tmp/provider-live/receipts-live
+mas_origin=http://10.30.20.4:7777
+orch_token=<redacted>
+query_token=<redacted>
+deployment_id=urn:connectionagent:deployment:ac-lab
+owner_instance_id=urn:openamsm:owner-instance:smf-local-wsl
+original_invocation_id=occ-provider-live-upn-modify-qos-delta-final-01
+scope=imsi-999700000000001 psi=6
+envroot=/tmp/env-main
+go=go version go1.26.8 linux/amd64

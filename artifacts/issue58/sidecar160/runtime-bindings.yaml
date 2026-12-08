@@ -1,0 +1,2753 @@
+apiVersion: ca.tool-provider-runtime-bindings/v1
+providerId: ca-client-tools.sbi
+providerVersion: 3.0.0
+ownerContract:
+    stableId: urn:openamsm:mas:tool-contracts
+    version: 1.6.0
+    publicationDigest: sha256:630e8206157344b21fc42cb58dc4322f3c6fc5da4b8ed99fd743f2b8eefa061b
+    manifestDigest: sha256:8fa47d2b9b0e8ac67540ff7c8411415fad11efaaa21f5f5a94e1c69a96e488a5
+    operations: 23
+files:
+    - path: runtime/schemas/ca-create-charging.input.schema.json
+      sha256: sha256:bdf71ac8aad60994944cba79ccbdf40afc1b6e652d9693c182da66608e28ca2a
+    - path: runtime/schemas/ca-create-charging.output.schema.json
+      sha256: sha256:32aca2aea193dcf7020edeb854d7b28c6aa0c472bd57d9597d51dde1f86601e5
+    - path: runtime/schemas/iam-allocate-address.input.schema.json
+      sha256: sha256:56a3aef87a3c64153739183a00e6aef3a051a5bf30250bbca0e860d759730e23
+    - path: runtime/schemas/iam-allocate-address.output.schema.json
+      sha256: sha256:8e224247046fee8cdd1c8d5da660475cf31f6866289a8626db57c6d29fee658a
+    - path: runtime/schemas/mas-receipt-query.input.schema.json
+      sha256: sha256:b7a51955dce2895e53ff8005c7beafbdabf32daea1ee195a86fcbe313e63d0a6
+    - path: runtime/schemas/mas-receipt-query.output.schema.json
+      sha256: sha256:beedf054259f82b583a8dfe29e3a5a0d6c14c7a9ad2588a0192308685fb363cc
+    - path: runtime/schemas/mutation-receipt.schema.json
+      sha256: sha256:f759875ef617ba53ab782c23579bd3874addac9a8779a8cbc39c2374b8f168b1
+    - path: runtime/schemas/pa-create-sm-policy.input.schema.json
+      sha256: sha256:b7249e6efd42f67797c3cb5d7c9bc8f6accd5c507d10a5a1cc54e324709e48ef
+    - path: runtime/schemas/pa-create-sm-policy.output.schema.json
+      sha256: sha256:95d7e09947750ae458bf5e2314236d890d00cb47838b7d0641dc1b0d0e570df8
+    - path: runtime/schemas/pa-delete-sm-policy-c.input.schema.json
+      sha256: sha256:c4a78902dfb3153e5645ebadbffc5069884dc99dfb3b452b6347a41be169917a
+    - path: runtime/schemas/pa-delete-sm-policy-c.output.schema.json
+      sha256: sha256:63a71539efe8be872437797ab276af62262c639674a0e1c2e46acf6290a0523c
+    - path: runtime/schemas/pa-update-sm-policy.input.schema.json
+      sha256: sha256:b6c0c5ad269fb1ce5aeaff0ac7e9e0fd8ece135dd756385fd3b39a3378192d75
+    - path: runtime/schemas/pa-update-sm-policy.output.schema.json
+      sha256: sha256:afbdf78397539bce205228eab074493830eedb97fef6ab7e9509cc9c85eebe03
+    - path: runtime/schemas/saa-secondary-auth.input.schema.json
+      sha256: sha256:a5f723829c4ca7ccd17623e6eca7009095f2bf34b90215cb97add1da4c22a29c
+    - path: runtime/schemas/saa-secondary-auth.output.schema.json
+      sha256: sha256:f1f617b7b70035b53b2ceb662697f4ed2b595089f0c882b9c941c8a20248dbb8
+    - path: runtime/schemas/sc-create-sm-context.input.schema.json
+      sha256: sha256:f22c154f4deb0abbbd284e2d7bc93f5c442cec82f53e9b2445de2c57026ffb38
+    - path: runtime/schemas/sc-create-sm-context.output.schema.json
+      sha256: sha256:c89a881dc219d08ab3c3cb6cebf093c04a33f1e83c366229bc41ec4563f1fe51
+    - path: runtime/schemas/sc-register-uecm.input.schema.json
+      sha256: sha256:05c3501df29141b69dd2e70666d0944a74554c3f49a3948ee47f4bd979a59ea0
+    - path: runtime/schemas/sc-register-uecm.output.schema.json
+      sha256: sha256:cdc85106b39a98db4b539a30d3cd9c093bd88b6b22fe4b77d27c6d2744bc572c
+    - path: runtime/schemas/sc-release-sm-context-c.input.schema.json
+      sha256: sha256:8e59321cafec97db7a34df4fb44f732b5b55cd2331fdf0188c9f2b30a3006406
+    - path: runtime/schemas/sc-release-sm-context-c.output.schema.json
+      sha256: sha256:cee67940a12e32dc0d4b0cc51cc0844f2632fe6a559c00879e016ed94d159d21
+    - path: runtime/schemas/sc-validate-subscription.input.schema.json
+      sha256: sha256:a86b321ad2c0bae7226d5f57f46ec9ad1ea034c847c6061760e501f6051eca37
+    - path: runtime/schemas/sc-validate-subscription.output.schema.json
+      sha256: sha256:22778d7967d40bc7b89fa265a4ba22ee98b84b0b398093ae5e4834fc93320d4e
+    - path: runtime/schemas/se-emit-events.input.schema.json
+      sha256: sha256:b4a03a8e88172e0db2fba54153fedf264c9bc3c140d774c39fcc747e60d50c9c
+    - path: runtime/schemas/se-emit-events.output.schema.json
+      sha256: sha256:5ac966d9a3c00990978197c3b329a0d1c4b043a3ffa81ed1a0174e1852383ef7
+    - path: runtime/schemas/se-emit-release-event-c.input.schema.json
+      sha256: sha256:a6f66f4d43bff20a1c9b7f3b8c80315bfcb8790cbbfd03cfed53231f726dc463
+    - path: runtime/schemas/se-emit-release-event-c.output.schema.json
+      sha256: sha256:327d0e47af9721562d10fa9fbfe312099a2b78e3babeca1ad45e2f1afcd11527
+    - path: runtime/schemas/ssm-build-release-command.input.schema.json
+      sha256: sha256:287d6b10927883af0484b026c5dedfc62c391f8cc8a32ccb0c5cf68418a2d51c
+    - path: runtime/schemas/ssm-build-release-command.output.schema.json
+      sha256: sha256:ec1bb19adb8dc21d94513965fa4370ed2e73e8896f302708b7fb7645cc39b22a
+    - path: runtime/schemas/ssm-release-confirm-n1.input.schema.json
+      sha256: sha256:acca7a971e2d6893c2705614399d7a2658ca28adaa64f6ad0ebed0911436a84b
+    - path: runtime/schemas/ssm-release-confirm-n1.output.schema.json
+      sha256: sha256:340a4489868ae8b638ebf4850c38ed821313e2d37e1aa47c670d25993feee2ba
+    - path: runtime/schemas/ssm-release-confirm-n2.input.schema.json
+      sha256: sha256:fc5f5fb13a915ebc1bf316ffb979a2bd3e713295e41e43687d39ca5121ffc337
+    - path: runtime/schemas/ssm-release-confirm-n2.output.schema.json
+      sha256: sha256:1f2906d076acd87a07556c52f6975fb4cacfd5b0ec838e6266d9c5c8fa1b77d5
+    - path: runtime/schemas/ssm-signal-ue-an.input.schema.json
+      sha256: sha256:e93e9afda51a743236e5ea6e200d5aedfe1213df847bb3620e9d16b7b03e3a91
+    - path: runtime/schemas/ssm-signal-ue-an.output.schema.json
+      sha256: sha256:0bf8a4d664c81feb2366b89f4740e8a6d7b94597de001af9f10c5b30fb619973
+    - path: runtime/schemas/upn-create-up-session.input.schema.json
+      sha256: sha256:8897834a35aa5ed870c3ef6f0684413b264cb5189247bc3cefff09b015ea6149
+    - path: runtime/schemas/upn-create-up-session.output.schema.json
+      sha256: sha256:91aaf467c24260ba4d9fe5af5df119b7bd20942e04bd8e1bae3c939b22d88d8f
+    - path: runtime/schemas/upn-delete-up-session.input.schema.json
+      sha256: sha256:f33e9a7cf0af2ee465f1a674fda46d2d74b6e759a3d89c8612ce6b15d295209f
+    - path: runtime/schemas/upn-delete-up-session.output.schema.json
+      sha256: sha256:f44d27324f153388e10baf9f3cee0bb5c8847cfc53d9b3c5c7689f89c9a024d0
+    - path: runtime/schemas/upn-modify-qos-delta.input.schema.json
+      sha256: sha256:65a6c9598057db5164caaacfee64eb1eaa340b2c106bf6a6d1fa9d281676c400
+    - path: runtime/schemas/upn-modify-qos-delta.output.schema.json
+      sha256: sha256:ab37547fc0ef309be9d615e5c84ab1696da72ca141f36f28bc58585edbac4b7b
+    - path: runtime/schemas/upn-modify-up-session.input.schema.json
+      sha256: sha256:6a686e1897c9679519c690c2c0642a96e8efc64fedd93a93ba0629884c5ed299
+    - path: runtime/schemas/upn-modify-up-session.output.schema.json
+      sha256: sha256:8203d65cfbc571a8f994edecfbeee98c8a3033b2708d4e81679f4ef239c5affe
+    - path: runtime/schemas/ups-decide-anchor.input.schema.json
+      sha256: sha256:1f8345ba4724556e29c42864d0c6c89b798dc9dd4f2b6492187e126aa3db12e5
+    - path: runtime/schemas/ups-decide-anchor.output.schema.json
+      sha256: sha256:1c060aeb00404e8c695443b580e178c8c27e403779d1e6a4f551f255ccbe9556
+bindings:
+    - runtimeBindingId: ca-create-charging
+      runtimeOperationId: CA.CREATE_CHARGING
+      backendOperationId: openamsm.smf.mas.ca.create_charging
+      ownerCallableId: CA.CREATE_CHARGING
+      effect: MUTATION
+      capabilityId: mas.ca.charging.create
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ca-create-charging.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ca-create-charging.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: CA
+                - field: operation.op
+                  source: LITERAL
+                  value: CREATE_CHARGING
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s7
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: iam-allocate-address
+      runtimeOperationId: IAM.ALLOCATE_ADDRESS
+      backendOperationId: openamsm.smf.mas.iam.allocate_address
+      ownerCallableId: IAM.ALLOCATE_ADDRESS
+      effect: MUTATION
+      capabilityId: mas.iam.address.allocate
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/iam-allocate-address.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/iam-allocate-address.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: IAM
+                - field: operation.op
+                  source: LITERAL
+                  value: ALLOCATE_ADDRESS
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s5
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: mas-receipt-query
+      runtimeOperationId: MAS.RECEIPT_QUERY
+      backendOperationId: openamsm.smf.mas.receipt.query
+      ownerCallableId: MAS.RECEIPT_QUERY
+      effect: READ
+      capabilityId: mas.receipt.query
+      ownerOutcomes: []
+      inputSchema:
+        $ref: runtime/schemas/mas-receipt-query.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/mas-receipt-query.output.schema.json
+      hostInvocation: null
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: OUTPUTS
+    - runtimeBindingId: pa-create-sm-policy
+      runtimeOperationId: PA.CREATE_SM_POLICY
+      backendOperationId: openamsm.smf.mas.pa.create_sm_policy
+      ownerCallableId: PA.CREATE_SM_POLICY
+      effect: MUTATION
+      capabilityId: mas.pa.sm.policy.create
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/pa-create-sm-policy.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/pa-create-sm-policy.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: PA
+                - field: operation.op
+                  source: LITERAL
+                  value: CREATE_SM_POLICY
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s3p
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: pa-delete-sm-policy-c
+      runtimeOperationId: PA.DELETE_SM_POLICY_C
+      backendOperationId: openamsm.smf.mas.pa.delete_sm_policy_c
+      ownerCallableId: PA.DELETE_SM_POLICY_C
+      effect: MUTATION
+      capabilityId: mas.pa.sm.policy.delete
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/pa-delete-sm-policy-c.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/pa-delete-sm-policy-c.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: PA
+                - field: operation.op
+                  source: LITERAL
+                  value: DELETE_SM_POLICY
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-pa
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: pa-update-sm-policy
+      runtimeOperationId: PA.UPDATE_SM_POLICY
+      backendOperationId: openamsm.smf.mas.pa.update_sm_policy
+      ownerCallableId: PA.UPDATE_SM_POLICY
+      effect: MUTATION
+      capabilityId: mas.pa.sm.policy.update
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/pa-update-sm-policy.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/pa-update-sm-policy.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: PA
+                - field: operation.op
+                  source: LITERAL
+                  value: UPDATE_SM_POLICY
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s6u
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: saa-secondary-auth
+      runtimeOperationId: SAA.SECONDARY_AUTH
+      backendOperationId: openamsm.smf.mas.saa.secondary_auth
+      ownerCallableId: SAA.SECONDARY_AUTH
+      effect: MUTATION
+      capabilityId: mas.saa.secondary.auth
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/saa-secondary-auth.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/saa-secondary-auth.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SAA
+                - field: operation.op
+                  source: LITERAL
+                  value: SECONDARY_AUTH
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s2
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: sc-create-sm-context
+      runtimeOperationId: SC.CREATE_SM_CONTEXT
+      backendOperationId: openamsm.smf.mas.sc.create_sm_context
+      ownerCallableId: SC.CREATE_SM_CONTEXT
+      effect: MUTATION
+      capabilityId: mas.sc.context.create
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/sc-create-sm-context.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/sc-create-sm-context.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SC
+                - field: operation.op
+                  source: LITERAL
+                  value: CREATE_SM_CONTEXT
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s3
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: sc-register-uecm
+      runtimeOperationId: SC.REGISTER_UECM
+      backendOperationId: openamsm.smf.mas.sc.register_uecm
+      ownerCallableId: SC.REGISTER_UECM
+      effect: MUTATION
+      capabilityId: mas.sc.uecm.register
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/sc-register-uecm.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/sc-register-uecm.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SC
+                - field: operation.op
+                  source: LITERAL
+                  value: REGISTER_UECM
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s3r
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: sc-release-sm-context-c
+      runtimeOperationId: SC.RELEASE_SM_CONTEXT_C
+      backendOperationId: openamsm.smf.mas.sc.release_sm_context_c
+      ownerCallableId: SC.RELEASE_SM_CONTEXT_C
+      effect: MUTATION
+      capabilityId: mas.sc.context.release
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/sc-release-sm-context-c.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/sc-release-sm-context-c.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SC
+                - field: operation.op
+                  source: LITERAL
+                  value: RELEASE_SM_CONTEXT
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-sc
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: sc-validate-subscription
+      runtimeOperationId: SC.VALIDATE_SUBSCRIPTION
+      backendOperationId: openamsm.smf.mas.sc.validate_subscription
+      ownerCallableId: SC.VALIDATE_SUBSCRIPTION
+      effect: MUTATION
+      capabilityId: mas.sc.subscription.validate
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/sc-validate-subscription.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/sc-validate-subscription.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SC
+                - field: operation.op
+                  source: LITERAL
+                  value: VALIDATE_SUBSCRIPTION
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s1
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: se-emit-events
+      runtimeOperationId: SE.EMIT_EVENTS
+      backendOperationId: openamsm.smf.mas.se.emit_events
+      ownerCallableId: SE.EMIT_EVENTS
+      effect: MUTATION
+      capabilityId: mas.se.establishment-event.record
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/se-emit-events.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/se-emit-events.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SE
+                - field: operation.op
+                  source: LITERAL
+                  value: EMIT_EVENTS
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s13
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: se-emit-release-event-c
+      runtimeOperationId: SE.EMIT_RELEASE_EVENT_C
+      backendOperationId: openamsm.smf.mas.se.emit_release_event_c
+      ownerCallableId: SE.EMIT_RELEASE_EVENT_C
+      effect: MUTATION
+      capabilityId: mas.se.release-event-marker.write
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/se-emit-release-event-c.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/se-emit-release-event-c.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SE
+                - field: operation.op
+                  source: LITERAL
+                  value: EMIT_EVENTS
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-se
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: ssm-build-release-command
+      runtimeOperationId: SSM.BUILD_RELEASE_COMMAND
+      backendOperationId: openamsm.smf.mas.ssm.build_release_command
+      ownerCallableId: SSM.BUILD_RELEASE_COMMAND
+      effect: MUTATION
+      capabilityId: mas.ssm.n1.release.build
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ssm-build-release-command.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ssm-build-release-command.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments:
+        - name: release_txn
+          source: PRIVATE_MATERIAL
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SSM
+                - field: operation.op
+                  source: LITERAL
+                  value: SIGNAL_UE_AN
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-build
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: ssm-release-confirm-n1
+      runtimeOperationId: SSM.RELEASE_CONFIRM_N1
+      backendOperationId: openamsm.smf.mas.ssm.release_confirm_n1
+      ownerCallableId: SSM.RELEASE_CONFIRM_N1
+      effect: MUTATION
+      capabilityId: mas.ssm.n1.release.confirm.n1
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ssm-release-confirm-n1.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ssm-release-confirm-n1.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SSM
+                - field: operation.op
+                  source: LITERAL
+                  value: SIGNAL_UE_AN
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-confirm-n1
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: ssm-release-confirm-n2
+      runtimeOperationId: SSM.RELEASE_CONFIRM_N2
+      backendOperationId: openamsm.smf.mas.ssm.release_confirm_n2
+      ownerCallableId: SSM.RELEASE_CONFIRM_N2
+      effect: MUTATION
+      capabilityId: mas.ssm.n1.release.confirm.n2
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ssm-release-confirm-n2.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ssm-release-confirm-n2.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SSM
+                - field: operation.op
+                  source: LITERAL
+                  value: SIGNAL_UE_AN
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r-confirm-n2
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: ssm-signal-ue-an
+      runtimeOperationId: SSM.SIGNAL_UE_AN
+      backendOperationId: openamsm.smf.mas.ssm.signal_ue_an
+      ownerCallableId: SSM.SIGNAL_UE_AN
+      effect: MUTATION
+      capabilityId: mas.ssm.ue.an.signal
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ssm-signal-ue-an.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ssm-signal-ue-an.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: SSM
+                - field: operation.op
+                  source: LITERAL
+                  value: SIGNAL_UE_AN
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s10
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: upn-create-up-session
+      runtimeOperationId: UPN.CREATE_UP_SESSION
+      backendOperationId: openamsm.smf.mas.upn.create_up_session
+      ownerCallableId: UPN.CREATE_UP_SESSION
+      effect: MUTATION
+      capabilityId: mas.upn.up.session.create
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/upn-create-up-session.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/upn-create-up-session.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: UPN
+                - field: operation.op
+                  source: LITERAL
+                  value: CREATE_UP_SESSION
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s8
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: upn-delete-up-session
+      runtimeOperationId: UPN.DELETE_UP_SESSION
+      backendOperationId: openamsm.smf.mas.upn.delete_up_session
+      ownerCallableId: UPN.DELETE_UP_SESSION
+      effect: MUTATION
+      capabilityId: mas.upn.up.session.delete
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/upn-delete-up-session.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/upn-delete-up-session.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: UPN
+                - field: operation.op
+                  source: LITERAL
+                  value: DELETE_UP_SESSION
+                - field: operation.stepId
+                  source: LITERAL
+                  value: r2
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: upn-modify-qos-delta
+      runtimeOperationId: UPN.MODIFY_QOS_DELTA
+      backendOperationId: openamsm.smf.mas.upn.modify_qos_delta
+      ownerCallableId: UPN.MODIFY_QOS_DELTA
+      effect: MUTATION
+      capabilityId: mas.upn.up.qos.delta
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/upn-modify-qos-delta.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/upn-modify-qos-delta.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: UPN
+                - field: operation.op
+                  source: LITERAL
+                  value: MODIFY_UP_SESSION
+                - field: operation.stepId
+                  source: LITERAL
+                  value: c-apply
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: upn-modify-up-session
+      runtimeOperationId: UPN.MODIFY_UP_SESSION
+      backendOperationId: openamsm.smf.mas.upn.modify_up_session
+      ownerCallableId: UPN.MODIFY_UP_SESSION
+      effect: MUTATION
+      capabilityId: mas.upn.up.session.modify
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/upn-modify-up-session.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/upn-modify-up-session.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: UPN
+                - field: operation.op
+                  source: LITERAL
+                  value: MODIFY_UP_SESSION
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s11
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+    - runtimeBindingId: ups-decide-anchor
+      runtimeOperationId: UPS.DECIDE_ANCHOR
+      backendOperationId: openamsm.smf.mas.ups.decide_anchor
+      ownerCallableId: UPS.DECIDE_ANCHOR
+      effect: MUTATION
+      capabilityId: mas.ups.anchor.decide
+      ownerOutcomes:
+        - SUCCEEDED
+        - FAILED
+        - NOT_COMMITTED
+      inputSchema:
+        $ref: runtime/schemas/ups-decide-anchor.input.schema.json
+      outputSchema:
+        $ref: runtime/schemas/ups-decide-anchor.output.schema.json
+      hostInvocation:
+        version: openamsm.mas-host-invocation/v1
+        arguments:
+            - argument: ue_identity
+              scopeField: supi
+            - argument: psi
+              scopeField: psi
+        fields:
+            - name: deploymentId
+              source: HOST_CONTEXT
+              required: true
+            - name: ownerInstanceId
+              source: HOST_CONTEXT
+              required: true
+            - name: originalInvocationId
+              source: DERIVED_ORIGINAL_INVOCATION_ID
+              required: true
+            - name: sessionRef
+              source: HOST_CONTEXT
+              required: true
+            - name: supi
+              source: HOST_CONTEXT
+              required: true
+            - name: psi
+              source: HOST_CONTEXT
+              required: true
+              type: integer
+              minimum: 1
+              maximum: 15
+            - name: smContextRef
+              source: HOST_CONTEXT
+              required: false
+      privateArguments: []
+      observation:
+        envelopePath: response.observation
+        codeField: code
+        outputsField: outputs
+        outcomes:
+            ACL_DENIED: DENIED
+            CANCELED: UNKNOWN
+            INVALID_RESPONSE: UNKNOWN
+            OWNER_ERROR: UNKNOWN
+            OWNER_TIMEOUT: UNKNOWN
+            TIMEOUT: UNKNOWN
+            TRANSPORT_ERROR: UNKNOWN
+            WIRE_OK: RECEIPT
+      commitProof:
+        mode: OWNER_RECEIPT
+        receiptSchema:
+            $ref: runtime/schemas/mutation-receipt.schema.json
+        receipt:
+            path: receipt
+            schemaVersionField: schemaVersion
+            schemaVersion: openamsm.mas-mutation-receipt/v1
+            invocationIdField: originalInvocationId
+            stateField: state
+            states:
+                COMMITTED: COMMITTED
+                NOT_COMMITTED: NOT_COMMITTED
+                UNKNOWN: UNKNOWN
+            bindings:
+                - field: operation.callable
+                  source: RUNTIME_OPERATION_ID
+                - field: operation.mas
+                  source: LITERAL
+                  value: UPS
+                - field: operation.op
+                  source: LITERAL
+                  value: DECIDE_ANCHOR
+                - field: operation.stepId
+                  source: LITERAL
+                  value: s4
+                - field: owner.deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: owner.instanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: scope.supi
+                  source: HOST_SCOPE
+                  hostScopeField: supi
+                - field: scope.psi
+                  source: HOST_SCOPE
+                  hostScopeField: psi
+            commit:
+                path: commit
+                stateField: commitState
+                committedValue: COMMITTED
+                invocationIdField: originalInvocationId
+        reconcile:
+            bindingId: mas-reconcile
+            arguments:
+                - field: originalInvocationId
+                  source: ORIGINAL_INVOCATION_ID
+                - field: deploymentId
+                  source: HOST_SCOPE
+                  hostScopeField: deploymentId
+                - field: ownerInstanceId
+                  source: HOST_SCOPE
+                  hostScopeField: ownerInstanceId
+                - field: operator
+                  source: LITERAL
+                  value: ca-agent-host
+                - field: reason
+                  source: LITERAL
+                  value: exact-original reconcile
+            decision:
+                path: response.decision
+                resolvedField: resolved
+                stateField: state
+                receiptPath: receipt
+

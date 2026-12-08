@@ -173,20 +173,22 @@ jobs:
           "${RUNNER_TEMP}/ca-client-tools-release" verify \
             --out "${RUNNER_TEMP}/release" \
             --version "${version_number}" --provider-version "${version_number}"
-      - name: Assert the native `/2` generated release layout
+      - name: Assert the `/2` generated release layout
         shell: bash
         run: |
           set -euo pipefail
           release_dir="${RUNNER_TEMP}/release"
-          # The native `/2` generator emits exactly: interface/ (package.json +
-          # schemas), provider.yaml and runtime-bindings.yaml. The runtime
-          # bindings reference the public `interface/schemas/*` files, so a
-          # separate `runtime/` tree must no longer exist. Fail closed if the
-          # generator shape drifts from what the release staging expects.
+          # The generator emits exactly: interface/ (package.json + public
+          # schemas), provider.yaml, runtime-bindings.yaml and the private
+          # runtime/schemas/ exports that the Owner-contract v1 sidecar
+          # references. The standalone Interface Package ZIP must never contain
+          # the private runtime/ tree. Fail closed if the generated shape drifts
+          # from what the release staging expects.
           test -f "${release_dir}/interface/package.json"
           test -f "${release_dir}/provider.yaml"
           test -f "${release_dir}/runtime-bindings.yaml"
-          unexpected="$(find "${release_dir}" -mindepth 1 -maxdepth 1 ! -name interface ! -name provider.yaml ! -name runtime-bindings.yaml -print)"
+          test -f "${release_dir}/runtime/schemas/mutation-receipt.schema.json"
+          unexpected="$(find "${release_dir}" -mindepth 1 -maxdepth 1 ! -name interface ! -name provider.yaml ! -name runtime-bindings.yaml ! -name runtime -print)"
           if [[ -n "${unexpected}" ]]; then
             echo "::error::unexpected generated release entry: ${unexpected}"
             exit 1
@@ -245,14 +247,16 @@ jobs:
             cp README.md CHANGELOG.md "$stage/"
             cp "${release_dir}/provider.yaml" "$stage/"
             cp "${release_dir}/runtime-bindings.yaml" "$stage/"
+            cp -R "${release_dir}/runtime" "$stage/runtime"
             cp -R "${release_dir}/interface" "$stage/interface"
 
-            # The packaged interface and runtime binding must be byte-identical
-            # to the one canonical generation, and the binary identity/version/
-            # catalog digest must agree with provider.yaml.
+            # The packaged interface and runtime binding closure must be
+            # byte-identical to the one canonical generation, and the binary
+            # identity/version/catalog digest must agree with provider.yaml.
             "${generator}" verify --out "$stage" \
               --version "${version_number}" --provider-version "${version_number}"
             diff -r "${release_dir}/interface" "$stage/interface"
+            diff -r "${release_dir}/runtime" "$stage/runtime"
             cmp "${release_dir}/provider.yaml" "$stage/provider.yaml"
             cmp "${release_dir}/runtime-bindings.yaml" "$stage/runtime-bindings.yaml"
 
@@ -292,6 +296,7 @@ jobs:
             esac
             package_root="$(find "$check_dir" -mindepth 1 -maxdepth 1 -type d -print -quit)"
             diff -r "${release_dir}/interface" "${package_root}/interface"
+            diff -r "${release_dir}/runtime" "${package_root}/runtime"
             cmp "${release_dir}/provider.yaml" "${package_root}/provider.yaml"
             cmp "${release_dir}/runtime-bindings.yaml" "${package_root}/runtime-bindings.yaml"
             "${generator}" verify --out "$package_root" \

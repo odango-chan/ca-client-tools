@@ -1,0 +1,67 @@
+[INFO] host: os=linux cpu=x86_64 environment=wsl2 description=wsl2/x86_64
+[INFO] kernel: Linux release 6.18.58.1-microsoft-standard-WSL2
+[PASS] environment: WSL2 Ubuntu
+[PASS] architecture: x86_64
+[PASS] distribution: Ubuntu 26.04 LTS 26.04
+[PASS] repository filesystem: Linux filesystem (tmpfs)
+[PASS] command: git
+[PASS] command: curl
+[PASS] command: tar
+[PASS] command: sha256sum
+[PASS] command: cc
+[PASS] command: c++
+[PASS] command: pkg-config
+[PASS] command: ip
+[PASS] command: python3
+[PASS] command: meson
+[PASS] command: ninja
+[PASS] command: patch
+[PASS] Python YAML parser: available (6.0.3)
+[PASS] sudo: available
+[NOT_APPLICABLE] Homebrew pkg-config dependency set: only used on macOS
+[PASS] user-plane tunnel: creatable (UPF can open the native tun/utun device)
+[PASS] loopback: available
+[PASS] iproute2: link and route queries work
+[PASS] IPv4 forwarding: enabled
+[PASS] SCTP: kernel protocol and socket creation available
+[PASS] systemd: running (optional; not required by this CLI)
+[WARN] MongoDB: binary missing (runtime start requires a reachable MongoDB)
+[PASS] upstream: OpenAMSM 2.8.0 (c27e1761ae09957a474cc2b0208d227cde64aabf)
+[PASS] archive SHA256 recorded: 6b61b330c15e01464039fed3b916507f94f760303fb8aeedf9b9a8bfa380547f
+[PASS] normalized tree SHA256: 7dfe5a3db4d4bc920bfaa7b844b80336698f90f6c7086b060b93afa4c8556c8d
+[INFO] host network provisioning plan:
+[INFO]   ip addr add 10.30.20.10/32 dev lo
+[INFO]   ip addr add 10.30.20.11/32 dev lo
+[INFO]   ip addr add 10.30.20.12/32 dev lo
+[INFO]   ip addr add 10.30.20.13/32 dev lo
+[INFO]   ip addr add 10.30.20.14/32 dev lo
+[INFO]   ip addr add 10.30.20.15/32 dev lo
+[INFO]   ip addr add 10.30.20.20/32 dev lo
+[INFO]   ip addr add 10.30.20.4/32 dev lo
+[INFO]   ip addr add 10.30.20.5/32 dev lo
+[INFO]   ip addr add 10.30.20.7/32 dev lo
+[INFO]   ip addr add 10.30.20.200/32 dev lo
+[INFO] applying: ip addr add 10.30.20.10/32 dev lo
+[INFO] applying: ip addr add 10.30.20.11/32 dev lo
+[INFO] applying: ip addr add 10.30.20.12/32 dev lo
+[INFO] applying: ip addr add 10.30.20.13/32 dev lo
+[INFO] applying: ip addr add 10.30.20.14/32 dev lo
+[INFO] applying: ip addr add 10.30.20.15/32 dev lo
+[INFO] applying: ip addr add 10.30.20.20/32 dev lo
+[INFO] applying: ip addr add 10.30.20.4/32 dev lo
+[INFO] applying: ip addr add 10.30.20.5/32 dev lo
+[INFO] applying: ip addr add 10.30.20.7/32 dev lo
+[INFO] applying: ip addr add 10.30.20.200/32 dev lo
+[PASS] host network applied and journaled for rollback: 10.30.20.10, 10.30.20.11, 10.30.20.12, 10.30.20.13, 10.30.20.14, 10.30.20.15, 10.30.20.20, 10.30.20.4, 10.30.20.5, 10.30.20.7, 10.30.20.200
+[PASS] started nrf pid=669586
+[PASS] started scp pid=669588
+[PASS] started ausf pid=669590
+[PASS] started udm pid=669592
+[PASS] started udr pid=669594
+[PASS] started pcf pid=669597
+[PASS] started nssf pid=669600
+[PASS] started bsf pid=669602
+[PASS] started amf pid=669604
+[PASS] started smf pid=669606
+[PASS] started upf pid=669644
+[PASS] full-5gc processes started for profile local; SCP is required

@@ -1,0 +1,347 @@
+[
+  {
+    "label": "initialize",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-initialize-001",
+      "method": "initialize",
+      "params": {
+        "hostInstanceId": "host-provider-live-20261208",
+        "providerInstanceId": "provider-live-20261208",
+        "limits": {
+          "maxFrameBytes": 8388608,
+          "maxInFlight": 8,
+          "maxCallDurationMs": 30000
+        }
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-initialize-001",
+      "ok": true,
+      "result": {
+        "backendBindingCatalogDigest": "sha256:fc61d50706e76d36929cd340bd9e0099ccee3d68fa1fc9d598aa99f76f9432b9",
+        "buildDigest": "sha256:a3409607a081340936fba3c86636deb812be6dbdf0a78392ca33050202efbc46",
+        "catalogVersion": "3",
+        "limits": {
+          "maxCallDurationMs": 30000,
+          "maxFrameBytes": 8388608,
+          "maxInFlight": 8
+        },
+        "providerId": "ca-client-tools.sbi",
+        "providerVersion": "1.1.0-dev"
+      }
+    },
+    "at": "2026-12-08T04:28:31Z"
+  },
+  {
+    "label": "catalog",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-catalog-002",
+      "method": "catalog",
+      "params": {
+        "backendOperationIds": [
+          "openamsm.smf.mas.context.read",
+          "openamsm.smf.mas.receipt.query",
+          "openamsm.smf.mas.upn.modify_qos_delta",
+          "openamsm.smf.mas.upn.delete_up_session"
+        ]
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-catalog-002",
+      "ok": true,
+      "result": {
+        "bindings": [
+          {
+            "arguments": [
+              {
+                "name": "supi",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "maximum": 255,
+                "minimum": 0,
+                "name": "pduSessionId",
+                "required": true,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "sc",
+                  "pa",
+                  "upn",
+                  "ssm",
+                  "iam",
+                  "ups",
+                  "ca",
+                  "saa"
+                ],
+                "name": "contextKind",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "backendOperationId": "openamsm.smf.mas.context.read",
+            "effect": "READ",
+            "request": {
+              "mediaType": "application/json"
+            },
+            "response": {
+              "mediaTypes": [
+                "application/json"
+              ]
+            },
+            "source": {
+              "operationId": "queryMasContext",
+              "sourceId": "openamsm-mas-context-openapi"
+            }
+          },
+          {
+            "arguments": [
+              {
+                "name": "originalInvocationId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "deploymentId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "ownerInstanceId",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "backendOperationId": "openamsm.smf.mas.receipt.query",
+            "effect": "READ",
+            "request": {
+              "mediaType": "application/json"
+            },
+            "response": {
+              "mediaTypes": [
+                "application/json"
+              ]
+            },
+            "source": {
+              "operationId": "MAS.RECEIPT_QUERY",
+              "sourceId": "openamsm-mas-orchestration-openapi"
+            }
+          },
+          {
+            "arguments": [
+              {
+                "name": "ue_identity",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "psi",
+                "required": true,
+                "type": "integer"
+              },
+              {
+                "name": "qos_flows_delta",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "qfi",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "five_qi",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "gfbr_ul",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "gfbr_dl",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "mfbr_ul",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "mfbr_dl",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "backendOperationId": "openamsm.smf.mas.upn.modify_qos_delta",
+            "effect": "MUTATION",
+            "request": {
+              "mediaType": "application/json"
+            },
+            "response": {
+              "mediaTypes": [
+                "application/json"
+              ]
+            },
+            "source": {
+              "operationId": "UPN.MODIFY_QOS_DELTA",
+              "sourceId": "openamsm-mas-orchestration-openapi"
+            }
+          },
+          {
+            "arguments": [
+              {
+                "name": "ue_identity",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "psi",
+                "required": true,
+                "type": "integer"
+              },
+              {
+                "name": "trigger",
+                "required": true,
+                "type": "integer"
+              }
+            ],
+            "backendOperationId": "openamsm.smf.mas.upn.delete_up_session",
+            "effect": "MUTATION",
+            "request": {
+              "mediaType": "application/json"
+            },
+            "response": {
+              "mediaTypes": [
+                "application/json"
+              ]
+            },
+            "source": {
+              "operationId": "UPN.DELETE_UP_SESSION",
+              "sourceId": "openamsm-mas-orchestration-openapi"
+            }
+          }
+        ],
+        "catalogVersion": "3",
+        "supported": [
+          "openamsm.smf.mas.context.read",
+          "openamsm.smf.mas.receipt.query",
+          "openamsm.smf.mas.upn.modify_qos_delta",
+          "openamsm.smf.mas.upn.delete_up_session"
+        ],
+        "unsupported": []
+      }
+    },
+    "at": "2026-12-08T04:28:31Z"
+  },
+  {
+    "label": "upn-delete-up-session",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-upn-delete-up-session-003",
+      "method": "invoke",
+      "params": {
+        "backendOperationId": "openamsm.smf.mas.upn.delete_up_session",
+        "arguments": {
+          "ue_identity": "imsi-999700000000001",
+          "psi": 6,
+          "trigger": 1
+        },
+        "invocation": {
+          "invocationId": "runtime-upn-delete-up-session-20261208",
+          "producerInvocationId": "producer-upn-delete-up-session-20261208",
+          "deadline": "2026-12-08T04:30:01Z"
+        },
+        "hostInvocation": {
+          "version": "openamsm.mas-host-invocation/v1",
+          "deploymentId": "urn:connectionagent:deployment:ac-lab",
+          "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl",
+          "originalInvocationId": "occ-provider-live-upn-delete-up-session-final-01",
+          "sessionRef": "provider-live-session-20261208",
+          "smContextRef": "1",
+          "supi": "imsi-999700000000001",
+          "psi": 6
+        }
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-upn-delete-up-session-003",
+      "ok": true,
+      "result": {
+        "httpStatus": 200,
+        "response": {
+          "observation": {
+            "code": "WIRE_OK",
+            "httpStatus": 200,
+            "outputNames": [
+              "released"
+            ],
+            "outputs": {
+              "released": "1"
+            },
+            "receipt": {
+              "commit": {
+                "commitState": "COMMITTED",
+                "originalInvocationId": "occ-provider-live-upn-delete-up-session-final-01"
+              },
+              "commitBasis": "PFCP_DELETE",
+              "operation": {
+                "callable": "UPN.DELETE_UP_SESSION",
+                "effect": "MUTATION",
+                "mas": "UPN",
+                "op": "DELETE_UP_SESSION",
+                "stepId": "r2"
+              },
+              "originalInvocationId": "occ-provider-live-upn-delete-up-session-final-01",
+              "owner": {
+                "buildIdentity": "sha256:5837a9a097a7bf0b5116199f2f9f5e2ddca0e2c2ae7fc19f2fc1ee87b55fe35b",
+                "deploymentId": "urn:connectionagent:deployment:ac-lab",
+                "id": "openamsm.smf.mas",
+                "instanceId": "urn:openamsm:owner-instance:smf-local-wsl"
+              },
+              "phase": "TERMINAL",
+              "preparedAt": "2026-12-08T04:28:31.535648Z",
+              "receiptId": "sha256:9789163597217efdcbea31508dec6bf28cf88a1c36eec21cf2aa69cc60c7568b",
+              "resultDigest": "sha256:994c808fb910a3a96bdec53eab1a54beb2218a34557eb363f1959821d3a8e77e",
+              "schemaVersion": "openamsm.mas-mutation-receipt/v1",
+              "scope": {
+                "psi": 6,
+                "sessionGeneration": "0",
+                "sessionRef": "provider-live-session-20261208",
+                "smContextRef": "1",
+                "supi": "imsi-999700000000001"
+              },
+              "state": "COMMITTED",
+              "terminalAt": "2026-12-08T04:28:31.539045Z",
+              "transaction": {
+                "correlationId": "055d205aea787dd10f4bc1b449c87e4d9d768a0042cbfaf5c2b513e20305e53",
+                "frameEpoch": "0",
+                "n4Seid": "1653",
+                "policyAssocId": "1",
+                "releaseGeneration": "0",
+                "releaseTxn": null,
+                "upfId": "ipv4:10.30.20.7"
+              }
+            }
+          }
+        }
+      }
+    },
+    "at": "2026-12-08T04:28:31Z"
+  }
+]

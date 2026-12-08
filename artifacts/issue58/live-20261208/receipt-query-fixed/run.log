@@ -1,0 +1,78 @@
+2026-12-08T07:18:42Z === 0. pins ===
+dd92763665f22650713aef7323d3b7e95eb6b20e88210eb658de4a59c5f8b9ac  /tmp/provider-live/ca-client-tools-fixed
+2026-12-08T07:18:43Z === 1. reset lab, render identity-matched receipt profile ===
+[PASS] stopped upf pid=666507
+[PASS] stopped udr pid=666457
+[PASS] stopped udm pid=666455
+[PASS] stopped smf pid=666469
+[PASS] stopped scp pid=666451
+[PASS] stopped pcf pid=666460
+[PASS] stopped nssf pid=666463
+[PASS] stopped nrf pid=666449
+[PASS] stopped bsf pid=666465
+[PASS] stopped ausf pid=666453
+[PASS] stopped amf pid=666467
+[PASS] removed loopback alias 10.30.20.200
+[PASS] removed loopback alias 10.30.20.7
+[PASS] removed loopback alias 10.30.20.5
+[PASS] removed loopback alias 10.30.20.4
+[PASS] removed loopback alias 10.30.20.20
+[PASS] removed loopback alias 10.30.20.15
+[PASS] removed loopback alias 10.30.20.14
+[PASS] removed loopback alias 10.30.20.13
+[PASS] removed loopback alias 10.30.20.12
+[PASS] removed loopback alias 10.30.20.11
+[PASS] removed loopback alias 10.30.20.10
+[PASS] rendered 11 OpenAMSM config(s) to /tmp/env-main/.runtime/config/openamsm/local
+[PASS] profile local; SCP required; NRF=http://10.30.20.10:7777; SCP=http://10.30.20.200:7777
+[PASS] host wsl2/x86_64; address override=False
+[PASS] full-5gc configuration manifest: /tmp/env-main/.runtime/config/openamsm/local/manifest.json
+smf.yaml: orchestration overlay written (inserted)
+2026-12-08T07:18:47Z === 2. start the real Owner with the canonical durable receipts ===
+2026-12-08T07:18:58Z === 3. fixed Provider: initialize, catalog, MAS.RECEIPT_QUERY ===
+{
+  "verdict": "FAIL",
+  "failedChecks": [
+    "wire_scope_arguments_accepted",
+    "provider_catalog_declares_scope_arguments",
+    "owner_receipt_returned",
+    "owner_receipt_identity"
+  ],
+  "scopeError": {
+    "code": "BACKEND_ARGUMENTS_INVALID",
+    "message": "Backend operation arguments are invalid."
+  }
+}
+2026-12-08T07:18:58Z === 4. independent Owner durable-receipt read (h2c) ===
+2026-12-08T07:18:58Z === 5. Owner-side log window (did the Provider reach the Owner?) ===
+2026-12-08T07:18:59Z === 6. stop lab, restore config, clean processes ===
+[PASS] stopped upf pid=666946
+[PASS] stopped udr pid=666896
+[PASS] stopped udm pid=666894
+[PASS] stopped smf pid=666908
+[PASS] stopped scp pid=666890
+[PASS] stopped pcf pid=666899
+[PASS] stopped nssf pid=666902
+[PASS] stopped nrf pid=666888
+[PASS] stopped bsf pid=666904
+[PASS] stopped ausf pid=666892
+[PASS] stopped amf pid=666906
+[PASS] removed loopback alias 10.30.20.200
+[PASS] removed loopback alias 10.30.20.7
+[PASS] removed loopback alias 10.30.20.5
+[PASS] removed loopback alias 10.30.20.4
+[PASS] removed loopback alias 10.30.20.20
+[PASS] removed loopback alias 10.30.20.15
+[PASS] removed loopback alias 10.30.20.14
+[PASS] removed loopback alias 10.30.20.13
+[PASS] removed loopback alias 10.30.20.12
+[PASS] removed loopback alias 10.30.20.11
+[PASS] removed loopback alias 10.30.20.10
+[PASS] rendered 11 OpenAMSM config(s) to /tmp/env-main/.runtime/config/openamsm/local
+[PASS] profile local; SCP required; NRF=http://10.30.20.10:7777; SCP=http://10.30.20.200:7777
+[PASS] host wsl2/x86_64; address override=False
+[PASS] full-5gc configuration manifest: /tmp/env-main/.runtime/config/openamsm/local/manifest.json
+2026-12-08T07:19:03Z === 7. package ===
+2026-12-08T07:19:03Z result: FAIL ['wire_scope_arguments_accepted', 'provider_catalog_declares_scope_arguments', 'owner_receipt_returned', 'owner_receipt_identity']
+2026-12-08T07:19:03Z evidence: /mnt/c/Users/z00587616/Documents/ConnectionAgent/_wt-provider59/artifacts/issue58/live-20261208/receipt-query-fixed
+2026-12-08T07:19:03Z done rc=1

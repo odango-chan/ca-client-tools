@@ -1,0 +1,2 @@
+mutation_receipt_validation_exit=0
+release_receipt_validation_exit=0

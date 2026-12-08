@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	yaml "gopkg.in/yaml.v3"
+
 	"github.com/odango-chan/ca-client-tools/internal/catalog"
 )
 
@@ -60,6 +62,15 @@ func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
 		}
 		if string(first.Files[index].Bytes) != string(second.Files[index].Bytes) {
 			t.Fatalf("generation is not deterministic for %s", first.Files[index].Path)
+		}
+	}
+	if len(first.RuntimeBindingsFiles) != len(second.RuntimeBindingsFiles) {
+		t.Fatalf("runtime binding file count changed between runs")
+	}
+	for index := range first.RuntimeBindingsFiles {
+		if first.RuntimeBindingsFiles[index].Path != second.RuntimeBindingsFiles[index].Path ||
+			string(first.RuntimeBindingsFiles[index].Bytes) != string(second.RuntimeBindingsFiles[index].Bytes) {
+			t.Fatalf("runtime binding generation is not deterministic for %s", first.RuntimeBindingsFiles[index].Path)
 		}
 	}
 	if first.InterfaceSnapshotDigest != second.InterfaceSnapshotDigest {
@@ -243,15 +254,74 @@ func TestGenerateIsDeterministicAndEmitsInterfacePackage2(t *testing.T) {
 		}
 	}
 
-	// provider.yaml remains the Host runtime binding, not a `/2` package field.
+	// provider.yaml remains the Host runtime binding, not a `/2` package field,
+	// and it must reference the Owner-contract v1 sidecar plus its Schema closure.
 	if len(first.BackendCatalogDigest) != len("sha256:")+64 {
 		t.Fatalf("backend catalog digest = %q", first.BackendCatalogDigest)
 	}
-	if !strings.HasPrefix(first.RuntimeBindingsDigest, "sha256:") {
-		t.Fatalf("runtime bindings digest = %q", first.RuntimeBindingsDigest)
+	var provider providerManifest
+	if err := yaml.Unmarshal(first.ProviderManifest, &provider); err != nil {
+		t.Fatalf("decode provider.yaml: %v", err)
 	}
-	if len(first.RuntimeBindingsFiles) == 0 {
-		t.Fatal("runtime bindings sidecar files are missing")
+	if provider.RuntimeBindingsPath != "runtime-bindings.yaml" {
+		t.Fatalf("runtimeBindingsPath = %q", provider.RuntimeBindingsPath)
+	}
+	if provider.RuntimeBindingsDigest != first.RuntimeBindingsDigest ||
+		first.RuntimeBindingsDigest != sha256Digest(first.RuntimeBindingsManifest) {
+		t.Fatalf("runtime bindings digest is not the exact sidecar digest: %q / %q",
+			provider.RuntimeBindingsDigest, first.RuntimeBindingsDigest)
+	}
+	runtimeFiles := make(map[string][]byte, len(first.RuntimeBindingsFiles))
+	for _, file := range first.RuntimeBindingsFiles {
+		runtimeFiles[file.Path] = file.Bytes
+	}
+	if string(runtimeFiles["runtime-bindings.yaml"]) != string(first.RuntimeBindingsManifest) {
+		t.Fatal("staged runtime-bindings.yaml differs from the provider manifest sidecar")
+	}
+	var sidecar struct {
+		APIVersion string `yaml:"apiVersion"`
+		Files      []struct {
+			Path   string `yaml:"path"`
+			SHA256 string `yaml:"sha256"`
+		} `yaml:"files"`
+		Bindings []struct {
+			Effect string `yaml:"effect"`
+		} `yaml:"bindings"`
+	}
+	if err := yaml.Unmarshal(first.RuntimeBindingsManifest, &sidecar); err != nil {
+		t.Fatalf("decode runtime-bindings.yaml: %v", err)
+	}
+	if sidecar.APIVersion != "ca.tool-provider-runtime-bindings/v1" {
+		t.Fatalf("runtime sidecar apiVersion = %q, want the Host v1 contract", sidecar.APIVersion)
+	}
+	mutations := 0
+	for _, binding := range sidecar.Bindings {
+		if binding.Effect == "MUTATION" {
+			mutations++
+		}
+	}
+	if mutations != 21 {
+		t.Fatalf("runtime sidecar MUTATION bindings = %d, want 21 Owner 1.6.0 mutations", mutations)
+	}
+	if len(sidecar.Files) == 0 {
+		t.Fatal("runtime sidecar declares no Schema file digests")
+	}
+	for _, digest := range sidecar.Files {
+		payload, ok := runtimeFiles[digest.Path]
+		if !ok {
+			t.Fatalf("runtime sidecar references an unstaged file %s", digest.Path)
+		}
+		if sha256Digest(payload) != digest.SHA256 {
+			t.Fatalf("runtime Schema digest differs for %s", digest.Path)
+		}
+	}
+	for path := range runtimeFiles {
+		if path == "runtime-bindings.yaml" {
+			continue
+		}
+		if !strings.HasPrefix(path, "runtime/schemas/") {
+			t.Fatalf("runtime file %s is outside the private Schema closure", path)
+		}
 	}
 }
 
@@ -420,11 +490,23 @@ func TestVerifyDetectsTampering(t *testing.T) {
 
 	// Tampered provider.yaml.
 	provider := filepath.Join(staging, ProviderManifestName)
-	if err := os.WriteFile(provider, []byte("apiVersion: ca.tool-provider-runtime-binding/v1\n"), 0o644); err != nil {
+	if err := os.WriteFile(provider, []byte("apiVersion: ca.tool-provider-runtime-binding/v0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Verify(staging, options); err == nil {
 		t.Fatal("Verify accepted a tampered provider.yaml")
+	}
+	if err := result.Write(staging); err != nil {
+		t.Fatal(err)
+	}
+
+	// Tampered private Runtime Bindings Schema export.
+	runtimeSchema := filepath.Join(staging, "runtime", "schemas", "mutation-receipt.schema.json")
+	if err := os.WriteFile(runtimeSchema, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Verify(staging, options); err == nil {
+		t.Fatal("Verify accepted a tampered runtime binding Schema")
 	}
 }
 

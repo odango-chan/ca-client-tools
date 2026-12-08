@@ -44,7 +44,10 @@ const (
 	// generator emits. It is the frozen Compiler `/2` contract.
 	InterfacePackageAPIVersion = "connectionagent.io/interface-package/2"
 	// LanguageTarget is the only CA-SL language target of the `/2` surface.
-	LanguageTarget             = "connectionagent.io/v1.6.0"
+	LanguageTarget = "connectionagent.io/v1.6.0"
+	// RuntimeBindingAPIVersionV2 is the provider.yaml Host runtime-binding
+	// identity. It is a separate document from the Runtime Bindings sidecar that
+	// runtimeBindingsPath points at (ca.tool-provider-runtime-bindings/v1).
 	RuntimeBindingAPIVersionV2 = "ca.tool-provider-runtime-binding/v2"
 	ProviderProtocol           = "ca-client-tools.provider/v2"
 	InterfacePackagePath       = "interface"
@@ -75,6 +78,11 @@ type Options struct {
 	PackageVersion string
 	// ProviderVersion is the Provider binary identity reported by initialize.
 	ProviderVersion string
+	// OwnerDir is the pinned Owner publication the Runtime Bindings sidecar is
+	// generated from. When empty it is resolved from CatalogPath, so the default
+	// is the repository-pinned Owner contract and never the process working
+	// directory.
+	OwnerDir string
 }
 
 // Result is the generated package plus the identities the release must publish.
@@ -181,7 +189,29 @@ func Generate(options Options) (*Result, error) {
 		})
 	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].PublicCallableID < bindings[j].PublicCallableID })
-	runtimePackage, err := runtimebindings.GenerateV2(loaded, options.ProviderVersion, options.PackageVersion)
+	// The Host consumes the Owner-contract Runtime Bindings sidecar
+	// (apiVersion ca.tool-provider-runtime-bindings/v1): it is the only sidecar
+	// shape that carries the Owner identity, hostInvocation, commitProof and
+	// reconcile metadata a real Host mutation needs. It is generated from the
+	// pinned Owner publication, never derived from the public READ catalog, so
+	// the 21 Owner MUTATION bindings stay private execution metadata and no
+	// public MUTATION Tool is added.
+	ownerDir := options.OwnerDir
+	if ownerDir == "" {
+		// The canonical catalog lives at <root>/contracts/provider-bindings/v3,
+		// so the repository root is three levels above its directory. Deriving the
+		// pinned Owner publication from the catalog path keeps generation
+		// independent of the process working directory.
+		ownerDir = filepath.Join(
+			filepath.Dir(options.CatalogPath),
+			"..", "..", "..",
+			filepath.FromSlash(runtimebindings.OwnerDirectory),
+		)
+	}
+	runtimePackage, err := runtimebindings.Generate(runtimebindings.Options{
+		OwnerDir:        ownerDir,
+		ProviderVersion: options.ProviderVersion,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("interfacepkg: %w", err)
 	}

@@ -1,0 +1,48 @@
+{
+  "protocolVersion": "ca-client-tools.provider/v2",
+  "type": "response",
+  "requestId": "prov-receipt-fixed-002",
+  "ok": true,
+  "result": {
+    "bindings": [
+      {
+        "arguments": [
+          {
+            "name": "originalInvocationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "deploymentId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "ownerInstanceId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "backendOperationId": "openamsm.smf.mas.receipt.query",
+        "effect": "READ",
+        "request": {
+          "mediaType": "application/json"
+        },
+        "response": {
+          "mediaTypes": [
+            "application/json"
+          ]
+        },
+        "source": {
+          "operationId": "MAS.RECEIPT_QUERY",
+          "sourceId": "openamsm-mas-orchestration-openapi"
+        }
+      }
+    ],
+    "catalogVersion": "3",
+    "supported": [
+      "openamsm.smf.mas.receipt.query"
+    ],
+    "unsupported": []
+  }
+}

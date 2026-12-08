@@ -1,0 +1,164 @@
+Frame 1: Packet, 98 bytes on wire (784 bits), 98 bytes captured (784 bits)
+    Encapsulation type: Ethernet (1)
+    Arrival Time: Dec  8, 2026 12:28:27.569996000 CST
+    UTC Arrival Time: Dec  8, 2026 04:28:27.569996000 UTC
+    Epoch Arrival Time: 1796704107.569996000
+    [Time shift for this packet: 0.000000000 seconds]
+    [Time since reference or first frame: 0.000000000 seconds]
+    Frame Number: 1
+    Frame Length: 98 bytes (784 bits)
+    Capture Length: 98 bytes (784 bits)
+    [Frame is marked: False]
+    [Frame is ignored: False]
+    [Protocols in frame: eth:ethertype:ip:udp:pfcp]
+    Character encoding: ASCII (0)
+Ethernet II, Src: 00:00:00_00:00:00 (00:00:00:00:00:00), Dst: 00:00:00_00:00:00 (00:00:00:00:00:00)
+    Destination: 00:00:00_00:00:00 (00:00:00:00:00:00)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 00:00:00_00:00:00 (00:00:00:00:00:00)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: IPv4 (0x0800)
+    [Stream index: 0]
+Internet Protocol Version 4, Src: 10.30.20.4, Dst: 10.30.20.7
+    0100 .... = Version: 4
+    .... 0101 = Header Length: 20 bytes (5)
+    Differentiated Services Field: 0x00 (DSCP: CS0, ECN: Not-ECT)
+        0000 00.. = Differentiated Services Codepoint: Default (0)
+        .... ..00 = Explicit Congestion Notification: Not ECN-Capable Transport (0)
+    Total Length: 84
+    Identification: 0x7cac (31916)
+    010. .... = Flags: 0x2, Don't fragment
+        0... .... = Reserved bit: Not set
+        .1.. .... = Don't fragment: Set
+        ..0. .... = More fragments: Not set
+    ...0 0000 0000 0000 = Fragment Offset: 0
+    Time to Live: 64
+    Protocol: UDP (17)
+    Header Checksum: 0x81a6 [validation disabled]
+    [Header checksum status: Unverified]
+    Source Address: 10.30.20.4
+    Destination Address: 10.30.20.7
+    [Stream index: 0]
+User Datagram Protocol, Src Port: 8805, Dst Port: 8805
+    Source Port: 8805
+    Destination Port: 8805
+    Length: 64
+    Checksum: 0x3c98 [unverified]
+    [Checksum Status: Unverified]
+    [Stream index: 0]
+    [Stream Packet Number: 1]
+    [Timestamps]
+        [Time since first frame: 0.000000000 seconds]
+        [Time since previous frame: 0.000000000 seconds]
+    UDP payload (56 bytes)
+Packet Forwarding Control Protocol
+    Flags: 0x21, SEID (S)
+        001. .... = Version: 1
+        ...0 .... = Spare: 0
+        .... 0... = Spare: 0
+        .... .0.. = Follow On (FO): False
+        .... ..0. = Message Priority (MP): False
+        .... ...1 = SEID (S): True
+    Message Type: PFCP Session Modification Request (52)
+    Length: 52
+    SEID: 0x0000000000000675
+    Sequence Number: 5
+    Spare: 0
+    Update QER : [Grouped IE]: QER ID: Dynamic by CP 1
+        IE Type: Update QER (14)
+        IE Length: 36
+        QER ID : Dynamic by CP 1
+            IE Type: QER ID (109)
+            IE Length: 4
+            0... .... .... .... .... .... .... .... = Allocation type: Dynamic by CP
+            .000 0000 0000 0000 0000 0000 0000 0001 = QER ID: 1
+        MBR : 
+            IE Type: MBR (26)
+            IE Length: 10
+            UL MBR: 500
+            DL MBR: 1000
+        GBR : 
+            IE Type: GBR (27)
+            IE Length: 10
+            UL GBR: 200
+            DL GBR: 400
+
+Frame 2: Packet, 63 bytes on wire (504 bits), 63 bytes captured (504 bits)
+    Encapsulation type: Ethernet (1)
+    Arrival Time: Dec  8, 2026 12:28:27.570158000 CST
+    UTC Arrival Time: Dec  8, 2026 04:28:27.570158000 UTC
+    Epoch Arrival Time: 1796704107.570158000
+    [Time shift for this packet: 0.000000000 seconds]
+    [Time delta from previous captured frame: 162.000 microseconds]
+    [Time delta from previous displayed frame: 162.000 microseconds]
+    [Time since reference or first frame: 162.000 microseconds]
+    Frame Number: 2
+    Frame Length: 63 bytes (504 bits)
+    Capture Length: 63 bytes (504 bits)
+    [Frame is marked: False]
+    [Frame is ignored: False]
+    [Protocols in frame: eth:ethertype:ip:udp:pfcp]
+    Character encoding: ASCII (0)
+Ethernet II, Src: 00:00:00_00:00:00 (00:00:00:00:00:00), Dst: 00:00:00_00:00:00 (00:00:00:00:00:00)
+    Destination: 00:00:00_00:00:00 (00:00:00:00:00:00)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 00:00:00_00:00:00 (00:00:00:00:00:00)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: IPv4 (0x0800)
+    [Stream index: 0]
+Internet Protocol Version 4, Src: 10.30.20.7, Dst: 10.30.20.4
+    0100 .... = Version: 4
+    .... 0101 = Header Length: 20 bytes (5)
+    Differentiated Services Field: 0x00 (DSCP: CS0, ECN: Not-ECT)
+        0000 00.. = Differentiated Services Codepoint: Default (0)
+        .... ..00 = Explicit Congestion Notification: Not ECN-Capable Transport (0)
+    Total Length: 49
+    Identification: 0x1060 (4192)
+    010. .... = Flags: 0x2, Don't fragment
+        0... .... = Reserved bit: Not set
+        .1.. .... = Don't fragment: Set
+        ..0. .... = More fragments: Not set
+    ...0 0000 0000 0000 = Fragment Offset: 0
+    Time to Live: 64
+    Protocol: UDP (17)
+    Header Checksum: 0xee15 [validation disabled]
+    [Header checksum status: Unverified]
+    Source Address: 10.30.20.7
+    Destination Address: 10.30.20.4
+    [Stream index: 0]
+User Datagram Protocol, Src Port: 8805, Dst Port: 8805
+    Source Port: 8805
+    Destination Port: 8805
+    Length: 29
+    Checksum: 0x3c75 [unverified]
+    [Checksum Status: Unverified]
+    [Stream index: 0]
+    [Stream Packet Number: 2]
+    [Timestamps]
+        [Time since first frame: 162.000 microseconds]
+        [Time since previous frame: 162.000 microseconds]
+    UDP payload (21 bytes)
+Packet Forwarding Control Protocol
+    Flags: 0x21, SEID (S)
+        001. .... = Version: 1
+        ...0 .... = Spare: 0
+        .... 0... = Spare: 0
+        .... .0.. = Follow On (FO): False
+        .... ..0. = Message Priority (MP): False
+        .... ...1 = SEID (S): True
+    Message Type: PFCP Session Modification Response (53)
+    Length: 17
+    SEID: 0x0000000000000983
+    Sequence Number: 5
+    Spare: 0
+    Cause : Request accepted(success)
+        IE Type: Cause (19)
+        IE Length: 1
+        Cause: Request accepted(success) (1)
+    [Response To: 1]
+    [Response Time: 162.000 microseconds]
+

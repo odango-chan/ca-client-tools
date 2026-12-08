@@ -1,0 +1,81 @@
+{
+  "$id": "urn:openamsm:mas:v2:publication:evidence-guarantees",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {
+    "additionalProperties": false,
+    "properties": {
+      "authority": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "correlation": {
+        "type": "object"
+      },
+      "fact": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "factValue": {
+        "const": "value"
+      },
+      "freshness": {
+        "type": "object"
+      },
+      "producers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "const": "operation"
+            },
+            "outcome": {
+              "const": "SUCCEEDED"
+            },
+            "owner": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "path": {
+              "const": "output"
+            }
+          },
+          "required": [
+            "owner",
+            "kind",
+            "id",
+            "outcome",
+            "path"
+          ],
+          "type": "object"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "scope": {
+        "type": "object"
+      },
+      "selection": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "authority",
+      "fact",
+      "producers",
+      "scope",
+      "correlation",
+      "factValue",
+      "selection",
+      "freshness"
+    ],
+    "type": "object"
+  },
+  "maxProperties": 23,
+  "minProperties": 23,
+  "title": "OpenAMSM MAS Owner Evidence Guarantees /2",
+  "type": "object"
+}

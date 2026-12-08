@@ -14,6 +14,8 @@ import (
 	"time"
 
 	yaml "gopkg.in/yaml.v3"
+
+	"github.com/odango-chan/ca-client-tools/internal/runtimebindings"
 )
 
 // withEnv returns the environment with exactly one value for name.
@@ -388,33 +390,107 @@ func TestProviderProcessCodecReadWithArtifactChannelV2(t *testing.T) {
 	}
 }
 
-func TestRuntimeBindingsV2SeparatesPackageAndProviderVersions(t *testing.T) {
+// TestRuntimeBindingsSidecarIsOwner160V1 proves the released package points at
+// the Owner-contract Runtime Bindings sidecar (ca.tool-provider-runtime-bindings/v1)
+// generated from the pinned Owner MAS 1.6.0 publication, and that the pinned
+// Owner identity - not the public Interface Package version - is what the
+// sidecar binds.
+func TestRuntimeBindingsSidecarIsOwner160V1(t *testing.T) {
 	root := repoRoot(t)
-	const packageVersion = "1.6.0"
-	const providerVersion = "2.0.0-rc.2"
+	const providerVersion = "3.0.0"
 
 	result, err := Generate(Options{
 		CatalogPath:     filepath.Join(root, CatalogPathV3),
-		PackageVersion:  packageVersion,
+		PackageVersion:  "3.0.0",
 		ProviderVersion: providerVersion,
 	})
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 
+	// provider.yaml references the sidecar by package-relative path and exact
+	// digest; both are required together.
+	var manifest providerManifest
+	if err := yaml.Unmarshal(result.ProviderManifest, &manifest); err != nil {
+		t.Fatalf("decode provider.yaml: %v", err)
+	}
+	if manifest.RuntimeBindingsPath != runtimebindings.SidecarName {
+		t.Fatalf("runtimeBindingsPath = %q, want %q", manifest.RuntimeBindingsPath, runtimebindings.SidecarName)
+	}
+	if manifest.RuntimeBindingsDigest != sha256Digest(result.RuntimeBindingsManifest) {
+		t.Fatalf("runtimeBindingsDigest = %q does not equal the exact sidecar bytes", manifest.RuntimeBindingsDigest)
+	}
+
 	var sidecar struct {
-		ProviderVersion  string `yaml:"providerVersion"`
-		InterfacePackage struct {
-			Version string `yaml:"version"`
-		} `yaml:"interfacePackage"`
+		APIVersion      string `yaml:"apiVersion"`
+		ProviderID      string `yaml:"providerId"`
+		ProviderVersion string `yaml:"providerVersion"`
+		OwnerContract   struct {
+			StableID          string `yaml:"stableId"`
+			Version           string `yaml:"version"`
+			PublicationDigest string `yaml:"publicationDigest"`
+			ManifestDigest    string `yaml:"manifestDigest"`
+			Operations        int    `yaml:"operations"`
+		} `yaml:"ownerContract"`
+		Bindings []struct {
+			Effect string `yaml:"effect"`
+		} `yaml:"bindings"`
 	}
 	if err := yaml.Unmarshal(result.RuntimeBindingsManifest, &sidecar); err != nil {
 		t.Fatalf("decode runtime-bindings.yaml: %v", err)
 	}
-	if sidecar.ProviderVersion != providerVersion {
-		t.Fatalf("providerVersion = %q, want %q", sidecar.ProviderVersion, providerVersion)
+	if sidecar.APIVersion != runtimebindings.SidecarAPIVersion {
+		t.Fatalf("sidecar apiVersion = %q, want %q", sidecar.APIVersion, runtimebindings.SidecarAPIVersion)
 	}
-	if sidecar.InterfacePackage.Version != packageVersion {
-		t.Fatalf("interfacePackage.version = %q, want %q", sidecar.InterfacePackage.Version, packageVersion)
+	if sidecar.ProviderID != manifest.ProviderID || sidecar.ProviderVersion != manifest.ProviderVersion {
+		t.Fatalf("sidecar provider identity = %s / %s, want %s / %s",
+			sidecar.ProviderID, sidecar.ProviderVersion, manifest.ProviderID, manifest.ProviderVersion)
+	}
+	if sidecar.OwnerContract.StableID != "urn:openamsm:mas:tool-contracts" {
+		t.Fatalf("sidecar ownerContract.stableId = %q", sidecar.OwnerContract.StableID)
+	}
+	if sidecar.OwnerContract.Version != "1.6.0" {
+		t.Fatalf("sidecar ownerContract.version = %q, want the pinned Owner 1.6.0 contract", sidecar.OwnerContract.Version)
+	}
+	if sidecar.OwnerContract.PublicationDigest != "sha256:630e8206157344b21fc42cb58dc4322f3c6fc5da4b8ed99fd743f2b8eefa061b" {
+		t.Fatalf("sidecar ownerContract.publicationDigest = %q", sidecar.OwnerContract.PublicationDigest)
+	}
+	if !strings.HasPrefix(sidecar.OwnerContract.ManifestDigest, "sha256:") {
+		t.Fatalf("sidecar ownerContract.manifestDigest = %q", sidecar.OwnerContract.ManifestDigest)
+	}
+	if sidecar.OwnerContract.Operations != 23 {
+		t.Fatalf("sidecar ownerContract.operations = %d, want 23", sidecar.OwnerContract.Operations)
+	}
+	mutations, reads := 0, 0
+	for _, binding := range sidecar.Bindings {
+		switch binding.Effect {
+		case "MUTATION":
+			mutations++
+		case "READ":
+			reads++
+		default:
+			t.Fatalf("sidecar binding effect = %q", binding.Effect)
+		}
+	}
+	if mutations != 21 || reads != 1 {
+		t.Fatalf("sidecar bindings = %d MUTATION / %d READ, want 21 / 1", mutations, reads)
+	}
+
+	// The v1 sidecar binds the Owner contract, not the Compiler Interface
+	// Package: the public package version must not enter its bytes, and the v2
+	// interfacePackage block must not reappear.
+	if strings.Contains(string(result.RuntimeBindingsManifest), "interfacePackage") {
+		t.Fatal("v1 sidecar must not carry the v2 interfacePackage block")
+	}
+	other, err := Generate(Options{
+		CatalogPath:     filepath.Join(root, CatalogPathV3),
+		PackageVersion:  "3.0.1",
+		ProviderVersion: providerVersion,
+	})
+	if err != nil {
+		t.Fatalf("Generate with a different package version: %v", err)
+	}
+	if string(other.RuntimeBindingsManifest) != string(result.RuntimeBindingsManifest) {
+		t.Fatal("the v1 sidecar changed with the public Interface Package version")
 	}
 }

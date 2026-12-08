@@ -1,0 +1,35 @@
+{
+  "protocolVersion": "ca-client-tools.provider/v2",
+  "type": "request",
+  "requestId": "prov-upn-modify-qos-delta-004",
+  "method": "invoke",
+  "params": {
+    "backendOperationId": "openamsm.smf.mas.upn.modify_qos_delta",
+    "arguments": {
+      "ue_identity": "imsi-999700000000001",
+      "psi": 6,
+      "qos_flows_delta": "1",
+      "qfi": "1",
+      "five_qi": "9",
+      "gfbr_ul": "200000",
+      "gfbr_dl": "400000",
+      "mfbr_ul": "500000",
+      "mfbr_dl": "1000000"
+    },
+    "invocation": {
+      "invocationId": "runtime-upn-modify-qos-delta-20261208",
+      "producerInvocationId": "producer-upn-modify-qos-delta-20261208",
+      "deadline": "2026-12-08T04:29:57Z"
+    },
+    "hostInvocation": {
+      "version": "openamsm.mas-host-invocation/v1",
+      "deploymentId": "urn:connectionagent:deployment:ac-lab",
+      "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl",
+      "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+      "sessionRef": "provider-live-session-20261208",
+      "smContextRef": "1",
+      "supi": "imsi-999700000000001",
+      "psi": 6
+    }
+  }
+}

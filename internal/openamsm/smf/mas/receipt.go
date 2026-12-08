@@ -15,11 +15,18 @@ type ReceiptScope struct {
 	OriginalInvocationID string
 	DeploymentID         string
 	OwnerInstanceID      string
+	// SUPI/PSI are the Owner receipt scope dimensions. The Owner durable
+	// receipt read/reconcile endpoints require them in addition to the exact
+	// occurrence identity; they are Host-supplied correlation, never business
+	// callable arguments.
+	SUPI string
+	PSI  int
 }
 
 func (s ReceiptScope) valid() bool {
 	return privateRef(s.OriginalInvocationID) && privateRef(s.DeploymentID) &&
-		privateRef(s.OwnerInstanceID)
+		privateRef(s.OwnerInstanceID) && privateRef(s.SUPI) &&
+		s.PSI >= 1 && s.PSI <= 15
 }
 
 const (
@@ -34,10 +41,12 @@ func (a *TypedInvoker) ReceiptQuery(ctx context.Context, scope ReceiptScope) (js
 	if !scope.valid() {
 		return nil, errInvokeInput
 	}
-	body, err := json.Marshal(map[string]string{
+	body, err := json.Marshal(map[string]any{
 		"originalInvocationId": scope.OriginalInvocationID,
 		"deploymentId":         scope.DeploymentID,
 		"ownerInstanceId":      scope.OwnerInstanceID,
+		"ue_identity":          scope.SUPI,
+		"psi":                  scope.PSI,
 	})
 	if err != nil {
 		return nil, errInvokeInput
@@ -60,10 +69,12 @@ func (a *TypedInvoker) Reconcile(ctx context.Context, scope ReceiptScope, operat
 	if !scope.valid() || !privateRef(operator) || len(reason) == 0 || len(reason) > 512 {
 		return nil, errInvokeInput
 	}
-	body, err := json.Marshal(map[string]string{
+	body, err := json.Marshal(map[string]any{
 		"originalInvocationId": scope.OriginalInvocationID,
 		"deploymentId":         scope.DeploymentID,
 		"ownerInstanceId":      scope.OwnerInstanceID,
+		"ue_identity":          scope.SUPI,
+		"psi":                  scope.PSI,
 		"operator":             operator,
 		"reason":               reason,
 	})

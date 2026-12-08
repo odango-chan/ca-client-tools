@@ -1,0 +1,314 @@
+{
+  "$id": "urn:openamsm:mas:v2:publication:manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "connectionagent.io/toolcatalog/2"
+    },
+    "artifactCount": {
+      "const": 58
+    },
+    "artifacts": {
+      "additionalProperties": {
+        "pattern": "^sha256:[a-f0-9]{64}$",
+        "type": "string"
+      },
+      "maxProperties": 58,
+      "minProperties": 58,
+      "type": "object"
+    },
+    "buildIdentity": {
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "internalOnly": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "callable": {
+            "const": "MAS.RECONCILE"
+          },
+          "capability": {
+            "const": "mas.reconcile.exact_original"
+          },
+          "decisionUrl": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "effect": {
+            "const": "READ"
+          },
+          "kind": {
+            "const": "operation"
+          },
+          "reason": {
+            "const": "runtime-internal-only"
+          },
+          "runtimeBinding": {
+            "additionalProperties": false,
+            "properties": {
+              "pointer": {
+                "const": "commitProof.reconcile.bindingId"
+              },
+              "source": {
+                "const": "provider-runtime-bindings-sidecar"
+              }
+            },
+            "required": [
+              "source",
+              "pointer"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "callable",
+          "capability",
+          "kind",
+          "effect",
+          "reason",
+          "runtimeBinding",
+          "decisionUrl"
+        ],
+        "type": "object"
+      },
+      "maxItems": 1,
+      "minItems": 1,
+      "type": "array"
+    },
+    "languageTarget": {
+      "const": "connectionagent.io/v1.6.0"
+    },
+    "notPublished": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "callable": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "callable",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "maxItems": 7,
+      "minItems": 7,
+      "type": "array"
+    },
+    "operationCount": {
+      "const": 23
+    },
+    "operations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "callable": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "capability": {
+            "pattern": "^mas\\.",
+            "type": "string"
+          },
+          "commitBasis": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "effect": {
+            "enum": [
+              "READ",
+              "MUTATION"
+            ]
+          },
+          "guarantee": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "const": "operation"
+          },
+          "source": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceCapability": {
+            "pattern": "^mas\\.",
+            "type": "string"
+          },
+          "transformation": {
+            "enum": [
+              "preserved-from-historical-source",
+              "split-public-1-to-2-event-capability"
+            ]
+          }
+        },
+        "required": [
+          "capability",
+          "callable",
+          "kind",
+          "effect",
+          "guarantee",
+          "commitBasis",
+          "source",
+          "sourceCapability",
+          "transformation"
+        ],
+        "type": "object"
+      },
+      "maxItems": 22,
+      "minItems": 22,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "owner": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "product": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "upstreamCommit": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "upstreamTreeSha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product",
+        "version",
+        "upstreamCommit",
+        "upstreamTreeSha256"
+      ],
+      "type": "object"
+    },
+    "package": {
+      "additionalProperties": false,
+      "properties": {
+        "stableId": {
+          "const": "urn:openamsm:mas:tool-contracts"
+        },
+        "version": {
+          "const": "1.6.0"
+        }
+      },
+      "required": [
+        "stableId",
+        "version"
+      ],
+      "type": "object"
+    },
+    "publicCount": {
+      "additionalProperties": false,
+      "properties": {
+        "callables": {
+          "const": 22
+        },
+        "capabilities": {
+          "const": 22
+        }
+      },
+      "required": [
+        "capabilities",
+        "callables"
+      ],
+      "type": "object"
+    },
+    "publicationDigest": {
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "release": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+    },
+    "retiredFromPublic": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "callable": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "capability": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "decision": {
+            "const": "REMOVE_FROM_PUBLIC_1_6_0"
+          },
+          "decisionUrl": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceEvidence": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "callable",
+          "capability",
+          "decision",
+          "decisionUrl",
+          "reason",
+          "sourceEvidence"
+        ],
+        "type": "object"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": "openamsm.mas-publication/v2"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "apiVersion",
+    "languageTarget",
+    "release",
+    "owner",
+    "package",
+    "buildIdentity",
+    "publicationDigest",
+    "operationCount",
+    "publicCount",
+    "operations",
+    "internalOnly",
+    "retiredFromPublic",
+    "notPublished",
+    "artifactCount",
+    "artifacts"
+  ],
+  "title": "OpenAMSM MAS Owner publication manifest /2",
+  "type": "object"
+}

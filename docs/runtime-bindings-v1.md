@@ -1,10 +1,17 @@
 # Runtime-only Provider binding sidecar (v1)
 
-Status: **historical v1 contract** (Provider 2.0.0 emits
-`ca.tool-provider-runtime-bindings/v2` with `$ref` into the public
-`interface/schemas/*`; the separate `runtime/schemas/` tree is not produced by
-the native `/2` generator). First published by `ca-client-tools` v1.2.0;
-tracked by [ca-client-tools#37](https://github.com/odango-chan/ca-client-tools/issues/37).
+Status: **current Host-facing sidecar contract.** The Provider release generator
+emits `ca.tool-provider-runtime-bindings/v1` from the pinned Owner MAS 1.6.0
+publication: 21 private MUTATION bindings plus the receipt-query READ, with the
+Owner identity, Host invocation scope, Owner Receipt + Commit Proof and
+exact-original Reconcile metadata a real Host mutation needs. The
+`ca.tool-provider-runtime-bindings/v2` sidecar that the Provider 2.0.0/3.0.0
+release path generated from the four public READ Tools (without
+`ownerContract`/`hostInvocation`/`commitProof`) is superseded: the Host only
+consumes v1, so the next Provider release republishes the v1 sidecar. First
+published by `ca-client-tools` v1.2.0; tracked by
+[ca-client-tools#37](https://github.com/odango-chan/ca-client-tools/issues/37)
+and [ca-client-tools#58](https://github.com/odango-chan/ca-client-tools/issues/58).
 
 The sidecar is the thin, private execution mapping between the Host Runtime and
 the Provider process. It is **not** a public ToolCatalog:
@@ -56,13 +63,13 @@ Top level:
 ```yaml
 apiVersion: ca.tool-provider-runtime-bindings/v1
 providerId: ca-client-tools.sbi
-providerVersion: 1.2.0
+providerVersion: 3.0.0
 ownerContract:
   stableId: urn:openamsm:mas:tool-contracts
-  version: v1alpha4
+  version: 1.6.0
   publicationDigest: sha256:<Owner manifest publicationDigest>
   manifestDigest: sha256:<exact manifest.json bytes>
-  operations: 25
+  operations: 23
 files:
   - path: runtime/schemas/<name>.json
     sha256: sha256:<exact file bytes>
@@ -210,23 +217,24 @@ an Owner receipt. A binding in that mode can never produce `COMMITTED`.
 ## 7. Release generation and gates
 
 The release generator (`cmd/ca-client-tools-release`) reads the pinned Owner
-publication from `contracts/owner/openamsm-mas/v1alpha4/` and the reviewed Go
+publication from `contracts/owner/openamsm-mas/1.6.0/` and the reviewed Go
 tables, then:
 
 1. verifies every Owner artifact against `manifest.json`;
 2. requires every Owner-published business Callable to exist in Go with the same
-   Effect, and every Go Callable not published to be on the audited legacy list
-   (`SC.UPDATE_SM_CONTEXT`, `UPN.MODIFY_UP_SESSION_INTENT`,
-   `SSM.SIGNAL_UE_AN_MODIFY`, `SSM.SIGNAL_UE_AN_RELEASE`, `PA.DELETE_SM_POLICY`,
-   `SC.RELEASE_SM_CONTEXT`, `SE.EMIT_RELEASE_EVENT`, plus `UPN.MODIFY_QOS_FLOWS`);
+   Effect, and every Go Callable not published to be on the audited legacy or
+   retired set (`UPN.MODIFY_QOS_FLOWS` plus the Owner `notPublished` and
+   `retiredFromPublic` entries; retired callables are audited separately);
 3. requires the Provider/Owner input field closure to match (private argument
    slots excepted);
-4. emits 25 runtime bindings (21 MUTATION + 4 READ: two Owner business READs and
-   `MAS.RECEIPT_QUERY`/`MAS.RECONCILE`), their Schema exports and the sidecar;
+4. emits 22 runtime bindings from Owner 1.6.0 (21 MUTATION + the
+   `MAS.RECEIPT_QUERY` evidence READ; `MAS.RECONCILE` stays internal execution
+   metadata inside each mutation's `commitProof.reconcile`), their Owner Schema
+   exports under `runtime/schemas/` and the sidecar;
 5. proves each `backendOperationId` resolves in the Provider catalog with the
    same Effect;
 6. writes `provider.yaml` with the sidecar path + digest.
 
-The public Interface Package is unchanged: 11 READ Tools, 2 Capabilities,
-4 Schemas. A binding that would add a public Tool fails the shipped-catalog
+The public Interface Package is unchanged: 4 READ Tools, 4 Capabilities,
+8 Schemas. A binding that would add a public Tool fails the shipped-catalog
 validation.

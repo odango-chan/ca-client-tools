@@ -1,0 +1,105 @@
+{
+  "$id": "urn:openamsm:mas:v2:publication:capability-contracts",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "connectionagent.io/capability-contracts/2"
+    },
+    "kind": {
+      "const": "CapabilityContracts"
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "openamsm-mas-requirements"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "callables": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "effect": {
+                      "enum": [
+                        "READ",
+                        "MUTATION"
+                      ]
+                    },
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "operation"
+                    },
+                    "owner": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "scopePolicyRef": {
+                      "const": "urn:connectionagent:scope:mas-owner-exact"
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "id",
+                    "kind",
+                    "effect",
+                    "scopePolicyRef"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "id": {
+                "pattern": "^mas\\.",
+                "type": "string"
+              },
+              "owner": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "owner",
+              "callables"
+            ],
+            "type": "object"
+          },
+          "maxItems": 22,
+          "minItems": 22,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "capabilities"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "OpenAMSM MAS Owner CapabilityContracts /2",
+  "type": "object"
+}
