@@ -1,0 +1,36 @@
+{
+  "verdict": "FAIL",
+  "checks": {
+    "catalog_declares_scope_arguments": true,
+    "wire_scope_invoke_ok": true,
+    "owner_receipt_returned": false,
+    "receipt_committed": false,
+    "receipt_identity": false
+  },
+  "catalogArgumentNames": [
+    "originalInvocationId",
+    "deploymentId",
+    "ownerInstanceId",
+    "ue_identity",
+    "psi"
+  ],
+  "receiptId": null,
+  "receiptState": null,
+  "receiptPhase": null,
+  "commitState": null,
+  "originalInvocationId": null,
+  "ownerBuildIdentity": null,
+  "providerInitialize": {
+    "backendBindingCatalogDigest": "sha256:470d305880f9ceede766e29e57f3e957832ccde3d4ae222b90438616c86a5967",
+    "buildDigest": "sha256:2179833e1270dba4cc447fcf58a2ff405f4871f2ff24430d2254ccc704c7972f",
+    "catalogVersion": "3",
+    "limits": {
+      "maxCallDurationMs": 30000,
+      "maxFrameBytes": 8388608,
+      "maxInFlight": 8
+    },
+    "providerId": "ca-client-tools.sbi",
+    "providerVersion": "1.1.0-dev"
+  },
+  "failure": null
+}

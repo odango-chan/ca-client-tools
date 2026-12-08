@@ -1,0 +1,22 @@
+[PASS] stopped upf pid=669644
+[PASS] stopped udr pid=669594
+[PASS] stopped udm pid=669592
+[PASS] stopped smf pid=669606
+[PASS] stopped scp pid=669588
+[PASS] stopped pcf pid=669597
+[PASS] stopped nssf pid=669600
+[PASS] stopped nrf pid=669586
+[PASS] stopped bsf pid=669602
+[PASS] stopped ausf pid=669590
+[PASS] stopped amf pid=669604
+[PASS] removed loopback alias 10.30.20.200
+[PASS] removed loopback alias 10.30.20.7
+[PASS] removed loopback alias 10.30.20.5
+[PASS] removed loopback alias 10.30.20.4
+[PASS] removed loopback alias 10.30.20.20
+[PASS] removed loopback alias 10.30.20.15
+[PASS] removed loopback alias 10.30.20.14
+[PASS] removed loopback alias 10.30.20.13
+[PASS] removed loopback alias 10.30.20.12
+[PASS] removed loopback alias 10.30.20.11
+[PASS] removed loopback alias 10.30.20.10
