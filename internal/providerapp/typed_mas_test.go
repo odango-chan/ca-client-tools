@@ -22,39 +22,52 @@ import (
 type masInvokeRecorder struct {
 	mu       sync.Mutex
 	requests []map[string]any
+	evidence []map[string]any
 	token    string
 }
 
 func newMASInvokeServer(t *testing.T, recorder *masInvokeRecorder) *httptest.Server {
 	t.Helper()
 	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		if request.URL.Path != "/nsmf-mas-orchestration/v1/invoke" {
-			writer.WriteHeader(http.StatusNotFound)
-			return
-		}
 		if request.Header.Get("X-OpenAMSM-Orch-Token") != recorder.token {
 			writer.Header().Set("Content-Type", "application/problem+json")
 			writer.WriteHeader(http.StatusForbidden)
 			_, _ = fmt.Fprint(writer, `{"status":403,"cause":"ACL"}`)
 			return
 		}
-		var body map[string]any
-		if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
-			writer.WriteHeader(http.StatusBadRequest)
-			return
+		switch request.URL.Path {
+		case "/nsmf-mas-orchestration/v1/invoke":
+			var body map[string]any
+			if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+				writer.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			recorder.mu.Lock()
+			recorder.requests = append(recorder.requests, body)
+			recorder.mu.Unlock()
+			envelope := map[string]any{
+				"status":  "OK",
+				"stepId":  body["stepId"],
+				"mas":     body["mas"],
+				"op":      body["op"],
+				"outputs": map[string]any{"validated": "1", "sub_summary": "ok", "secondary_auth_required": "0"},
+			}
+			writer.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(writer).Encode(envelope)
+		case "/nsmf-mas-orchestration/v1/receipt":
+			var body map[string]any
+			if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+				writer.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			recorder.mu.Lock()
+			recorder.evidence = append(recorder.evidence, body)
+			recorder.mu.Unlock()
+			writer.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprint(writer, `{"status":"OK","receipt":{"state":"COMMITTED","phase":"TERMINAL"}}`)
+		default:
+			writer.WriteHeader(http.StatusNotFound)
 		}
-		recorder.mu.Lock()
-		recorder.requests = append(recorder.requests, body)
-		recorder.mu.Unlock()
-		envelope := map[string]any{
-			"status":  "OK",
-			"stepId":  body["stepId"],
-			"mas":     body["mas"],
-			"op":      body["op"],
-			"outputs": map[string]any{"validated": "1", "sub_summary": "ok", "secondary_auth_required": "0"},
-		}
-		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(envelope)
 	})
 	server := httptest.NewUnstartedServer(h2c.NewHandler(handler, &http2.Server{}))
 	server.Start()
@@ -236,5 +249,68 @@ func TestTypedMASEvidenceReadsAreFixedAndAvailable(t *testing.T) {
 		if !ok || !binding.Available || binding.Effect != "READ" || binding.HandlerProfile != handler {
 			t.Fatalf("evidence read %s is not a fixed available READ: %#v", id, binding)
 		}
+	}
+}
+
+// TestTypedMASEvidenceReadForwardsOwnerScope pins the Owner receipt-read
+// contract: the Owner durable receipt/reconcile endpoints require the exact
+// occurrence identity *and* the receipt scope (ue_identity + integer psi), so
+// the Provider must forward all five. Missing or malformed PSI fails closed.
+func TestTypedMASEvidenceReadForwardsOwnerScope(t *testing.T) {
+	recorder := &masInvokeRecorder{token: "orch-secret"}
+	runtime := typedMASRuntime(t, recorder)
+	arguments := map[string]any{
+		"originalInvocationId": "occ-receipt-1",
+		"deploymentId":         "urn:connectionagent:deployment:test",
+		"ownerInstanceId":      "urn:openamsm:owner-instance:test",
+		"ue_identity":          "imsi-001010000000001",
+		"psi":                  float64(6),
+	}
+	result, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.receipt.query", "inv-receipt-1", arguments)
+	if err != nil {
+		t.Fatalf("receipt query with full Owner scope failed: %v", err)
+	}
+	if result.HTTPStatus != http.StatusOK {
+		t.Fatalf("unexpected receipt query status: %#v", result)
+	}
+	response, ok := result.Response.(map[string]any)
+	if !ok || len(response) == 0 {
+		t.Fatalf("unexpected receipt query result: %#v", result)
+	}
+	recorder.mu.Lock()
+	recorded := append([]map[string]any(nil), recorder.evidence...)
+	recorder.mu.Unlock()
+	if len(recorded) != 1 {
+		t.Fatalf("owner receipt requests = %d, want 1", len(recorded))
+	}
+	body := recorded[0]
+	if body["ue_identity"] != "imsi-001010000000001" {
+		t.Fatalf("owner receipt request ue_identity = %#v", body["ue_identity"])
+	}
+	if body["psi"] != float64(6) {
+		t.Fatalf("owner receipt request psi = %#v", body["psi"])
+	}
+	if body["originalInvocationId"] != "occ-receipt-1" {
+		t.Fatalf("owner receipt request originalInvocationId = %#v", body["originalInvocationId"])
+	}
+
+	missingPSI := map[string]any{
+		"originalInvocationId": "occ-receipt-1",
+		"deploymentId":         "urn:connectionagent:deployment:test",
+		"ownerInstanceId":      "urn:openamsm:owner-instance:test",
+		"ue_identity":          "imsi-001010000000001",
+	}
+	if _, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.receipt.query", "inv-receipt-2", missingPSI); err == nil {
+		t.Fatal("receipt query without psi must fail closed")
+	}
+	outOfRange := map[string]any{
+		"originalInvocationId": "occ-receipt-1",
+		"deploymentId":         "urn:connectionagent:deployment:test",
+		"ownerInstanceId":      "urn:openamsm:owner-instance:test",
+		"ue_identity":          "imsi-001010000000001",
+		"psi":                  float64(16),
+	}
+	if _, err := runtime.Invoke(context.Background(), "openamsm.smf.mas.receipt.query", "inv-receipt-3", outOfRange); err == nil {
+		t.Fatal("receipt query with out-of-range psi must fail closed")
 	}
 }

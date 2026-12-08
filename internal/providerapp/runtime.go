@@ -9,8 +9,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"regexp"
 	"sort"
+	"strconv"
 
 	providerbindings "github.com/odango-chan/ca-client-tools/contracts/provider-bindings"
 	"github.com/odango-chan/ca-client-tools/internal/artifactchannel"
@@ -506,15 +508,28 @@ func (r *providerRuntime) invokeMASEvidence(ctx context.Context, binding catalog
 		"originalInvocationId": true,
 		"deploymentId":         true,
 		"ownerInstanceId":      true,
+		"ue_identity":          true,
+		"psi":                  true,
 	}
 	if reconcile {
 		allowed["operator"] = true
 		allowed["reason"] = true
 	}
 	values := make(map[string]string, len(arguments))
+	var psi int
+	psiSeen := false
 	for name, value := range arguments {
 		if !allowed[name] {
 			return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
+		}
+		if name == "psi" {
+			parsed, ok := evidencePSI(value)
+			if !ok {
+				return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
+			}
+			psi = parsed
+			psiSeen = true
+			continue
 		}
 		text, ok := value.(string)
 		if !ok || text == "" {
@@ -523,6 +538,12 @@ func (r *providerRuntime) invokeMASEvidence(ctx context.Context, binding catalog
 		values[name] = text
 	}
 	for name := range allowed {
+		if name == "psi" {
+			if !psiSeen {
+				return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
+			}
+			continue
+		}
 		if _, ok := values[name]; !ok {
 			return provider.Result{}, &provider.Fault{Code: provider.CodeBackendArgumentsInvalid}
 		}
@@ -531,6 +552,8 @@ func (r *providerRuntime) invokeMASEvidence(ctx context.Context, binding catalog
 		OriginalInvocationID: values["originalInvocationId"],
 		DeploymentID:         values["deploymentId"],
 		OwnerInstanceID:      values["ownerInstanceId"],
+		SUPI:                 values["ue_identity"],
+		PSI:                  psi,
 	}
 	var payload json.RawMessage
 	var err error
@@ -554,6 +577,42 @@ func (r *providerRuntime) invokeMASEvidence(ctx context.Context, binding catalog
 		key = "decision"
 	}
 	return provider.Result{HTTPStatus: 200, Response: map[string]any{key: payload}}, nil
+}
+
+// evidencePSI accepts the JSON forms an evidence read may carry for the PSI
+// scope field. It never coerces a malformed or out-of-range value: the Owner
+// receipt read/reconcile endpoints require an exact 1..15 PSI.
+func evidencePSI(value any) (int, bool) {
+	var parsed int64
+	switch typed := value.(type) {
+	case json.Number:
+		number, err := typed.Int64()
+		if err != nil {
+			return 0, false
+		}
+		parsed = number
+	case float64:
+		if typed != math.Trunc(typed) {
+			return 0, false
+		}
+		parsed = int64(typed)
+	case int:
+		parsed = int64(typed)
+	case int64:
+		parsed = typed
+	case string:
+		number, err := strconv.ParseInt(typed, 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		parsed = number
+	default:
+		return 0, false
+	}
+	if parsed < 1 || parsed > 15 {
+		return 0, false
+	}
+	return int(parsed), true
 }
 
 func (r *providerRuntime) invokeGeneric(ctx context.Context, backendOperationID, invocationID string, arguments map[string]any) (provider.Result, error) {

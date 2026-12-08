@@ -39,6 +39,8 @@ func TestReceiptQueryReturnsTheOwnerReceipt(t *testing.T) {
 		OriginalInvocationID: "occ-1",
 		DeploymentID:         "deployment:test",
 		OwnerInstanceID:      "owner:smf-1",
+		SUPI:                 "imsi-001010000000001",
+		PSI:                  6,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -50,9 +52,11 @@ func TestReceiptQueryReturnsTheOwnerReceipt(t *testing.T) {
 	if err := json.Unmarshal(receipt, &decoded); err != nil || decoded["state"] != "COMMITTED" {
 		t.Fatalf("receipt = %s, err = %v", receipt, err)
 	}
-	var request map[string]string
+	var request map[string]any
 	if err := json.Unmarshal(transport.body, &request); err != nil ||
-		request["originalInvocationId"] != "occ-1" {
+		request["originalInvocationId"] != "occ-1" ||
+		request["ue_identity"] != "imsi-001010000000001" ||
+		request["psi"] != float64(6) {
 		t.Fatalf("request body = %s", transport.body)
 	}
 }
@@ -64,6 +68,8 @@ func TestReconcileIsReadOnlyAndCarriesTheAuditFields(t *testing.T) {
 		OriginalInvocationID: "occ-1",
 		DeploymentID:         "deployment:test",
 		OwnerInstanceID:      "owner:smf-1",
+		SUPI:                 "imsi-001010000000001",
+		PSI:                  6,
 	}, "acceptance", "crash recovery check")
 	if err != nil {
 		t.Fatal(err)
@@ -75,9 +81,10 @@ func TestReconcileIsReadOnlyAndCarriesTheAuditFields(t *testing.T) {
 	if err := json.Unmarshal(decision, &decoded); err != nil || decoded["resolved"] != false {
 		t.Fatalf("decision = %s, err = %v", decision, err)
 	}
-	var request map[string]string
+	var request map[string]any
 	if err := json.Unmarshal(transport.body, &request); err != nil ||
-		request["operator"] != "acceptance" || request["reason"] != "crash recovery check" {
+		request["operator"] != "acceptance" || request["reason"] != "crash recovery check" ||
+		request["ue_identity"] != "imsi-001010000000001" || request["psi"] != float64(6) {
 		t.Fatalf("request body = %s", transport.body)
 	}
 }
@@ -90,8 +97,15 @@ func TestReceiptReadsRejectInvalidScopeBeforeIO(t *testing.T) {
 	}
 	if _, err := invoker.Reconcile(context.Background(), ReceiptScope{
 		OriginalInvocationID: "occ-1", DeploymentID: "deployment:test", OwnerInstanceID: "owner:smf-1",
+		SUPI: "imsi-001010000000001", PSI: 6,
 	}, "", "reason"); err == nil {
 		t.Fatal("empty operator must fail closed")
+	}
+	if _, err := invoker.ReceiptQuery(context.Background(), ReceiptScope{
+		OriginalInvocationID: "occ-1", DeploymentID: "deployment:test", OwnerInstanceID: "owner:smf-1",
+		SUPI: "imsi-001010000000001", PSI: 16,
+	}); err == nil {
+		t.Fatal("out-of-range PSI must fail closed")
 	}
 	if transport.path != "" {
 		t.Fatalf("invalid scope performed I/O on %q", transport.path)
