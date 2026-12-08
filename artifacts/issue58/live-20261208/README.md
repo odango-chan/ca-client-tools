@@ -50,7 +50,7 @@ Machine-readable digest of the same table: `result-summary.json`,
 | Owner receipt | `receiptId=sha256:26862f82…`, `phase=TERMINAL`, `state=COMMITTED` |
 | Owner commit proof | `commit.commitState=COMMITTED`, `commit.originalInvocationId=occ-provider-live-upn-modify-qos-delta-final-01` |
 | Owner build identity | `sha256:5837a9a097a7bf0b5116199f2f9f5e2ddca0e2c2ae7fc19f2fc1ee87b55fe35b` |
-| transaction | `correlationId=055d…`/`3d3e…`-style SHA-256, `n4Seid` decimal, `commitBasis=PFCP_TRANSACTION` |
+| transaction | `correlationId` SHA-256 (mutation `3b7f6db7…`, release `055d205a…`), `n4Seid` decimal, `commitBasis=PFCP_TRANSACTION` |
 | Owner outputs | `qos_delta_state=APPLIED`, `n1n2_dispatched=1`, `qfi=1`, `five_qi=9`, GFBR/MFBR echo, `n4_seid` |
 
 The same receipt object is present in three independent places, byte-identical
