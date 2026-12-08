@@ -38,9 +38,16 @@ import (
 	"github.com/odango-chan/ca-client-tools/internal/openamsm/smf/mas"
 )
 
-// OwnerDirectory is the pinned Owner publication directory, relative to the
-// repository root.
-const OwnerDirectory = "contracts/owner/openamsm-mas/v1alpha4"
+// OwnerDirectory is the pinned Owner publication directory the release
+// generator consumes, relative to the repository root. It is the formally
+// published OpenAMSM Owner MAS 1.6.0 contract, not the historical v1alpha4
+// publication.
+const OwnerDirectory = "contracts/owner/openamsm-mas/1.6.0"
+
+// OwnerDirectoryV1Alpha4 is the historical Owner publication retained for
+// loader-compatibility tests. It is not a release input: no binding, Callable,
+// Capability or Schema identity is aliased between it and Owner 1.6.0.
+const OwnerDirectoryV1Alpha4 = "contracts/owner/openamsm-mas/v1alpha4"
 
 // SidecarName is the exact runtime-only sidecar file name.
 const SidecarName = "runtime-bindings.yaml"

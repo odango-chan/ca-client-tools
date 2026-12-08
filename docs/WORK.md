@@ -44,11 +44,17 @@ Implemented:
   candidate package with no compatibility alias. Its legacy Output Schema and
   32-case conformance fixture now live under `testdata/legacy-d1/` as evidence
   only.
-- The Provider wire protocol remains `ca-client-tools.provider/v2`, the Runtime
-  Bindings sidecar remains `ca.tool-provider-runtime-bindings/v2` and the
-  private Catalog remains `ca-client-tools.provider-bindings/v3`. The Interface
+- The Provider wire protocol remains `ca-client-tools.provider/v2`, the private
+  Catalog remains `ca-client-tools.provider-bindings/v3`, and the Interface
   Package is `connectionagent.io/interface-package/2` with 4 Capability, 4
   Callable and 8 standalone Schema exports.
+- The release generator emits the Host-facing **v1** Runtime Bindings sidecar
+  (`ca.tool-provider-runtime-bindings/v1`) generated from the pinned Owner MAS
+  1.6.0 publication: 21 private MUTATION bindings + the `MAS.RECEIPT_QUERY` READ
+  with Owner identity, `hostInvocation`, `commitProof` and `reconcile` metadata,
+  plus the `runtime/schemas/` closure it references (issue #58). These are
+  private execution metadata, not public Tools; the public Interface Package
+  stays READ-only.
 
 Non-claims:
 

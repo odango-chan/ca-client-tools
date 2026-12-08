@@ -19,7 +19,11 @@ import (
 //   - the receipt Schema identity is urn:openamsm:mas:v2:mutation-receipt
 //   - export references use the urn:openamsm:mas:v2: namespace
 //   - SSM.PARSE_N1_* moved from notPublished to retiredFromPublic
-const owner160Dir = "../../contracts/owner/openamsm-mas/1.6.0"
+//
+// owner160Dir is the release-pinned Owner publication, resolved through the
+// generator's pinned default so these tests also prove the default is Owner
+// 1.6.0 rather than the historical v1alpha4 tree.
+var owner160Dir = filepath.Join("..", "..", filepath.FromSlash(runtimebindings.OwnerDirectory))
 
 func generateOwner160(t *testing.T) *runtimebindings.Package {
 	t.Helper()

@@ -11,8 +11,11 @@ import (
 	yaml "gopkg.in/yaml.v3"
 )
 
-func TestGeneratePinnedOwnerClosure(t *testing.T) {
-	generated, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"})
+// TestGenerateHistoricalV1Alpha4Closure keeps the loader's historical v1alpha4
+// coverage: that tree is not a release input, and no identity is aliased between
+// it and Owner 1.6.0.
+func TestGenerateHistoricalV1Alpha4Closure(t *testing.T) {
+	generated, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"})
 	if err != nil {
 		t.Fatalf("generate: %v", err)
 	}
@@ -155,12 +158,41 @@ func TestGeneratePinnedOwnerClosure(t *testing.T) {
 	}
 }
 
+// TestReleaseOwnerPinIsTheFormalOwner160Publication guards the release input:
+// the generator's pinned Owner directory is the formally published Owner MAS
+// 1.6.0 contract, and that tree produces the 21 MUTATION + 1 READ Host-consumable
+// sidecar the Provider release publishes.
+func TestReleaseOwnerPinIsTheFormalOwner160Publication(t *testing.T) {
+	if OwnerDirectory != "contracts/owner/openamsm-mas/1.6.0" {
+		t.Fatalf("OwnerDirectory = %q, want the pinned Owner MAS 1.6.0 contract", OwnerDirectory)
+	}
+	generated, err := Generate(Options{
+		OwnerDir:        filepath.Join("..", "..", OwnerDirectory),
+		ProviderVersion: "3.0.0",
+	})
+	if err != nil {
+		t.Fatalf("generate from the release Owner pin: %v", err)
+	}
+	const wantPublication = "sha256:630e8206157344b21fc42cb58dc4322f3c6fc5da4b8ed99fd743f2b8eefa061b"
+	if generated.OwnerPublicationDigest != wantPublication {
+		t.Fatalf("release Owner publication digest = %s, want %s", generated.OwnerPublicationDigest, wantPublication)
+	}
+	if generated.Bindings != 22 || generated.MutationBindings != 21 || generated.ReadBindings != 1 {
+		t.Fatalf("release bindings = %d (%d mutation / %d read), want 22 (21 / 1)",
+			generated.Bindings, generated.MutationBindings, generated.ReadBindings)
+	}
+	document := decodeSidecar(t, generated.Sidecar)
+	if document.OwnerContract.Version != "1.6.0" || document.OwnerContract.Operations != 23 {
+		t.Fatalf("release Owner contract = %+v, want version 1.6.0 with 23 operations", document.OwnerContract)
+	}
+}
+
 func TestGenerateIsDeterministic(t *testing.T) {
-	first, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"})
+	first, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"})
+	second, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +209,7 @@ func TestGenerateIsDeterministic(t *testing.T) {
 
 func TestGenerateRejectsTamperedOwnerArtifact(t *testing.T) {
 	directory := t.TempDir()
-	copyTree(t, filepath.Join("..", "..", OwnerDirectory), directory)
+	copyTree(t, filepath.Join("..", "..", OwnerDirectoryV1Alpha4), directory)
 	target := filepath.Join(directory, "schemas", "sc-create_sm_context.input.schema.json")
 	payload, err := os.ReadFile(target)
 	if err != nil {
@@ -194,7 +226,7 @@ func TestGenerateRejectsTamperedOwnerArtifact(t *testing.T) {
 
 func TestVerifyDetectsSidecarTampering(t *testing.T) {
 	out := t.TempDir()
-	generated, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"})
+	generated, err := Generate(Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +239,7 @@ func TestVerifyDetectsSidecarTampering(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := Verify(out, Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"}); err != nil {
+	if err := Verify(out, Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"}); err != nil {
 		t.Fatalf("verify: %v", err)
 	}
 	target := filepath.Join(out, SidecarName)
@@ -218,7 +250,7 @@ func TestVerifyDetectsSidecarTampering(t *testing.T) {
 	if err := os.WriteFile(target, append(payload, ' '), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := Verify(out, Options{OwnerDir: filepath.Join("..", "..", OwnerDirectory), ProviderVersion: "1.2.0"}); err == nil {
+	if err := Verify(out, Options{OwnerDir: filepath.Join("..", "..", OwnerDirectoryV1Alpha4), ProviderVersion: "1.2.0"}); err == nil {
 		t.Fatal("tampered sidecar passed verification")
 	}
 }

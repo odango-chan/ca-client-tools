@@ -74,16 +74,22 @@ interface/
   package.json            # connectionagent.io/interface-package/2, files[]{path} only
   schemas/*.schema.json   # stable Schema exports (no digest/checksum anywhere)
 provider.yaml             # private Host runtime binding
-runtime-bindings.yaml     # ca.tool-provider-runtime-bindings/v2, $ref -> interface/schemas/*
+runtime-bindings.yaml     # ca.tool-provider-runtime-bindings/v1, pinned Owner MAS 1.6.0
+runtime/schemas/*.json    # private Owner Schema exports the v1 sidecar references
 ```
 
-The native `/2` generator does **not** emit the historical `runtime/` tree; the
-v2 runtime bindings reference the public `interface/schemas/*` files, and the
-release workflow fails closed if the generated layout drifts from this list.
+The `/2` generator emits the Host-facing **v1** Runtime Bindings sidecar from
+the pinned Owner MAS 1.6.0 publication: 21 private MUTATION bindings plus the
+receipt-query READ, with Owner identity, `hostInvocation`, `commitProof` and
+`reconcile` metadata. The sidecar's Schema references are package-local
+`runtime/schemas/*` exports covered by the sidecar's `files[]` digests. Those
+files are private execution metadata, never public Tools; the release workflow
+fails closed if the generated layout drifts from this list. The public
+Interface Package stays at the frozen 4/4 READ closure.
 
 `tool-catalog.yaml` and `capabilities.json` are no longer generated, and
 `interface-package/v1alpha1` is removed. The archive listings below are the
-**historical v1.1.0 record only**; do not use them to predict a 2.0.0 asset layout.
+**historical v1.1.0 record only**; do not use them to predict a current asset layout.
 
 The tag-triggered workflow publishes:
 
@@ -114,25 +120,25 @@ ca-client-tools_<version>_<os>_<arch>/
   CHANGELOG.md
 ```
 
-Historical v1.1.0 archives also carried a private `runtime/schemas/` tree.
-The native `/2` generator emits `runtime-bindings.yaml` only; its bindings
-reference the public `interface/schemas/*` files. These Runtime-only bindings
-are not public Tools.
+Historical v1.1.0 archives also carried a private `runtime/schemas/` tree. The
+current `/2` generator restores that private tree for the v1 Runtime Bindings
+sidecar: the sidecar's bindings reference `runtime/schemas/*`, and those files
+are included in every platform archive but never in the standalone Interface
+Package ZIP. These Runtime-only bindings are not public Tools.
 
 The standalone interface ZIP contains only the Interface Package, with
-`package.json` at the archive root: `package.json`, `tool-catalog.yaml`,
-`capabilities.json` and `schemas/*.schema.json`. It never contains the Go
-executable, `provider.yaml`, `runtime-bindings.yaml`,
-credentials or private backend bindings.
+`package.json` at the archive root: `package.json` and `schemas/*.schema.json`.
+It never contains the Go executable, `provider.yaml`, `runtime-bindings.yaml`,
+the private `runtime/` tree, credentials or private backend bindings.
 
 Requirements enforced by the workflow:
 
 - The Interface Package is generated **once** per tagged release and the same
   directory is copied into every platform staging tree.
-- Each archive's `interface/` tree, `provider.yaml` and `runtime-bindings.yaml`
-  are byte-identical to the canonical generation; the standalone ZIP's
-  uncompressed bytes are identical to every platform archive's `interface/` tree;
-  and the workflow asserts the generated layout (no stale `runtime/` tree).
+- Each archive's `interface/` tree, `provider.yaml`, `runtime-bindings.yaml` and
+  private `runtime/` tree are byte-identical to the canonical generation; the
+  standalone ZIP's uncompressed bytes are identical to every platform archive's
+  `interface/` tree; and the workflow asserts the generated layout.
 - `provider.yaml` identity/version/catalog digest match the binary's
   `initialize` response, and every published public binding and every
   Runtime-only binding resolves in `catalog` with the declared Effect.
