@@ -1,0 +1,21 @@
+{
+  "sessionRef": "provider-live-session-20261208",
+  "smContextRef": "1",
+  "stepId": "c-apply",
+  "mas": "UPN",
+  "op": "MODIFY_UP_SESSION",
+  "inputs": {
+    "five_qi": "9",
+    "gfbr_dl": "400000",
+    "gfbr_ul": "200000",
+    "mfbr_dl": "1000000",
+    "mfbr_ul": "500000",
+    "qfi": "1",
+    "qos_flows_delta": "1"
+  },
+  "idempotencyKey": "3b7f6db702353013df5b69fd6efd44679058cbd2d7a81cc3b2870c7899761c16",
+  "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+  "deploymentId": "urn:connectionagent:deployment:ac-lab",
+  "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl",
+  "callable": "UPN.MODIFY_QOS_DELTA"
+}

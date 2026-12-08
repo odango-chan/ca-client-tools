@@ -1,0 +1,2 @@
+6dd0f64ab69a4b2a9231b4abac4c3dfd797382fbe8e2c56febfd856ab6ca685d  smf-baseline.yaml
+5cefb4dc397195c40e9435cec97ed4234c9d20b88080320afbdf1ee8143245df  smf-config-used.yaml

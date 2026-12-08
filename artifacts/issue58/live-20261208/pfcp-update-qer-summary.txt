@@ -1,0 +1,15 @@
+    Message Type: PFCP Session Modification Request (52)
+    Update QER : [Grouped IE]: QER ID: Dynamic by CP 1
+        IE Type: Update QER (14)
+        QER ID : Dynamic by CP 1
+            IE Type: QER ID (109)
+            .000 0000 0000 0000 0000 0000 0000 0001 = QER ID: 1
+        MBR : 
+            IE Type: MBR (26)
+            UL MBR: 500
+            DL MBR: 1000
+        GBR : 
+            IE Type: GBR (27)
+            UL GBR: 200
+            DL GBR: 400
+    Message Type: PFCP Session Modification Response (53)

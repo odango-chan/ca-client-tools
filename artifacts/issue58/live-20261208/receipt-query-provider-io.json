@@ -1,0 +1,33 @@
+{
+  "label": "owner-receipt-query",
+  "request": {
+    "protocolVersion": "ca-client-tools.provider/v2",
+    "type": "request",
+    "requestId": "prov-owner-receipt-query-005",
+    "method": "invoke",
+    "params": {
+      "backendOperationId": "openamsm.smf.mas.receipt.query",
+      "arguments": {
+        "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+        "deploymentId": "urn:connectionagent:deployment:ac-lab",
+        "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl"
+      },
+      "invocation": {
+        "invocationId": "runtime-owner-receipt-query-20261208",
+        "producerInvocationId": "producer-owner-receipt-query-20261208",
+        "deadline": "2026-12-08T04:29:57Z"
+      }
+    }
+  },
+  "response": {
+    "protocolVersion": "ca-client-tools.provider/v2",
+    "type": "response",
+    "requestId": "prov-owner-receipt-query-005",
+    "ok": false,
+    "error": {
+      "code": "REMOTE_TRANSPORT_ERROR",
+      "message": "Remote SBI request did not complete."
+    }
+  },
+  "at": "2026-12-08T04:28:27Z"
+}

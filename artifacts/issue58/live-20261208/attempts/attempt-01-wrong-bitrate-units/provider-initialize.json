@@ -1,0 +1,12 @@
+{
+  "backendBindingCatalogDigest": "sha256:fc61d50706e76d36929cd340bd9e0099ccee3d68fa1fc9d598aa99f76f9432b9",
+  "buildDigest": "sha256:a3409607a081340936fba3c86636deb812be6dbdf0a78392ca33050202efbc46",
+  "catalogVersion": "3",
+  "limits": {
+    "maxCallDurationMs": 30000,
+    "maxFrameBytes": 8388608,
+    "maxInFlight": 8
+  },
+  "providerId": "ca-client-tools.sbi",
+  "providerVersion": "1.1.0-dev"
+}

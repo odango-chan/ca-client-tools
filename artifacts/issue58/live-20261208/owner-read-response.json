@@ -1,0 +1,27 @@
+{
+  "httpStatus": 200,
+  "response": {
+    "masId": "UPN",
+    "status": "AVAILABLE",
+    "key": {
+      "pduSessionId": 6,
+      "supi": "imsi-999700000000001"
+    },
+    "context": {
+      "dnn": "internet",
+      "estDone": true,
+      "n3Synced": true,
+      "n4Seid": "1653",
+      "pduSessionType": "IPV4",
+      "pfcpDeleteEpoch": 0,
+      "pfcpDeleteGeneration": 0,
+      "pfcpDeleteOutstanding": false,
+      "pfcpDeletePsi": 0,
+      "pfcpDeleteState": "NONE",
+      "pfcpReconcileEvidence": "NONE",
+      "pfcpReconcileState": "NONE",
+      "sd": "000001",
+      "sst": 1
+    }
+  }
+}
