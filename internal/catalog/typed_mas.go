@@ -110,10 +110,20 @@ func RuntimeEvidenceBindings() []Binding {
 // business callables: the Owner ToolCatalog declares them as READ operations
 // (MAS.RECEIPT_QUERY / MAS.RECONCILE) and they never dispatch a mutation.
 func masEvidenceBindings() []Binding {
+	psiMin, psiMax := int64(1), int64(15)
 	common := []Argument{
 		{Name: "originalInvocationId", Type: "string", Required: true},
 		{Name: "deploymentId", Type: "string", Required: true},
 		{Name: "ownerInstanceId", Type: "string", Required: true},
+		// The Owner durable receipt/reconcile reads require the receipt scope
+		// in addition to the exact occurrence identity (Owner handle_receipt /
+		// handle_reconcile reject a request without ue_identity and psi). These
+		// are Host-supplied correlation, never business callable arguments.
+		{Name: "ue_identity", Type: "string", Required: true},
+		{
+			Name: "psi", Type: "integer", Required: true,
+			Minimum: &psiMin, Maximum: &psiMax,
+		},
 	}
 	reconcile := append(append([]Argument(nil), common...),
 		Argument{Name: "operator", Type: "string", Required: true},
