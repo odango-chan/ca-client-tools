@@ -1,0 +1,20 @@
+/tmp/provider-live/ca-client-tools-fixed: go1.26.8
+	path	github.com/odango-chan/ca-client-tools/cmd/ca-client-tools
+	mod	github.com/odango-chan/ca-client-tools	(devel)	
+	dep	github.com/aead/cmac	v0.0.0-20160719120800-7af84192f0b1	h1:+JkXLHME8vLJafGhOH4aoV2Iu8bR55nU6iKMVfYVLjY=
+	dep	github.com/free5gc/nas	v1.3.1	h1:UMPymaxkr0KT+a3FTXC8gg6jcUbi6BvHjHOjuEL9NSI=
+	dep	github.com/free5gc/ngap	v1.2.0	h1:tZPokNiF/J97dmq0DVATcE1lZi7stCo7LZaosSB8otQ=
+	dep	github.com/pkg/errors	v0.9.1	h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
+	dep	github.com/spf13/cobra	v1.10.2	h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU=
+	dep	github.com/spf13/pflag	v1.0.9	h1:9exaQaMOCwffKiiiYk6/BndUBv+iRViNW+4lEMi0PvY=
+	dep	gopkg.in/yaml.v3	v3.0.1	h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	CGO_ENABLED=1
+	build	CGO_CFLAGS=
+	build	CGO_CPPFLAGS=
+	build	CGO_CXXFLAGS=
+	build	CGO_LDFLAGS=
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	GOAMD64=v1

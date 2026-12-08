@@ -1,0 +1,56 @@
+{
+  "verdict": "FAIL",
+  "checks": [
+    {
+      "check": "wire_scope_arguments_accepted",
+      "ok": false,
+      "detail": {
+        "code": "BACKEND_ARGUMENTS_INVALID",
+        "message": "Backend operation arguments are invalid."
+      }
+    },
+    {
+      "check": "provider_catalog_declares_scope_arguments",
+      "ok": false,
+      "detail": "provider catalog binding arguments"
+    },
+    {
+      "check": "owner_receipt_returned",
+      "ok": false,
+      "detail": null
+    },
+    {
+      "check": "owner_receipt_identity",
+      "ok": false,
+      "detail": {
+        "receiptId": null,
+        "state": null,
+        "phase": null,
+        "originalInvocationId": null
+      }
+    },
+    {
+      "check": "legacy_occurrence_only_rejected",
+      "ok": true,
+      "detail": {
+        "code": "BACKEND_ARGUMENTS_INVALID",
+        "message": "Backend operation arguments are invalid."
+      }
+    }
+  ],
+  "failedChecks": [
+    "wire_scope_arguments_accepted",
+    "provider_catalog_declares_scope_arguments",
+    "owner_receipt_returned",
+    "owner_receipt_identity"
+  ],
+  "scopeInvokeError": {
+    "code": "BACKEND_ARGUMENTS_INVALID",
+    "message": "Backend operation arguments are invalid."
+  },
+  "legacyInvokeError": {
+    "code": "BACKEND_ARGUMENTS_INVALID",
+    "message": "Backend operation arguments are invalid."
+  },
+  "expectedReceiptId": "sha256:26862f82ee7a9ad147832f485cb408a9a2660de3c4724cb788bcad8d8f83720d"
+}

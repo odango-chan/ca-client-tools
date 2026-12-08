@@ -1,0 +1,166 @@
+[
+  {
+    "at": "2026-12-08T07:18:58Z",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-receipt-fixed-001",
+      "method": "initialize",
+      "params": {
+        "hostInstanceId": "host-receipt-fixed-20261208",
+        "providerInstanceId": "provider-receipt-fixed-20261208",
+        "limits": {
+          "maxFrameBytes": 8388608,
+          "maxInFlight": 8,
+          "maxCallDurationMs": 30000
+        }
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-receipt-fixed-001",
+      "ok": true,
+      "result": {
+        "backendBindingCatalogDigest": "sha256:fc61d50706e76d36929cd340bd9e0099ccee3d68fa1fc9d598aa99f76f9432b9",
+        "buildDigest": "sha256:dd92763665f22650713aef7323d3b7e95eb6b20e88210eb658de4a59c5f8b9ac",
+        "catalogVersion": "3",
+        "limits": {
+          "maxCallDurationMs": 30000,
+          "maxFrameBytes": 8388608,
+          "maxInFlight": 8
+        },
+        "providerId": "ca-client-tools.sbi",
+        "providerVersion": "1.1.0-dev"
+      }
+    }
+  },
+  {
+    "at": "2026-12-08T07:18:58Z",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-receipt-fixed-002",
+      "method": "catalog",
+      "params": {
+        "backendOperationIds": [
+          "openamsm.smf.mas.receipt.query"
+        ]
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-receipt-fixed-002",
+      "ok": true,
+      "result": {
+        "bindings": [
+          {
+            "arguments": [
+              {
+                "name": "originalInvocationId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "deploymentId",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "ownerInstanceId",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "backendOperationId": "openamsm.smf.mas.receipt.query",
+            "effect": "READ",
+            "request": {
+              "mediaType": "application/json"
+            },
+            "response": {
+              "mediaTypes": [
+                "application/json"
+              ]
+            },
+            "source": {
+              "operationId": "MAS.RECEIPT_QUERY",
+              "sourceId": "openamsm-mas-orchestration-openapi"
+            }
+          }
+        ],
+        "catalogVersion": "3",
+        "supported": [
+          "openamsm.smf.mas.receipt.query"
+        ],
+        "unsupported": []
+      }
+    }
+  },
+  {
+    "at": "2026-12-08T07:18:58Z",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-receipt-fixed-003",
+      "method": "invoke",
+      "params": {
+        "backendOperationId": "openamsm.smf.mas.receipt.query",
+        "arguments": {
+          "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+          "deploymentId": "urn:connectionagent:deployment:ac-lab",
+          "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl",
+          "ue_identity": "imsi-999700000000001",
+          "psi": 6
+        },
+        "invocation": {
+          "invocationId": "runtime-owner-receipt-query-scope-20261208-fixed",
+          "producerInvocationId": "producer-owner-receipt-query-scope-20261208-fixed",
+          "deadline": "2026-12-08T07:19:58Z"
+        }
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-receipt-fixed-003",
+      "ok": false,
+      "error": {
+        "code": "BACKEND_ARGUMENTS_INVALID",
+        "message": "Backend operation arguments are invalid."
+      }
+    }
+  },
+  {
+    "at": "2026-12-08T07:18:58Z",
+    "request": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "request",
+      "requestId": "prov-receipt-fixed-004",
+      "method": "invoke",
+      "params": {
+        "backendOperationId": "openamsm.smf.mas.receipt.query",
+        "arguments": {
+          "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+          "deploymentId": "urn:connectionagent:deployment:ac-lab",
+          "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl"
+        },
+        "invocation": {
+          "invocationId": "runtime-owner-receipt-query-legacy-20261208-fixed",
+          "producerInvocationId": "producer-owner-receipt-query-legacy-20261208-fixed",
+          "deadline": "2026-12-08T07:19:58Z"
+        }
+      }
+    },
+    "response": {
+      "protocolVersion": "ca-client-tools.provider/v2",
+      "type": "response",
+      "requestId": "prov-receipt-fixed-004",
+      "ok": false,
+      "error": {
+        "code": "BACKEND_ARGUMENTS_INVALID",
+        "message": "Backend operation arguments are invalid."
+      }
+    }
+  }
+]

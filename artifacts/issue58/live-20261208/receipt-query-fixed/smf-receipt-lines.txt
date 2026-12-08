@@ -1,0 +1,2 @@
+[32m12/08 15:18:58.944[0m: [[33msbi[0m] [1;32mINFO[0m: error_code=0 (../openamsm-source/lib/sbi/nghttp2-server.c:1378)
+12/08 15:18:58.944: [sbi] INFO: error_code=0 (../openamsm-source/lib/sbi/nghttp2-server.c:1378)

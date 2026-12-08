@@ -1,0 +1,10 @@
+{
+  "protocolVersion": "ca-client-tools.provider/v2",
+  "type": "response",
+  "requestId": "prov-receipt-fixed-004",
+  "ok": false,
+  "error": {
+    "code": "BACKEND_ARGUMENTS_INVALID",
+    "message": "Backend operation arguments are invalid."
+  }
+}

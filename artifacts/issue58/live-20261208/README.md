@@ -34,9 +34,28 @@ result from outside both components.
 | release-side mutation `UPN.DELETE_UP_SESSION` through the Provider binding | **PASS** | `release-response.json`, `release-validation.json` (COMMITTED, PFCP_DELETE) |
 | independent PFCP 54/55 Session Deletion, UPF count 0 | **PASS** | `release-pfcp-messages.tsv`, `upf-metrics-after-release.txt` |
 | Provider `MAS.RECEIPT_QUERY` evidence READ against this Owner | **FAIL (reported)** | `receipt-query-error.json`: Owner 1.6.0 requires `ue_identity`+`psi`; Provider binding sends only the exact occurrence -> Owner 400 -> `REMOTE_TRANSPORT_ERROR` |
+| Provider `MAS.RECEIPT_QUERY` evidence READ re-verified on PR #59 head `919ceac` (fixed build `dd927636...`) | **FAIL (still blocked; not a PASS)** | `receipt-query-fixed/`: Owner direct read PASS with `receiptId=sha256:26862f82...`, but the Provider wire invoke is rejected `BACKEND_ARGUMENTS_INVALID` before I/O because the **protocol catalog binding** still declares only the occurrence args; see `receipt-query-fixed/README.md` for root cause and minimal fix |
 
 Machine-readable digest of the same table: `result-summary.json`,
 `RESULT-TABLE.md`.
+
+### Round-5 re-verification of the evidence READ (PR #59 head `919ceac`)
+
+The old recorded FAIL was the Provider forwarding no `ue_identity`/`psi` to the
+Owner (Owner HTTP 400 -> `REMOTE_TRANSPORT_ERROR`). PR #59 head `919ceac`
+changes the providerapp dispatcher and the Owner request body, but the
+**Provider protocol catalog** for the evidence binding still declares only
+`originalInvocationId`/`deploymentId`/`ownerInstanceId`; `validateArguments`
+therefore rejects both the scope-bearing and the legacy wire frames with
+`BACKEND_ARGUMENTS_INVALID` **before any Owner I/O**. The Owner itself still
+serves the canonical receipt correctly when read directly over h2c
+(`sha256:26862f82...`, `TERMINAL`/`COMMITTED`, pinned build identity).
+
+Evidence and the exact frame: `receipt-query-fixed/` (README, frames, result,
+Owner direct read, SMF log window). This row stays **FAIL**; the path is not
+live-verified. The minimal fix (declare `ue_identity` + integer `psi` in
+`internal/catalog/typed_mas.go masEvidenceBindings()` and add a wire-level
+protocol test) is recorded there and was not applied by this verification.
 
 ### The mutation
 

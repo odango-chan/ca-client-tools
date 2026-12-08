@@ -1,0 +1,21 @@
+{
+  "protocolVersion": "ca-client-tools.provider/v2",
+  "type": "request",
+  "requestId": "prov-receipt-fixed-003",
+  "method": "invoke",
+  "params": {
+    "backendOperationId": "openamsm.smf.mas.receipt.query",
+    "arguments": {
+      "originalInvocationId": "occ-provider-live-upn-modify-qos-delta-final-01",
+      "deploymentId": "urn:connectionagent:deployment:ac-lab",
+      "ownerInstanceId": "urn:openamsm:owner-instance:smf-local-wsl",
+      "ue_identity": "imsi-999700000000001",
+      "psi": 6
+    },
+    "invocation": {
+      "invocationId": "runtime-owner-receipt-query-scope-20261208-fixed",
+      "producerInvocationId": "producer-owner-receipt-query-scope-20261208-fixed",
+      "deadline": "2026-12-08T07:19:58Z"
+    }
+  }
+}
