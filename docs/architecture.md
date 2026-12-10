@@ -102,3 +102,15 @@ Provider/Runtime semantics and verifying its exact compatibility with
 OpenAMSM. Package layout uses NF/protocol names (AMF, SMF, NAS, NGAP); do not
 create a `fivegc/` namespace or an Open5GS compatibility layer.
 
+## 10. Generic 5GS NAS Codec target (2026-12-10)
+
+The published Provider 3.0.0 NAS Codec is the first-stage 5GSM PDU Session lifecycle slice (12 message types); it is not generic NAS coverage. The target is one generic NAS Decode capability covering all 5GMM + 5GSM message types dispatched by pinned Free5GC NAS v1.3.1 (33 GMM + 20 GSM source dispatch cases). This dispatch count is not a claim of complete TS 24.501 IE conformance.
+
+The normative NAS source is 3GPP TS 24.501. The archived TS 29.502 OpenAPI YAML describes SBI operations and carries N1 NAS bytes as `application/vnd.3gpp.5gnas`; it does not define NAS message internals. Do not claim an official 3GPP NAS YAML without an exact verified artifact.
+
+The primary decoded protocol payload is a portable, versioned NAS YAML document with protocol-level fields and provenance. Do not add consumer-specific `projection` / `bindingView`, Skill eligibility, Owner argument names, or authorization conclusions. The reusable CA-maintained model should be versioned with explicit TS 24.501 and Free5GC provenance; see [the generic NAS Codec design](generic-nas-codec-design-20261210.md) and [#60](https://github.com/odango-chan/ca-client-tools/issues/60).
+
+Free5GC protected 5GMM parsing requires a valid security context for trusted integrity verification / deciphering. A nil-context parse that reports MAC failure is not security-verified. Calls sharing a receive COUNT must be serialized or safely isolated. This scope does not add key management or a separate NAS Security Service.
+
+Keep N2 SM Transfer separate. Keep original N1 bytes in the Host Artifact Store; decoded YAML is not a replacement for wire bytes and successful parsing does not imply byte-identical re-encoding. Consumer adaptation from YAML to frozen CA-SL 1.6.0 / Compiler /2 is separate and must not distort the protocol output.
+
