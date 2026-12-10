@@ -12,6 +12,18 @@ upstream environment and source of interface behavior.
 
 ## Required ownership boundaries
 
+### Generic 5GS NAS Codec target (2026-12-10)
+
+- The current Provider 3.0.0 NAS surface is a first-stage 5GSM PDU Session lifecycle slice (12 messages), not the final generic NAS product scope.
+- The target is one generic 5GS NAS Decode capability for all 5GMM + 5GSM message types dispatched by the pinned Free5GC NAS v1.3.1 parser. The source inventory is 33 GMM + 20 GSM dispatch cases; this does not claim complete TS 24.501 IE conformance.
+- The primary protocol payload is a portable, versioned NAS YAML document grounded in TS 24.501. Do not publish a Skill-specific `projection` / `bindingView`, Owner argument aliases, business lifecycle decisions, or authorization fields as the protocol model.
+- Do not gate generic Decode on the current 12-message lifecycle allowlist or the active Skill's needs. Report parser availability, per-IE coverage, partial/unsupported state, qualification and re-encode fidelity independently.
+- The existing 3GPP TS 29.502 OpenAPI YAML describes SBI operations and the opaque `application/vnd.3gpp.5gnas` N1 payload; it is not the NAS message/IE model. TS 24.501 is the normative NAS source. Never label a CA-derived YAML model as an official 3GPP-published YAML.
+- Protected 5GMM must not be reported as integrity-verified without a valid security context. Calls sharing a Free5GC receive COUNT/security context must be serialized or safely isolated. Key management and a separate NAS Security Service remain out of scope.
+- Keep N2 SM Transfer as a separate Codec family. Keep original N1 bytes in the Host Artifact Store; decoded YAML is not a replacement for wire bytes and does not imply lossless re-encoding.
+- Track the generic Codec and YAML model under [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60) and [the design document](docs/generic-nas-codec-design-20261210.md). Do not mutate the published Provider 3.0.0 package or frozen CA-SL 1.6.0 / Compiler /2 / Owner 1.6.0 contracts.
+
+
 ### Published Schema identity
 
 Use two ownership groups for the project's published business and Tool data
