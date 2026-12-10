@@ -1,66 +1,25 @@
 # Work
 
-## Issue #55 Provider 3.0.0 Codec candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
+## Current status (2026-12-10)
 
-`ca-client-tools#55` ([SR-026][T2]) implements the unified PDU Session lifecycle
-Codec on `feature/issue-55-sr-026-unified-lifecycle-codec`, based on
-`main@99541d9c987ca867f289b98b6ba009eafe3c23af`. The central cross-repository
-design is `ca-agent-next@c9b77420236a5f2b2b20e800e2a12b940dbe0a6d`. This is an
-implemented candidate, not a release: nothing is released, merged or tagged,
-and the candidate Interface Package SemVer is `3.0.0`.
+- Current main baseline: `5ba1f490b2364f0216937b9ab78cc8b0400f506f`.
+- Provider **v3.0.0 is published** from that baseline: [release](https://github.com/odango-chan/ca-client-tools/releases/tag/v3.0.0). The previous candidate-only status below is historical.
+- The published Codec is the first-stage scope: 12 NAS 5GSM PDU Session lifecycle messages plus six N2 SM Transfer roots. It is not a generic 5GS NAS Codec.
+- The generic NAS target is tracked by [#60](https://github.com/odango-chan/ca-client-tools/issues/60): one 5GMM + 5GSM Decode capability covering the 33 + 20 message-type dispatch cases in pinned Free5GC NAS v1.3.1, with a portable protocol-level YAML document. These counts describe upstream parser dispatch only, not complete TS 24.501 IE conformance.
+- 3GPP TS 24.501 is the normative NAS source. Existing TS 29.502 OpenAPI YAML is the SBI carrier contract for opaque N1 bytes, not the internal NAS message model.
+- The generic YAML design is proposed in [docs/generic-nas-codec-design-20261210.md](generic-nas-codec-design-20261210.md). No generic 5GMM implementation or portable NAS YAML output is claimed yet.
+- Do not add Skill-specific `bindingView` or Owner aliases to the protocol output. [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223) has been corrected to treat its second-round binding-view proposal as superseded.
+- Keep N2 SM Transfer separate; keep original N1 bytes in the Host Artifact Store. Protected 5GMM is not trusted without successful verification using an explicit security context.
+- No changes to the published Provider 3.0.0 package, CA-SL 1.6.0, Compiler /2, Owner 1.6.0, or upstream Free5GC/OpenAMSM are authorized by the design correction.
 
-Implemented:
+## Issue #55 first-stage Codec snapshot
 
-- `protocol/codec` is the single Free5GC-backed Go facade and the only Codec
-  implementation entry. Its only third-party dependencies are the pinned modules
-  `github.com/free5gc/nas v1.3.1` and `github.com/free5gc/ngap v1.2.0`; there is
-  no Python worker, no network I/O and no Owner mutation, and decode runs inside
-  the Provider process.
-- The legacy D1-only Go API (`protocol/codec/nas.go`, `output.go`, `status.go`)
-  is preserved unchanged for callers that still migrate. It is no longer a
-  public MCP or Tool entry.
-- Public 4/4 Capability↔Callable family closure:
-  - `protocol.nas.5gsm.decode` ↔ `ca-client-tools.codec.nas.5gsm.decode`,
-    covering the twelve NAS 5GSM PDU Session lifecycle message types;
-  - `protocol.ngap.n2-sm-transfer.decode` ↔
-    `ca-client-tools.codec.ngap.n2-sm-transfer.decode`, covering the six N2 SM
-    Transfer roots;
-  - the two pre-existing generic READ queries
-    `openamsm.smf.mas.context.read` and `openamsm.nf.metrics.read`, unchanged.
-- Two family-level Output Schemas with their query Schemas:
-  `urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-output:v3` and
-  `urn:wtlab:ca-client-tools:openamsm:codec-nas-5gsm-decode-query:v3`;
-  `urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-output:v3`
-  and
-  `urn:wtlab:ca-client-tools:openamsm:codec-ngap-n2-sm-transfer-decode-query:v3`.
-  Each query context is an intentionally empty closed object: neither the raw
-  bytes nor the N2 root appears in it.
-- NAS input is unchanged: slot `n1Message`, pointer `/n1_sm`, media type
-  `application/vnd.3gpp.5gnas`. The N2 input is slot `n2Message`, pointer
-  `/n2_sm`, media type `application/vnd.3gpp.ngap`, with the Host-owned private
-  argument `n2_root` selecting the root from a closed six-value enum.
-- The D1-only Codec Capability/Callable/Schema (`protocol.nas.5gsm.release-request.decode` /
-  `ca-client-tools.codec.nas.5gsm.release-request.decode`) is removed from the
-  candidate package with no compatibility alias. Its legacy Output Schema and
-  32-case conformance fixture now live under `testdata/legacy-d1/` as evidence
-  only.
-- The Provider wire protocol remains `ca-client-tools.provider/v2`, the Runtime
-  Bindings sidecar remains `ca.tool-provider-runtime-bindings/v2` and the
-  private Catalog remains `ca-client-tools.provider-bindings/v3`. The Interface
-  Package is `connectionagent.io/interface-package/2` with 4 Capability, 4
-  Callable and 8 standalone Schema exports.
+`ca-client-tools#55` delivered the first-stage Free5GC-backed lifecycle facade. The merged [PR #57](https://github.com/odango-chan/ca-client-tools/pull/57) introduced the 12-message 5GSM and six-root N2 family READs; the Provider 3.0.0 release was subsequently published on 2026-12-04. #55 remains the first-stage lifecycle / consumer-migration tracker. The broader generic NAS goal is separate in #60.
 
-Non-claims:
+Historical candidate details and non-claims from 2026-12-03 are retained in the dated evidence:
+[Provider 3.0.0 Codec candidate evidence](evidence/provider-3-0-0-codec-candidate-20261203.md).
 
-- No Provider 3.0.0 release, tag or merge; Provider 3.0.0 publication is
-  `NOT_RUN`.
-- Mock AMF migration (#92) is `NOT_RUN`.
-- Host/T2 consumption (#16/#18) is `NOT_RUN`.
-- Real lifecycle end-to-end acceptance (#19) is `NOT_RUN`.
-- Skills/Bundle integration is `NOT_RUN`.
-- Local gate results and exact commands are recorded in the evidence document,
-  not restated here:
-  [Provider 3.0.0 Codec candidate evidence](evidence/provider-3-0-0-codec-candidate-20261203.md).
+## Historical snapshots
 
 ## Issue #47 Provider 2.0.0 candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
 
