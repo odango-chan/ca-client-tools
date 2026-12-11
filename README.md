@@ -51,16 +51,22 @@ deterministically. See [the release package contract](docs/tool-provider-release
 > decoder; the separate N2 Codec covers six SM Transfer roots. This is not
 > generic 5GS NAS coverage.
 >
-> **Generic NAS scope correction (2026-12-10).** The product target is one
-> generic 5GMM + 5GSM Codec covering every message type dispatched by the
-> pinned Free5GC NAS v1.3.1 parser (33 GMM + 20 GSM dispatch cases; not a claim
-> of complete TS 24.501 IE conformance). The primary protocol payload is a
-> portable, versioned NAS YAML document grounded in TS 24.501, with no
-> Skill-specific projection or `bindingView`. This follow-up is tracked by
-> [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60)
-> and specified in
-> [the generic NAS Codec design](docs/generic-nas-codec-design-20261210.md).
-> Existing 3GPP TS 29.502 OpenAPI YAML describes SBI transport of N1 NAS bytes,
+> **Generic NAS scope correction (2026-12-11).** The target is one generic
+> 5GMM + 5GSM Codec covering every message type dispatched by the pinned
+> Free5GC NAS v1.3.1 parser (33 GMM + 20 GSM dispatch cases; not a claim of
+> complete TS 24.501 IE conformance). The authoritative NAS message Schema is
+> ProtoBuf (.proto + NAS Custom Options + FileDescriptorSet), and decoded
+> messages are exchanged as serialized ProtoBuf binary. ca-schemas owns the
+> shared Schema; the existing Free5GC Codec remains the parser/encoder baseline
+> and maps typed Go results into generated ProtoBuf messages. No YAML NAS Schema
+> or second manually maintained NAS IR is allowed. Provider v2 JSON/NDJSON is
+> control framing; binary output uses the existing Host Artifact Store channel.
+> ProtoBuf bytes are not NAS wire bytes. JSON/YAML are optional derived
+> inspection views only. PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39)
+> is a technically verified sample, not a registered/released package;
+> rights_status=review-required. See [#60](https://github.com/odango-chan/ca-client-tools/issues/60)
+> and [the generic NAS Codec design](docs/generic-nas-codec-design-20261210.md).
+> Existing TS 29.502 OpenAPI YAML describes SBI transport of N1 NAS bytes,
 > not the internal NAS message/IE model.
 
 The **Host-owned artifact channel is implemented**, not merely designed.
@@ -96,7 +102,7 @@ the Host-owned slot `n1Message` at pointer `/n1_sm`
 (`application/vnd.3gpp.5gnas`); the message type is derived from the NAS header
 and is not a caller parameter.
 
-**Scope boundary:** this 12-message 5GSM surface is the first-stage lifecycle slice, not the generic NAS product target. Do not add more per-message business projections to it. Generic 5GMM + 5GSM decoding and portable YAML output are tracked by [#60](https://github.com/odango-chan/ca-client-tools/issues/60).
+**Scope boundary:** this 12-message 5GSM surface is the first-stage lifecycle slice, not the generic NAS product target. Do not add more per-message business projections to it. Generic 5GMM + 5GSM decoding and ProtoBuf message exchange are tracked by [#60](https://github.com/odango-chan/ca-client-tools/issues/60).
 
 The N2 SM Transfer family READ covers the six PDU Session Resource transfer
 roots. Its raw input is the Host-owned slot `n2Message` at pointer `/n2_sm`
