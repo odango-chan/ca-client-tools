@@ -102,3 +102,20 @@ Provider/Runtime semantics and verifying its exact compatibility with
 OpenAMSM. Package layout uses NF/protocol names (AMF, SMF, NAS, NGAP); do not
 create a `fivegc/` namespace or an Open5GS compatibility layer.
 
+## 10. Schema-driven generic 5GS NAS Codec Engine (2026-12-11)
+
+The published Provider 3.0.0 NAS Codec remains the first-stage 12-message 5GSM PDU Session lifecycle slice, with six separate N2 SM Transfer roots. Its current implementation uses the pinned Free5GC NAS / NGAP libraries. This release is immutable and is not the architecture baseline for the future generic NAS Engine.
+
+The generic target is a CA-owned **ProtoBuf-Descriptor-driven NAS Codec Engine** for the 5GMM + 5GSM scope. Its message and IE inventory is derived from 3GPP TS 24.501 (with TS 24.007 and explicitly delegated specifications for wire details), not from Free5GC parser dispatch counts. The future Engine has no production/runtime dependency on github.com/free5gc/nas; Free5GC may be used only as an optional differential-test reference. N2/NGAP remains a separate Codec family and is not part of this NAS replacement.
+
+The single authoritative NAS Schema is ProtoBuf: .proto declarations + typed NAS Custom Options + FileDescriptorSet, owned by ca-schemas. The Engine loads the DescriptorSet, indexes message descriptors by EPD/message type/direction, and interprets typed options and the embedded nas_file rule registry. It uses reusable generic wire primitives for octet/bit access, NAS headers, IEI/format handling, length calculation, canonical order, nested/list layouts, discriminators and validation. It must not introduce a YAML NAS Schema, a parallel IR, or hand-maintained per-message Go structs.
+
+The PR #39 sample proves the ProtoBuf structure / metadata approach for PDU Session Modification Request (0xC9), but does not implement NAS Encode/Decode. Its conditional-rules.json is a generated review projection of the descriptor registry, not a second source or runtime input. Some rule kinds in the current sample are represented by stable IDs/references without a complete executable typed payload; conditional, element-layout, placement, count and derived-length behavior must be made machine-readable in Custom Options before generic interpretation. The Engine must never parse free-form summaries or compensate with per-message switches.
+
+The direct in-process result is a typed ProtoBuf Message; cross-process machine exchange uses serialized ProtoBuf binary. ProtoBuf serialization is not NAS wire encoding. The original N1 NAS bytes remain a separate Host Artifact Store artifact and must be preserved for forwarding/replay. Decode and Encode are inverse wire operations driven by the same DescriptorSet and rule interpreter; successful ProtoBuf serialization alone proves neither operation.
+
+The published Provider 3.0.0 Codec READs currently declare an input artifact slot and no decoded-ProtoBuf output slot. Although the Host Artifact Store supports binary transfer generally, the current NAS Provider contract does not expose ProtoBuf output. Any future public output slot or changed response shape requires a separately designed and released Interface Package version; this document does not mutate Provider 3.0.0.
+
+Protected 5GMM security processing is an explicit separate Security Processor boundary. The generic wire interpreter may parse security headers and report protection state, but it must not claim integrity verification or decode protected inner content without a valid context and successful verification/decryption. Key management is not part of the generic wire interpreter.
+
+Keep N2 SM Transfer separate. Consumer adaptation from ProtoBuf messages to frozen CA-SL 1.6.0 / Compiler /2 / Owner 1.6.0 contracts is a separate design problem and must not distort or duplicate the protocol Schema. See [the schema-driven NAS Codec design](generic-nas-codec-design-20261210.md), [#60](https://github.com/odango-chan/ca-client-tools/issues/60), and [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223).
