@@ -1,4 +1,4 @@
-# Generic 5GS NAS Codec with authoritative ProtoBuf Schema and binary exchange
+# Schema-driven CA 5GS NAS Codec Engine (ProtoBuf)
 
 **Status:** Design correction / proposed target, 2026-12-11  
 **Tracking:** [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60)  
@@ -8,186 +8,185 @@
 
 ## 1. Decision
 
-The product target is **one generic 5GS NAS Codec**, not a PDU Session lifecycle-only parser.
+Build a CA-owned **Schema-driven 5GS NAS Codec Engine**. Do not make Free5GC NAS the production parser/encoder baseline for the generic target.
 
-The single authoritative NAS message Schema is **ProtoBuf**:
+The authoritative NAS message Schema is ProtoBuf:
 
-- .proto declarations define typed 5GMM / 5GSM message and IE structures.
-- NAS Custom Options attach the protocol wire facts that ProtoBuf alone cannot express: IEI, format, presence, order, length rules, bit coordinates, conditional rules, discriminators and normative references.
-- protoc compiles the declarations and options into a FileDescriptorSet. The DescriptorSet is the machine-readable input for generators, validators and schema-driven tooling.
-- The shared source of truth belongs in ca-schemas. Do not create a YAML NAS Schema or a second manually maintained NAS IR.
+- .proto declarations define typed 5GMM / 5GSM messages and reusable IE value structures.
+- NAS Custom Options describe wire facts that ProtoBuf does not natively model: IEI, IE format/category, presence, encoding order, length indicators, bit coordinates, discriminators, placement, conditional rules, delegated structures and normative references.
+- The typed rule registry is embedded in the FileDescriptorSet through the NAS file options. The DescriptorSet is the single machine-readable input to the Engine, validators and any later code generator.
+- ca-schemas owns the Schema source. Do not create a YAML NAS Schema, a parallel CA Protocol IR, or manually maintained per-message Go structs.
 
-The machine-readable decoded message exchanged between components is a generated typed **ProtoBuf Message serialized as ProtoBuf binary**. JSON/YAML are optional derived inspection/export views only; they are not the NAS Schema and are not the machine exchange contract.
+The Engine interprets the DescriptorSet using a small reusable set of NAS wire primitives and a typed rule interpreter. The primary implementation is a descriptor-driven runtime interpreter. Static code generation may be added later as a performance optimization, but generated code must come from the same DescriptorSet and must not introduce a second model.
 
-The existing pinned Free5GC NAS Codec remains the parser/encoder implementation baseline. A deterministic adapter maps Free5GC's typed Go parse result into the generated ProtoBuf message types. Free5GC Go structs are implementation types, not a second published Schema.
+The Engine returns typed ProtoBuf Messages in-process and uses serialized ProtoBuf binary for cross-process machine exchange. ProtoBuf serialization is not NAS wire encoding; the Engine itself must decode and encode actual 3GPP NAS wire bytes.
 
-**Important distinction:** ProtoBuf serialization (proto.Marshal) creates the inter-component ProtoBuf representation. It does not create or encode a 3GPP NAS wire PDU. NAS wire encoding remains the responsibility of the NAS Codec / NAS encoder.
+**Free5GC decision:** the new generic NAS Engine has no production/runtime dependency on github.com/free5gc/nas. Free5GC may be used as an optional differential-test reference, but it is neither the normative source nor a required build, CI or runtime dependency. The normative source is 3GPP TS 24.501.
 
-The current Provider 3.0.0 implementation remains a valid first-stage slice. It is not retroactively redefined as generic NAS and must not be modified by this design-only correction.
+## 2. Current implementation versus future target
 
-## 2. Scope and precise support claim
+### Published Provider 3.0.0 (unchanged)
 
-The pinned implementation is github.com/free5gc/nas v1.3.1.
+The published Provider 3.0.0 remains the first-stage implementation:
 
-In that exact source version:
+- 12 5GSM PDU Session lifecycle message types.
+- Six N2 SM Transfer roots in a separate NGAP Codec family.
+- The current implementation entry uses the pinned Free5GC NAS v1.3.1 and Free5GC NGAP v1.2.0 libraries.
+- Its NAS Codec READ binding accepts the original N1 artifact as input. The current Codec READ bindings declare an input artifact slot and no decoded-ProtoBuf output slot.
 
-- message.ParseGMM has 33 message-type dispatch cases.
-- message.ParseGSM has 20 message-type dispatch cases.
-- message.Parse selects the 5GMM / 5GSM parser using the NAS protocol discriminator and accepts an optional *SecCtx.
+This published package is immutable. This design does not remove dependencies from, rewrite or silently replace the existing Provider 3.0.0 implementation.
 
-Therefore, the source-level dispatch inventory is **53 5GS NAS message types** (33 5GMM + 20 5GSM).
+### Future generic CA NAS Engine
 
-This number is not a claim that every IE in every message is fully implemented, that every message is independently qualified by CA, or that Free5GC is fully conformant to every clause of TS 24.501. Message dispatch, IE decoding, complete consumption, semantic qualification, and NAS re-encode fidelity are separate evidence dimensions.
+The generic Engine is a separate future implementation target. It replaces the NAS parsing/encoding implementation only after its own conformance and release gates pass. It does not imply replacing the separate N2/NGAP implementation.
 
-The generic boundary is 5GS NAS (5GMM + 5GSM). It does not imply EPS NAS support.
+The Engine's supported message inventory is derived from the applicable 3GPP normative specification version, not from the dispatch coverage of Free5GC, Open5GS or another implementation. Do not use the 33 + 20 Free5GC dispatch counts as the product scope or acceptance target.
 
-### Current first-stage slice
+## 3. Normative source and scope
 
-The merged and published Provider 3.0.0 surface currently contains:
+- 3GPP TS 24.501 is the normative source for 5GS NAS message definitions, IEs, values, conditions and protocol semantics.
+- 3GPP TS 24.007 supplies applicable common NAS layer / IE encoding rules.
+- When TS 24.501 explicitly delegates a structure, use the named normative source (for example TS 24.008, TS 24.301, TS 23.003 or TS 24.526) and record that delegation in the Schema.
+- Pin the exact specification versions used by each Schema release. The current PR #39 sample is checked against TS 24.501 V19.6.2; this does not silently freeze every future message to that version.
+- The product boundary is 5GMM + 5GSM. EPS NAS and NGAP/N2 are separate scopes.
 
-- protocol.nas.5gsm.decode: 12 PDU Session lifecycle messages (C1/C2/C3, C9/CA/CB/CC/CD, D1/D2/D3/D4).
-- protocol.ngap.n2-sm-transfer.decode: six N2 SM Transfer roots.
+Build the message and IE inventory from the normative specifications. For every message, record EPD, message type, standardized name, direction, defining clause/table, mandatory/optional/conditional IEs, nested IE definitions, delegated structures and the exact source version. Derive support claims from this inventory and conformance evidence, never from an upstream parser's switch statement.
 
-This is tracked by #55 and is a first-stage consumer-focused slice. The future generic NAS target is tracked by #60. N2 remains a separate Codec family; it is not folded into NAS.
+A message is not "supported" merely because its message type is recognized. Report separate coverage for message dispatch, IE decode, semantic validation, unknown IE preservation, Encode support and byte-level round-trip fidelity.
 
-## 3. Normative source, Schema ownership and provenance
+## 4. Authoritative ProtoBuf Schema and rule registry
 
-### 3.1 NAS protocol source
+### 4.1 One source of truth
 
-3GPP TS 24.501 is the normative source for 5GS NAS message formats, headers, information elements, values and protocol semantics.
+ca-schemas owns:
 
-Free5GC NAS v1.3.1 is the pinned executable parser/encoder implementation baseline. It is not the normative authority and its current Go structs do not, by themselves, prove complete TS 24.501 conformance.
+- 5GMM and 5GSM message definitions;
+- reusable IE value-part definitions;
+- typed NAS Custom Options;
+- the typed rule registry embedded in the NAS file options;
+- generated FileDescriptorSet and generated language bindings.
 
-### 3.2 SBI OpenAPI is not the NAS message Schema
+The DescriptorSet is the Engine's runtime schema input. Use ProtoBuf reflection / dynamic messages for descriptor-driven execution; generated Go/Python types may be provided for strongly typed consumers. Do not map from a competing Free5GC Go struct model.
 
-The 3GPP TS 29.502 OpenAPI YAML defines SBI operations and how an N1 NAS payload is carried (for example binaryDataN1SmMessage with media type application/vnd.3gpp.5gnas). It defines the SBI transport/container contract, not the internal fields and IEs of the NAS message.
+The existing TS 29.502 OpenAPI YAML describes SBI operations and carries an opaque N1 NAS payload (application/vnd.3gpp.5gnas). It is not the NAS message/IE Schema.
 
-The historical ca-schemas TS 29.502 OpenAPI package therefore does not constitute a machine-readable TS 24.501 NAS message model. Do not infer a NAS IE Schema from the SBI multipart property.
+### 4.2 Executable rules must be structured
 
-### 3.3 Authoritative ProtoBuf Schema
+PR #39 establishes the direction: the NAS rule registry is embedded in the FileDescriptorSet, and conditional-rules.json is a generated, byte-checked review projection, not an independent source file or runtime input.
 
-- ca-schemas owns the shared NAS .proto definitions, NAS Custom Options and generated DescriptorSet.
-- The ProtoBuf schema must describe the protocol-level message and IE structures. Custom Options carry NAS wire metadata and normative references; they do not implement parsing or encoding behavior by themselves.
-- The DescriptorSet is the single machine-readable input for code generation, validation and descriptor-driven tooling. Do not introduce a parallel YAML field catalogue or private handwritten IR in ca-client-tools.
-- Generate language bindings (including Go and Python) from the same ProtoBuf source. Do not manually maintain language-specific public message structs as competing schemas.
-- Any generated-code packaging / registry support must be handled by the separate ca-schemas registry and rights gates. Do not assume that a PR branch is already a released dependency.
+The current sample has structured payloads for some rule kinds (for example length-width and alternate-IEI cases). Some conditional, element-layout and placement rules are still represented by stable IDs / references without a complete executable payload. Before generic Engine implementation relies on them, extend the typed Custom Options so every executable rule has a machine-readable structured payload.
 
-**Current evidence boundary:** [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39) technically validates ProtoBuf + Custom Options + DescriptorSet using PDU Session Modification Request (0xC9) against TS 24.501 V19.6.2. Its technical verification is PASS, but the PR remains OPEN / Draft, the package is unregistered and unpublished, and rights_status=review-required. This does not authorize registration, publication, redistribution or dependency on a released package. Broader 5GMM / 5GSM message coverage is not yet complete.
+The rule vocabulary should be closed and versioned. It must cover, as required by the normative inventory:
 
-## 4. ProtoBuf message model and exchange contract
+- condition expressions over message / sibling / ancestor fields and presence;
+- oneof discriminator source and selection;
+- element framing/layout for nested and repeated structures;
+- variable field placement and canonical order;
+- length-width selection, derived lengths and list counts;
+- alternate IEI and direction-dependent cases;
+- explicit delegation to another normative specification or an opaque handler.
 
-### 4.1 Message Schema
+Do not parse free-form rule summaries, notes, Markdown or generated JSON to decide wire behavior. Do not hide message-specific behavior in a large switch keyed by message type. If a protocol rule cannot yet be represented safely, mark that message/IE unsupported or partially supported and add a Schema follow-up.
 
-The ProtoBuf package must define:
+### 4.3 No second intermediate model
 
-- reusable shared NAS value-part / IE messages;
-- typed message definitions for the supported 5GMM and 5GSM message types;
-- the NAS Custom Options needed to express each message's wire layout and normative source;
-- explicit representations for unknown / unsupported IE data where framing and preservation are possible;
-- a stable top-level NAS envelope (for example, a NasPdu message with a typed oneof message payload) so consumers can deserialize a stream without guessing the concrete message type.
+The Engine may build an in-memory execution plan/cache from the DescriptorSet for performance. That cache is derived and disposable; it is not authored, versioned or published as a separate protocol Schema or IR. The canonical source remains .proto + typed Custom Options + FileDescriptorSet.
 
-A decode-result wrapper may carry the typed NAS message together with decode status, integrity-verification status, diagnostics and schema/implementation provenance. Keep these as explicit protocol/decode metadata; do not add Skill, Owner or business authorization fields.
+## 5. CA NAS Codec Engine architecture
 
-The exact envelope layout, ABI and field numbers must be designed against the complete message inventory and independently reviewed before being frozen. Do not guess or prematurely freeze field numbers from the single-message PR #39 sample.
+The Engine is composed of reusable layers, not a handwritten parser per message.
 
-### 4.2 ProtoBuf binary is the machine exchange format
+1. **Descriptor Loader** — loads a pinned FileDescriptorSet, verifies schema identity/version/digest, checks required custom options and rejects unknown unsupported rule versions.
+2. **Message Registry** — indexes message descriptors by EPD, message type and direction; resolves the correct ProtoBuf message descriptor without relying on Go type switches.
+3. **Wire Reader / Writer** — provides bounded octet and bit access, half-octet support, integer/enum reads, length boundaries and safe cursor movement.
+4. **IE Interpreter** — handles the declared NAS formats (V, T, TV, LV, TLV, LV-E, TLV-E), IEI widths, optionality, ordering, repetition, nested values and unknown IE framing.
+5. **Rule Interpreter** — executes the typed rule payloads from the DescriptorSet for conditions, discriminators, variable placement, list-element layouts, lengths and counts.
+6. **ProtoBuf Message Builder** — populates a generated or dynamic ProtoBuf Message using descriptor field reflection, preserving presence, oneof selection, enum numeric values and repeated ordering.
+7. **Validator** — checks mandatory/conditional presence, value and length ranges, count/list consistency, discriminator consistency, spare/reserved bits, trailing bytes and rule constraints.
+8. **Security Processor interface** — separates protected NAS integrity verification, deciphering and COUNT/security-context handling from the generic wire interpreter. It is not a Free5GC adapter and does not add key management to this Engine.
 
-The primary decoded payload is the serialized ProtoBuf message (or decode-result wrapper) produced from the authoritative .proto definitions.
+The Engine may use a small set of reusable handlers for explicitly delegated or exceptional wire structures. Such handlers must be generic/reusable, named by typed Schema metadata, covered by normative references and tests, and must not become a parallel message-specific parser.
 
-Consumers use generated language bindings or the matching DescriptorSet to deserialize the bytes. The exchange must carry enough trusted metadata to identify the Schema package / version, the exact DescriptorSet (SHA-256 digest), and the concrete message type. Schema identity and version must not be inferred from a display name or from the current Skill.
+## 6. Decode flow
 
-Do not use YAML or JSON as a second canonical representation. A JSON or YAML view may be generated from the ProtoBuf message for logs, debugging, documentation or operator inspection, but:
-- it is derived from the ProtoBuf message;
-- it is not independently authored or versioned as a NAS field Schema;
-- it is not the input to the generic Codec or the normative consumer contract;
-- it must not lose unknown fields, integer precision, enum codes, presence or repeated-element ordering when used as a diagnostic view.
+1. Preserve the exact original N1 NAS bytes in the Host-owned artifact store before decoding.
+2. Read the EPD and security header using bounded wire primitives.
+3. For plain/unprotected messages, resolve the message descriptor using EPD, message type and direction.
+4. For protected 5GMM, call the explicit Security Processor. Without a valid security context and successful integrity/decryption result, do not decode the protected inner message as trusted content; return an explicit security-required / verification-failed state.
+5. Use the message descriptor and typed rule interpreter to read mandatory fields and IE occurrences in the declared wire order.
+6. Resolve IEI / half-octet type, format, length and discriminator from Custom Options. Populate the corresponding ProtoBuf message fields.
+7. Apply conditional rules, length/count consistency, bit constraints and nested element layout validation.
+8. Preserve unknown IEs when their framing can be determined, including IEI, format, length, raw value and wire position. If framing cannot be determined safely, fail closed or preserve the undecoded remainder as opaque data; never fabricate fields.
+9. Return a typed ProtoBuf decode result with schema identity/version, DescriptorSet digest, message identity, decode completeness, security state and diagnostics. Keep business authorization and Skill-specific projections out of the result.
 
-### 4.3 Provider and Host transport
+## 7. Encode flow
 
-The existing Provider v2 JSON/NDJSON protocol remains the control/framing protocol. Do not embed ProtoBuf bytes as Base64 in a JSON frame.
+1. Accept a typed ProtoBuf NAS message and resolve its descriptor from the same pinned FileDescriptorSet.
+2. Validate required/conditional presence, oneof discriminator, field ranges, list counts and all typed rule constraints before writing bytes.
+3. Emit the NAS header and IE occurrences using the same generic wire primitives and rule interpreter used by Decode.
+4. Compute length indicators, element lengths, counts and variable placements from typed metadata; do not trust caller-supplied derived values when the Schema marks them as derived.
+5. Emit canonical IE order using encoding_order and placement rules. If an unknown IE is retained, apply the documented wire-position policy or report that canonical re-encoding is not possible.
+6. Return actual 3GPP NAS wire bytes. proto.Marshal is never the NAS encoder.
 
-Use the existing Host Artifact Store binary channel for the serialized ProtoBuf output and return an opaque artifact reference in the Provider response. The response metadata must identify the payload format, Schema identity/version, DescriptorSet SHA-256 digest and decode result status. The exact metadata fields and artifact media-type binding are part of the #60 design and must align with the existing Host artifact contract.
+Decode→Encode byte equality is a separate conformance result. A semantic ProtoBuf round trip does not prove byte-identical NAS re-encoding. Preserve original N1 bytes independently for forwarding/replay.
 
-This is a use of the existing binary artifact channel, not a new Provider protocol. It does not change the published Provider 3.0.0 Interface Package or its frozen contracts. Any future public Tool/output contract change requires a separate design and release gate.
+## 8. Security, unknown IEs and delegated structures
 
-### 4.4 ProtoBuf bytes are not NAS wire bytes
+- The generic wire interpreter can recognize security headers and report whether a message is protected.
+- Integrity verification, deciphering, algorithm selection and COUNT/security-context lifecycle belong behind an explicit Security Processor interface. They must not be borrowed from Free5GC implicitly.
+- Missing security context yields an explicit unverified / security-context-required result. Never report integrity-verified based only on successful structural parsing.
+- Key management, security-context negotiation and a full NAS security state machine are separate work.
+- Unknown IE handling is governed by the format and skip rules in the normative source. Preserve raw bytes and wire position when safe; otherwise fail closed with an explicit unsupported/partial result.
+- For structures delegated to another TS, use an explicitly declared reusable decoder or preserve the value as opaque. Never silently flatten a delegated structure into an invented NAS IE model.
 
-There are two different binary artifacts:
+## 9. ProtoBuf exchange and Provider boundary
 
-1. **Original NAS wire bytes**: the exact N1 bytes received from the NF/UE. These remain preserved by the Host Artifact Store and are used for replay / forwarding.
-2. **Decoded ProtoBuf bytes**: the typed semantic representation of the parsed NAS message, serialized according to the CA ProtoBuf Schema. These are for inter-component exchange.
+The Engine's internal result is a typed ProtoBuf Message. Components in the same process can consume the message directly; cross-process consumers exchange serialized ProtoBuf binary with trusted Schema identity/version and DescriptorSet digest metadata.
 
-Never send decoded ProtoBuf bytes to an NF as application/vnd.3gpp.5gnas. Never replace the original N1 bytes with a reconstructed NAS PDU merely because ProtoBuf serialization succeeded.
+The existing Provider process protocol remains JSON/NDJSON control framing. Do not Base64-embed ProtoBuf bytes in JSON.
 
-For an Encode path, a ProtoBuf message must first be interpreted by the NAS Codec / NAS encoder to produce actual 3GPP NAS wire bytes. proto.Marshal is not that encoder. Re-encode eligibility and byte-equality evidence remain separate from ProtoBuf round-trip success.
+Important current-contract boundary: the published Provider 3.0.0 Codec READs declare one binary input artifact slot and no decoded-ProtoBuf output slot. The Host Artifact Store supports binary transfer generally, but this does not mean the current NAS Provider contract already publishes ProtoBuf output. A future public output artifact slot or changed response shape requires a separate design, compatibility review and new Interface Package version. Do not change Provider 3.0.0 in this design task.
 
-## 5. Free5GC Codec integration
+The original N1 NAS artifact and decoded ProtoBuf artifact are different data products. Never send ProtoBuf bytes to an NF as application/vnd.3gpp.5gnas or replace the original N1 artifact with ProtoBuf output.
 
-- Retain the pinned Free5GC NAS v1.3.1 parser/encoder as the current implementation baseline; do not write a second handwritten NAS parser.
-- Parse the original N1 bytes using the appropriate Free5GC entry point and security-context contract.
-- Map the typed Free5GC Go result into the generated ProtoBuf message types using a deterministic adapter.
-- The mapping must be checked against the ProtoBuf DescriptorSet and the per-message / per-IE coverage matrix. It must not become a separate hand-maintained protocol catalogue or a Skill-specific projection table.
-- Where the Free5GC parser does not expose a field, report it as unsupported / partial / unknown according to evidence. Do not fabricate a ProtoBuf value.
-- If a source parser loses or normalizes wire information, retain the original N1 bytes and mark re-encode fidelity accordingly.
+## 10. Verification and acceptance
 
-The first delivery is a correct, testable mapping for the schema messages that are actually defined and supported. Do not claim all 53 message types are fully decoded merely because Free5GC has a switch case for each.
+1. Build a complete 5GMM / 5GSM message and IE inventory from the pinned TS 24.501 version, with TS 24.007 and delegated references recorded. Do not use Free5GC dispatch counts as the inventory.
+2. Audit each ProtoBuf message and IE against the normative tables, including IEI, format, presence, order, length, bit coordinates, discriminator, direction and conditions.
+3. Ensure every executable rule used by the Engine has a typed structured payload in the FileDescriptorSet. The generated conditional-rules.json must be reproducible from the DescriptorSet and must never be a runtime source.
+4. Implement generic wire primitives and the DescriptorSet interpreter without importing github.com/free5gc/nas.
+5. Use PDU Session Modification Request (0xC9) from PR #39 as the first vertical slice only after the schema rule payloads required for that message are executable. Add Establishment / Release and other 5GSM messages incrementally from the normative inventory.
+6. Add plain 5GMM messages from the normative inventory. Protected 5GMM is separately gated on the Security Processor contract and valid test contexts.
+7. Use independent normative golden vectors and CA-owned vectors with provenance. Existing OpenAMSM C-oracle fixtures may be used as an optional cross-check for the messages they cover. Free5GC may be used for optional differential tests, but no test or build gate may require it.
+8. Test Decode and Encode independently: valid vectors, malformed/truncated data, invalid lengths, invalid IEI/format, missing mandatory IE, conditional presence, unknown IE, nested/list layouts, bit boundaries, reserved/spare values and direction-dependent rules.
+9. Test semantic ProtoBuf round trips and cross-language serialization separately from NAS wire Decode→Encode round trips.
+10. Preserve original N1 bytes through Host ingress, storage, forwarding and replay. Test byte equality / re-encode fidelity separately.
+11. Report per-message and per-IE Decode, Validate and Encode coverage. A message dispatch entry alone is not support evidence.
+12. Keep the published Provider 3.0.0, CA-SL 1.6.0, Compiler /2 and Owner 1.6.0 immutable. Any public Provider output change requires a separate Interface Package design and release gate.
 
-## 6. No business projection in the Codec
+## 11. Delivery phases
 
-The ProtoBuf NAS message model must not contain:
+- **Phase A — Schema readiness:** complete the normative inventory for the first vertical slice; close executable Custom Option payload gaps; pin DescriptorSet identity and generated-code drift checks.
+- **Phase B — Engine core:** implement Descriptor Loader, Wire Reader/Writer, IE Interpreter, Rule Interpreter, ProtoBuf Message Builder and Validator. Prove Decode + Encode for 0xC9 without a Free5GC runtime dependency.
+- **Phase C — 5GSM expansion:** add the remaining 5GSM message / IE definitions and vectors from TS 24.501, maintaining per-message coverage.
+- **Phase D — 5GMM and security boundary:** add 5GMM schema and plain-message support; integrate a separately reviewed Security Processor before claiming protected-message verification.
+- **Phase E — Consumer integration:** define how internal ProtoBuf results are consumed by Host / Runtime / Skill. If public Provider binary output is required, design a new output slot and Interface Package version separately.
 
-- Skill-specific fields such as qualifiedForModify;
-- consumer-specific bindingView.modify/release/create aliases;
-- Owner callable argument names or Owner-specific string conversions;
-- business lifecycle decisions or authorization conclusions;
-- assumptions that a particular message is relevant to the current PDU Session Skill.
+No implementation phase is claimed complete by this documentation correction.
 
-A legal NAS message remains a legal decode result even when the current Skill cannot act on it. QoS Flow operation CREATE (1), DELETE (2) and MODIFY (3) are protocol facts; whether a particular Skill supports one is a Skill/business predicate.
+## 12. Consumer boundary
 
-Codec parse availability, IE coverage, protocol qualification, business eligibility and Owner authorization must remain separate.
+The ProtoBuf NAS message model describes protocol facts only. It must not contain Skill-specific aliases, Owner callable argument names, business eligibility, authorization conclusions or current workflow assumptions.
 
-## 7. Security behavior
+Consumers may use generated language types or the matching DescriptorSet. Any business projection belongs in a separately owned consumer adapter, not in the NAS Schema or Codec Engine.
 
-Free5GC message.Parse(b, secCtx) supports protected 5GMM processing when a valid security context is supplied. Its nil-context path may still attempt plaintext parsing while returning a MAC failure. Such a result must never be represented as integrity-verified or treated as trusted business input.
+Revisit [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223) against this contract. Keep #222 product Predicate execution, #225 Modify/Release ingress, and frozen CA-SL / Compiler / Owner contracts independent.
 
-The API also documents that Parse is not safe for concurrent use when calls share a receive COUNT. Calls sharing a security context must be serialized or safely isolated.
+## 13. Evidence boundary and non-claims
 
-This target includes reporting parsing and verification state for protected messages when the required context is supplied. It does not add NAS key management, security-context negotiation or a separate NAS Security Service. Do not silently treat missing context as successful security verification.
-
-## 8. Wire preservation and re-encoding
-
-The exact original N1 bytes remain owned by the Host Artifact Store. The decoded ProtoBuf message is a semantic representation, not a replacement for the original wire payload.
-
-A successful parse or ProtoBuf round trip does not imply lossless NAS re-encoding. The Codec must report re-encode eligibility and byte-equality evidence separately. When Free5GC normalizes or loses information (including known ePCO cases), preserve and forward the original bytes; never substitute a reconstructed message.
-
-Unknown or unsupported IE handling must be explicit. If the upstream parser cannot determine an unknown IE's framing or value, the output must say so and retain the original artifact reference; it must not invent decoded fields.
-
-## 9. Acceptance matrix
-
-1. Inventory all 33 GMM and 20 GSM dispatch cases from the exact pinned Free5GC source. Record message code, message identity, Go type, protocol family, and verified TS 24.501 reference.
-2. Define ProtoBuf message schemas for the supported 5GMM / 5GSM messages, with complete typed Custom Options and DescriptorSet metadata. Keep the message/IE inventory traceable to TS 24.501.
-3. Define the stable top-level ProtoBuf envelope / typed message union and decode-result metadata; independently review the ABI and field-number policy before freezing.
-4. For each message, record parser dispatch, mandatory IE coverage, optional IE coverage, IEToDo / partial behavior, unknown IE behavior and independent vector availability.
-5. Implement deterministic Free5GC Go result → generated ProtoBuf Message mapping. Validate the mapped message against the DescriptorSet; do not add a parallel YAML model or hand-maintained IR.
-6. Generate Go and Python bindings from the same .proto source. Test ProtoBuf serialization/deserialization and cross-language interoperability against the same golden messages.
-7. Test Provider delivery of ProtoBuf bytes through the existing Host Artifact Store channel, with explicit format and Schema identity/version metadata; keep JSON/NDJSON as control framing only.
-8. Test all available upstream message vectors plus CA-owned vectors for qualified paths. Test plain GMM/GSM, malformed/truncated inputs, unknown EPD/message/IE, partial parse and protected GMM with valid / missing / invalid security context.
-9. Test security-context concurrency / receive COUNT serialization.
-10. Preserve original N1 bytes through Host ingress, artifact storage, forwarding and replay. Test NAS re-encode fidelity separately from ProtoBuf serialization round trips.
-11. Keep per-message and per-IE qualification honest. Unsupported or unqualified content must not be mislabeled as fully decoded.
-12. Keep the published Provider 3.0.0, CA-SL 1.6.0, Compiler /2 and Owner 1.6.0 immutable. Any public Tool/output change ships as a new breaking Interface Package version after a separate design and release gate.
-
-## 10. Consumer integration boundary
-
-The consumer path from ProtoBuf messages to Skill predicates / Owner arguments is a separate design problem. Consumers should use generated ProtoBuf types or the matching DescriptorSet; they must not force the Codec to flatten or duplicate protocol fields for one Skill.
-
-Revisit [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223) against this ProtoBuf-first contract. Keep #222 product Predicate execution, #225 Modify/Release ingress, and frozen CA-SL / Compiler / Owner contracts independent. Any required projection belongs in a separately owned consumer adapter, not in the NAS Schema or Codec output.
-
-## 11. Explicit non-claims and governance
-
-- The 53 parser dispatch cases do not prove complete TS 24.501 conformance.
-- No claim is made that every IE in those messages is currently decoded by Free5GC.
-- No claim is made that a protected NAS message is trusted without successful security verification.
-- No full NGAP PDU support is implied.
-- No Runtime, Host, Compiler, CA-SL, Owner or upstream implementation is authorized by this document.
-- PR #39 technical verification PASS is not package registration, publication or rights clearance. Its rights_status=review-required remains in force; no release, redistribution or historical cleanup is authorized by this design.
+- PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39) technically verifies the ProtoBuf + Custom Options + DescriptorSet approach for PDU Session Modification Request (0xC9) against TS 24.501 V19.6.2. It does not implement a NAS Encoder/Decoder.
+- PR #39 remains OPEN / Draft, unregistered and unpublished, with rights_status=review-required. Technical PASS is not package registration, publication, redistribution or release authorization.
+- No claim is made that all 5GMM / 5GSM messages or IEs are already modeled or supported.
+- No claim is made that the generic Codec Engine, its rule interpreter, Encode path or Security Processor is implemented.
+- No full NGAP PDU support is implied; N2 remains separate.
+- No Provider 3.0.0, CA-SL 1.6.0, Compiler /2, Owner 1.6.0 or upstream implementation change is authorized by this design.

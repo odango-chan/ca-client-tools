@@ -10,12 +10,16 @@
 > entry, the Provider facade or Agent exposure describe the historical slice,
 > not the current Provider.
 >
-> **Scope correction (2026-12-10):** the published Provider 3.0.0 implementation
-> is a first-stage 12-message 5GSM PDU Session lifecycle slice. It is not the
-> generic 5GS NAS target. The generic target covers all 5GMM + 5GSM message
-> types dispatched by Free5GC NAS v1.3.1 and exchanges decoded typed messages
-> as ProtoBuf binary using the shared ca-schemas Schema; see [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60)
-> and [the generic NAS Codec design](generic-nas-codec-design-20261210.md).
+> **Scope correction (2026-12-11):** the published Provider 3.0.0
+> implementation is a first-stage 12-message 5GSM PDU Session lifecycle slice
+> and currently uses the pinned Free5GC NAS / NGAP libraries. It is not the
+> generic 5GS NAS target. The future generic target is a CA-owned ProtoBuf-
+> Descriptor-driven 5GMM + 5GSM Codec Engine; it has no production/runtime
+> dependency on github.com/free5gc/nas. Its normative message/IE inventory is
+> derived from TS 24.501, not from Free5GC parser dispatch counts. Free5GC may
+> be used only as an optional differential-test reference. See
+> [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60)
+> and [the schema-driven NAS Codec design](generic-nas-codec-design-20261210.md).
 > This historical handwritten-codec page must not be used as the generic NAS
 > contract or as a source of new message allowlists.
 

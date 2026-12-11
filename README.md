@@ -51,21 +51,31 @@ deterministically. See [the release package contract](docs/tool-provider-release
 > decoder; the separate N2 Codec covers six SM Transfer roots. This is not
 > generic 5GS NAS coverage.
 >
-> **Generic NAS scope correction (2026-12-11).** The target is one generic
-> 5GMM + 5GSM Codec covering every message type dispatched by the pinned
-> Free5GC NAS v1.3.1 parser (33 GMM + 20 GSM dispatch cases; not a claim of
-> complete TS 24.501 IE conformance). The authoritative NAS message Schema is
-> ProtoBuf (.proto + NAS Custom Options + FileDescriptorSet), and decoded
-> messages are exchanged as serialized ProtoBuf binary. ca-schemas owns the
-> shared Schema; the existing Free5GC Codec remains the parser/encoder baseline
-> and maps typed Go results into generated ProtoBuf messages. No YAML NAS Schema
-> or second manually maintained NAS IR is allowed. Provider v2 JSON/NDJSON is
-> control framing; binary output uses the existing Host Artifact Store channel.
-> ProtoBuf bytes are not NAS wire bytes. JSON/YAML are optional derived
-> inspection views only. PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39)
-> is a technically verified sample, not a registered/released package;
-> rights_status=review-required. See [#60](https://github.com/odango-chan/ca-client-tools/issues/60)
-> and [the generic NAS Codec design](docs/generic-nas-codec-design-20261210.md).
+> **Generic NAS target correction (2026-12-11).** The target is a CA-owned,
+> ProtoBuf-schema-driven 5GMM + 5GSM Codec Engine. The normative message and IE
+> inventory comes from 3GPP TS 24.501 (with applicable TS 24.007 / delegated
+> wire rules), not from Free5GC parser dispatch counts. ca-schemas owns the
+> single authoritative .proto + NAS Custom Options + FileDescriptorSet.
+> The Engine interprets that DescriptorSet and its embedded typed rule registry
+> using reusable generic wire primitives; it has no production/runtime
+> dependency on github.com/free5gc/nas and does not hand-maintain per-message
+> Go structs or a second IR. Free5GC is optional differential-test evidence
+> only, not a required dependency or normative source.
+>
+> The published Provider 3.0.0 remains unchanged: its current first-stage
+> implementation uses Free5GC NAS / NGAP and exposes the 12-message 5GSM
+> lifecycle slice plus six N2 roots. Its Codec READ bindings have an input
+> artifact slot and no ProtoBuf output slot. Internal ProtoBuf Message /
+> ProtoBuf-binary exchange is the target; exposing binary output through a
+> public Provider contract requires a separate Interface Package design and
+> version. ProtoBuf bytes are not NAS wire bytes; original N1 bytes remain
+> separate. JSON/YAML are derived inspection views only.
+>
+> PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39) is a
+> technically verified 0xC9 Schema sample, not a registered/released package;
+> rights_status=review-required. It does not yet implement a NAS Codec.
+> See [#60](https://github.com/odango-chan/ca-client-tools/issues/60) and
+> [the schema-driven NAS Codec design](docs/generic-nas-codec-design-20261210.md).
 > Existing TS 29.502 OpenAPI YAML describes SBI transport of N1 NAS bytes,
 > not the internal NAS message/IE model.
 
@@ -83,10 +93,10 @@ the Provider does not own an artifact namespace. See
 
 ## Codec (Provider 3.0.0 published first-stage)
 
-`protocol/codec` is the only Codec implementation entry. It is a pure Go facade
+`protocol/codec` is the only Codec implementation entry for the published Provider 3.0.0. It is a pure Go facade
 over the pinned `github.com/free5gc/nas v1.3.1` and `github.com/free5gc/ngap
 v1.2.0` modules: decode runs inside the Provider process with no Python worker,
-no network I/O and no Owner mutation. The candidate public closure is four
+no network I/O and no Owner mutation. This describes the existing immutable release only; it is not the target architecture for the future generic NAS Engine tracked by #60. That Engine will be ProtoBuf-Descriptor-driven and will not depend on `github.com/free5gc/nas`. The N2/NGAP path remains separate. The published closure is four
 Capability ↔ Callable pairs (4/4):
 
 | Capability | Callable |

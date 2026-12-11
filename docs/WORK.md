@@ -1,27 +1,29 @@
 # Work
 
-## Current status (2026-12-10)
+## Current status (2026-12-11)
 
 - Current main baseline: `5ba1f490b2364f0216937b9ab78cc8b0400f506f`.
 - Provider **v3.0.0 is published** from that baseline: [release](https://github.com/odango-chan/ca-client-tools/releases/tag/v3.0.0). The previous candidate-only status below is historical.
 - The published Codec is the first-stage scope: 12 NAS 5GSM PDU Session lifecycle messages plus six N2 SM Transfer roots. It is not a generic 5GS NAS Codec.
-- The generic NAS target is tracked by [#60](https://github.com/odango-chan/ca-client-tools/issues/60): one 5GMM + 5GSM Decode capability covering the 33 + 20 message-type dispatch cases in pinned Free5GC NAS v1.3.1. These counts describe upstream parser dispatch only, not complete TS 24.501 IE conformance.
-- The authoritative NAS message Schema and machine exchange format are ProtoBuf: .proto + NAS Custom Options + FileDescriptorSet, with decoded messages exchanged as serialized ProtoBuf binary. No YAML NAS Schema or second manually maintained NAS IR is permitted.
-- ca-schemas owns the shared ProtoBuf NAS Schema. PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39) technically validates the PDU Session Modification Request sample (PASS), but remains OPEN / Draft, unregistered and unpublished; rights_status=review-required is not release authorization.
-- ca-client-tools retains the pinned Free5GC NAS v1.3.1 Codec and maps its typed Go parse results into generated ProtoBuf message types. Provider v2 JSON/NDJSON is control framing; ProtoBuf binary travels through the existing Host Artifact Store channel by reference. ProtoBuf serialization is not NAS wire encoding.
-- 3GPP TS 24.501 is the normative NAS source. Existing TS 29.502 OpenAPI YAML is the SBI carrier contract for opaque N1 bytes, not the internal NAS message model. JSON/YAML are optional derived inspection views only.
-- The ProtoBuf-first generic NAS design is proposed in [docs/generic-nas-codec-design-20261210.md](generic-nas-codec-design-20261210.md). No generic 5GMM implementation or ProtoBuf exchange implementation is claimed yet.
-- Do not add Skill-specific `bindingView` or Owner aliases to the protocol output. [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223) has been corrected to treat its second-round binding-view proposal as superseded.
-- Keep N2 SM Transfer separate; keep original N1 bytes in the Host Artifact Store. Protected 5GMM is not trusted without successful verification using an explicit security context.
-- No changes to the published Provider 3.0.0 package, CA-SL 1.6.0, Compiler /2, Owner 1.6.0, or upstream Free5GC/OpenAMSM are authorized by the design correction.
+- The existing published Provider 3.0.0 implementation uses Free5GC NAS v1.3.1 and Free5GC NGAP v1.2.0. This is a fact about the current release, not a requirement for the future generic NAS Engine.
+- The generic NAS target is tracked by [#60](https://github.com/odango-chan/ca-client-tools/issues/60): a CA-owned, ProtoBuf-Descriptor-driven 5GMM + 5GSM Codec Engine. Its message/IE inventory and acceptance scope must be derived from 3GPP TS 24.501, not from Free5GC parser dispatch counts.
+- The authoritative NAS message Schema is ProtoBuf: .proto + NAS Custom Options + FileDescriptorSet, owned by ca-schemas. The Engine interprets the descriptor and embedded typed rule registry; no YAML NAS Schema, second IR, or per-message handwritten Go model is permitted.
+- The future generic NAS Engine has no production/runtime dependency on github.com/free5gc/nas. Free5GC may be used as optional differential-test evidence only. The existing Provider 3.0.0 implementation is not changed; a future replacement of its NAS path requires a separate implementation, acceptance and release gate. The separate N2/NGAP path is not changed by this NAS decision.
+- PR [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39) technically validates the PDU Session Modification Request sample (PASS), but remains OPEN / Draft, unregistered and unpublished; rights_status=review-required is not release authorization. It does not implement NAS Encode/Decode.
+- PR #39's current rule registry is embedded in the FileDescriptorSet; conditional-rules.json is a generated review projection, not a runtime input. Executable condition / element-layout / placement rules that are still represented only by IDs and references need typed payloads in ca-schemas before the Engine can interpret them generically.
+- ProtoBuf Message is the direct in-process result; serialized ProtoBuf binary is the cross-process machine format. ProtoBuf serialization is not NAS wire encoding. Original N1 bytes remain separately preserved.
+- Provider 3.0.0 Codec READ bindings currently declare one input artifact slot and no decoded-ProtoBuf output slot. The Host Artifact Store can transfer binary artifacts generally, but this does not mean the current NAS Provider contract exposes ProtoBuf output. A future public output slot requires a separately reviewed Interface Package version.
+- 3GPP TS 24.501 is the normative NAS source; TS 24.007 and explicitly delegated specifications provide applicable wire-format details. Existing TS 29.502 OpenAPI YAML describes SBI transport of opaque N1 bytes, not the internal NAS message model.
+- Do not add Skill-specific bindingView or Owner aliases to the protocol output. [ca-agent-next#223](https://github.com/odango-chan/ca-agent-next/issues/223) has been corrected to treat its second-round binding-view proposal as superseded.
+- Keep N2 SM Transfer separate; keep original N1 bytes in the Host Artifact Store. Protected 5GMM is not trusted without successful verification using an explicit Security Processor and security context.
+- No changes to the published Provider 3.0.0 package, CA-SL 1.6.0, Compiler /2, Owner 1.6.0, or upstream Free5GC/OpenAMSM are authorized by this design correction.
 
 ## Issue #55 first-stage Codec snapshot
 
-`ca-client-tools#55` delivered the first-stage Free5GC-backed lifecycle facade. The merged [PR #57](https://github.com/odango-chan/ca-client-tools/pull/57) introduced the 12-message 5GSM and six-root N2 family READs; the Provider 3.0.0 release was subsequently published on 2026-12-04. #55 remains the first-stage lifecycle / consumer-migration tracker. The broader generic NAS goal is separate in #60.
+`ca-client-tools#55` delivered the first-stage Free5GC-backed lifecycle facade. The merged [PR #57](https://github.com/odango-chan/ca-client-tools/pull/57) introduced the 12-message 5GSM and six-root N2 family READs; the Provider 3.0.0 release was subsequently published on 2026-12-04. #55 remains the first-stage lifecycle / consumer-migration tracker. The broader schema-driven generic NAS goal is separate in #60.
 
 Historical candidate details and non-claims from 2026-12-03 are retained in the dated evidence:
 [Provider 3.0.0 Codec candidate evidence](evidence/provider-3-0-0-codec-candidate-20261203.md).
-
 ## Historical snapshots
 
 ## Issue #47 Provider 2.0.0 candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
