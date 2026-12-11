@@ -21,7 +21,7 @@ The Engine interprets the DescriptorSet using a small reusable set of NAS wire p
 
 The Engine returns typed ProtoBuf Messages in-process and uses serialized ProtoBuf binary for cross-process machine exchange. ProtoBuf serialization is not NAS wire encoding; the Engine itself must decode and encode actual 3GPP NAS wire bytes.
 
-**Free5GC decision:** the new generic NAS Engine has no production/runtime dependency on github.com/free5gc/nas. Free5GC may be used as an optional differential-test reference, but it is neither the normative source nor a required build, CI or runtime dependency. The normative source is 3GPP TS 24.501.
+**Free5GC decision:** the new generic NAS Engine has no production/runtime dependency on github.com/free5gc/nas. Free5GC may be used as an optional differential-test reference, but it is neither the normative source nor a required build, CI or runtime dependency. The normative source is 3GPP TS 24.501. PR #39's original statement that it does not replace Free5GC was scoped to that PR's Schema-validation work; it did not establish Free5GC as the required implementation for the later generic Engine. This follow-up corrects the future Engine target only and does not change the existing Provider 3.0.0 release.
 
 ## 2. Current implementation versus future target
 
