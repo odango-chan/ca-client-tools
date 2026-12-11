@@ -81,7 +81,7 @@ The historical ca-schemas TS 29.502 OpenAPI package therefore does not constitut
 The ProtoBuf package must define:
 
 - reusable shared NAS value-part / IE messages;
-- typed message messages for the supported 5GMM and 5GSM message types;
+- typed message definitions for the supported 5GMM and 5GSM message types;
 - the NAS Custom Options needed to express each message's wire layout and normative source;
 - explicit representations for unknown / unsupported IE data where framing and preservation are possible;
 - a stable top-level NAS envelope (for example, a NasPdu message with a typed oneof message payload) so consumers can deserialize a stream without guessing the concrete message type.
@@ -94,7 +94,7 @@ The exact envelope layout, ABI and field numbers must be designed against the co
 
 The primary decoded payload is the serialized ProtoBuf message (or decode-result wrapper) produced from the authoritative .proto definitions.
 
-Consumers use generated language bindings or the matching DescriptorSet to deserialize the bytes. The exchange must carry enough trusted metadata to identify the Schema package / version and concrete message type. Schema identity and version must not be inferred from a display name or from the current Skill.
+Consumers use generated language bindings or the matching DescriptorSet to deserialize the bytes. The exchange must carry enough trusted metadata to identify the Schema package / version, the exact DescriptorSet (SHA-256 digest), and the concrete message type. Schema identity and version must not be inferred from a display name or from the current Skill.
 
 Do not use YAML or JSON as a second canonical representation. A JSON or YAML view may be generated from the ProtoBuf message for logs, debugging, documentation or operator inspection, but:
 - it is derived from the ProtoBuf message;
@@ -106,7 +106,7 @@ Do not use YAML or JSON as a second canonical representation. A JSON or YAML vie
 
 The existing Provider v2 JSON/NDJSON protocol remains the control/framing protocol. Do not embed ProtoBuf bytes as Base64 in a JSON frame.
 
-Use the existing Host Artifact Store binary channel for the serialized ProtoBuf output and return an opaque artifact reference in the Provider response. The response metadata must identify the payload format, Schema identity/version and decode result status. The exact metadata fields and artifact media-type binding are part of the #60 design and must align with the existing Host artifact contract.
+Use the existing Host Artifact Store binary channel for the serialized ProtoBuf output and return an opaque artifact reference in the Provider response. The response metadata must identify the payload format, Schema identity/version, DescriptorSet SHA-256 digest and decode result status. The exact metadata fields and artifact media-type binding are part of the #60 design and must align with the existing Host artifact contract.
 
 This is a use of the existing binary artifact channel, not a new Provider protocol. It does not change the published Provider 3.0.0 Interface Package or its frozen contracts. Any future public Tool/output contract change requires a separate design and release gate.
 
