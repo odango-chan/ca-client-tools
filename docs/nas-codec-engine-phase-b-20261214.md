@@ -308,6 +308,21 @@ that records these run ids is documentation-only; its own CI run is recorded in 
 PR and the author self-review comment, not silently conflated with the
 implementation-head run above.
 
+### 6.2 CI evidence for the independent-review remediation head
+
+Code head `fc7d18c9cc08ca74cc256137223f52df7befef0b` (branch
+`feat/issue-60-nas-codec-engine-phase-b-20261214`, Draft PR ca-client-tools#62):
+
+| Workflow | Run | Result |
+|---|---|---|
+| NAS Codec Engine (DescriptorSet-driven) | [49218814892](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814892) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 51 test runs (23 tests / 28 subtests) PASS, 0 skips, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| Go CI (repository default) | [49218814854](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814854) | **SUCCESS**: `linux` and `windows` jobs both green |
+
+The documentation-only commit that records these ids has its own CI run, reported
+separately in PR #62; it is not conflated with the code-head run above. The pinned
+DescriptorSet identity used by CI is unchanged
+(`NAS_SCHEMA_COMMIT=ca77838e…`, `NAS_DESCRIPTOR_SHA256=3de8e1eb…8658`).
+
 ## 7. Delivered answers
 
 **Q1 — Can the engine decode a valid 0xC9 NAS message without Free5GC NAS?**
@@ -568,9 +583,14 @@ gofmt -l protocol/nasengine/                     # empty
 go test ./... -count=1                           # PASS
 ```
 
-CI run ids for the remediation head are recorded in the PR #62 self-review comment
-(and in §6.1 once the run exists), keeping them distinct from the implementation
-head runs.
+CI for the remediation code head `fc7d18c9cc08ca74cc256137223f52df7befef0b`:
+NAS Codec Engine run
+[49218814892](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814892)
+SUCCESS (0 skips) and Go CI run
+[49218814854](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814854)
+SUCCESS (Linux + Windows); see §6.2. CI run ids for the documentation-only head
+that records them are in the PR #62 comment, keeping them distinct from this
+code-head run.
 
 ### 11.6 Answers
 
