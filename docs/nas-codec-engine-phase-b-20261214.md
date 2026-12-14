@@ -311,13 +311,21 @@ implementation-head run above.
 
 ### 6.2 CI evidence for the independent-review remediation head
 
-Code head `fc7d18c9cc08ca74cc256137223f52df7befef0b` (branch
+Final remediation code head `3dd6d6da6c9c8f94fdad9d9dc08dfdc11a4e4035` (branch
 `feat/issue-60-nas-codec-engine-phase-b-20261214`, Draft PR ca-client-tools#62):
 
 | Workflow | Run | Result |
 |---|---|---|
-| NAS Codec Engine (DescriptorSet-driven) | [49218814892](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814892) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 51 test runs (23 tests / 28 subtests) PASS, 0 skips, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
-| Go CI (repository default) | [49218814854](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814854) | **SUCCESS**: `linux` and `windows` jobs both green |
+| NAS Codec Engine (DescriptorSet-driven) | [49221122591](https://github.com/odango-chan/ca-client-tools/actions/runs/49221122591) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 52 test runs (24 tests / 28 subtests) PASS, 0 skips, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| Go CI (repository default) | [49221122456](https://github.com/odango-chan/ca-client-tools/actions/runs/49221122456) | **SUCCESS**: `linux` and `windows` jobs both green |
+
+The preceding remediation code head `fc7d18c9cc08ca74cc256137223f52df7befef0b`
+(first fix, before the regression assertions were tightened) also ran green:
+NAS Codec Engine run
+[49218814892](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814892)
+(51 test runs, 0 skips) and Go CI run
+[49218814854](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814854)
+(Linux + Windows).
 
 The documentation-only commit that records these ids has its own CI run, reported
 separately in PR #62; it is not conflated with the code-head run above. The pinned
@@ -591,14 +599,14 @@ gofmt -l protocol/nasengine/                     # empty
 go test ./... -count=1                           # PASS
 ```
 
-CI for the remediation code head `fc7d18c9cc08ca74cc256137223f52df7befef0b`:
-NAS Codec Engine run
-[49218814892](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814892)
-SUCCESS (0 skips) and Go CI run
-[49218814854](https://github.com/odango-chan/ca-client-tools/actions/runs/49218814854)
-SUCCESS (Linux + Windows); see §6.2. CI run ids for the documentation-only head
-that records them are in the PR #62 comment, keeping them distinct from this
-code-head run.
+CI for the final remediation code head
+`3dd6d6da6c9c8f94fdad9d9dc08dfdc11a4e4035`: NAS Codec Engine run
+[49221122591](https://github.com/odango-chan/ca-client-tools/actions/runs/49221122591)
+SUCCESS (52 runs, 0 skips) and Go CI run
+[49221122456](https://github.com/odango-chan/ca-client-tools/actions/runs/49221122456)
+SUCCESS (Linux + Windows); see §6.2, which also records the earlier remediation
+code-head runs. CI run ids for the documentation-only head that records them are in
+the PR #62 comment, keeping them distinct from the code-head run.
 
 ### 11.6 Answers
 
