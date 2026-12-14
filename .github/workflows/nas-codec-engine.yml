@@ -31,8 +31,8 @@ jobs:
     name: DescriptorSet-driven engine (pinned schema)
     runs-on: ubuntu-latest
     env:
-      NAS_SCHEMA_COMMIT: ca77838eec86ca7e130afec888aa9285a4ed7be6
-      NAS_DESCRIPTOR_SHA256: 3de8e1eb0182d4294b7fdf9ada8fd2c2cb21e61b70ad15642f11901975d58658
+      NAS_SCHEMA_COMMIT: be9e7314dbaf115bbd4116957c017dc807881366
+      NAS_DESCRIPTOR_SHA256: fc17a2101b676bdf894f00f38b969cb4b258b9f0205f71bbc1cc505dd500f9d3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

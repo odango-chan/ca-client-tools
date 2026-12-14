@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Provision the pinned CA NAS FileDescriptorSet for the Phase B engine tests.
 #
-# The ProtoBuf NAS schema lives in ca-schemas PR #39 / PR #40. Those PRs are
-# OPEN / Draft, unregistered and unpublished with rights_status=review-required.
+# The ProtoBuf NAS schema lives in ca-schemas PR #39 / PR #40 and the P1
+# follow-up PR #41. Those PRs are OPEN / Draft, unregistered and unpublished with
+# rights_status=review-required.
 # The descriptor set is therefore NOT committed to this repository and is NOT a
 # released Schema Package. This script fetches the descriptor artifact from the
 # exact commit the Phase B engine was validated against and verifies its SHA-256
@@ -13,14 +14,14 @@
 #   scripts/nas-codec/provision-descriptor.sh <output-file>
 #
 # Environment overrides (the defaults are the pinned Phase B identity):
-#   NAS_SCHEMA_COMMIT       ca-schemas commit (default: PR #40 head ca77838e...)
-#   NAS_DESCRIPTOR_SHA256   expected descriptor SHA-256 (default: 3de8e1eb...)
+#   NAS_SCHEMA_COMMIT       ca-schemas commit (default: PR #41 head be9e731...)
+#   NAS_DESCRIPTOR_SHA256   expected descriptor SHA-256 (default: fc17a210...)
 #   NAS_SCHEMA_RAW_BASE     raw content base URL
 set -euo pipefail
 
 output="${1:?usage: provision-descriptor.sh <output-file>}"
-commit="${NAS_SCHEMA_COMMIT:-ca77838eec86ca7e130afec888aa9285a4ed7be6}"
-expected_sha="${NAS_DESCRIPTOR_SHA256:-3de8e1eb0182d4294b7fdf9ada8fd2c2cb21e61b70ad15642f11901975d58658}"
+commit="${NAS_SCHEMA_COMMIT:-be9e7314dbaf115bbd4116957c017dc807881366}"
+expected_sha="${NAS_DESCRIPTOR_SHA256:-fc17a2101b676bdf894f00f38b969cb4b258b9f0205f71bbc1cc505dd500f9d3}"
 raw_base="${NAS_SCHEMA_RAW_BASE:-https://raw.githubusercontent.com/odango-chan/ca-schemas}"
 
 url="${raw_base}/${commit}/packages/ca/protocol/nas/v1/evidence/nas_schema.descriptor.pb"

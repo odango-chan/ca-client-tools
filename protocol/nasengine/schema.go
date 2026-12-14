@@ -14,13 +14,14 @@ import (
 )
 
 // PinnedDescriptorSHA256 is the SHA-256 of the canonical FileDescriptorSet this
-// Phase B engine was validated against (ca-schemas PR #40 head
-// ca77838eec86ca7e130afec888aa9285a4ed7be6, schema 2.1.0, rule registry 4).
+// Phase B engine was validated against (ca-schemas PR #41 head
+// be9e7314dbaf115bbd4116957c017dc807881366, the P1 follow-up based on PR #40
+// head ca77838eec86ca7e130afec888aa9285a4ed7be6, schema 2.1.0, rule registry 4).
 //
 // The value is a provenance pin, not a protocol model. It is stored as a
 // side-car value exactly like the ca-schemas identity record: the descriptor set
 // never contains its own digest.
-const PinnedDescriptorSHA256 = "3de8e1eb0182d4294b7fdf9ada8fd2c2cb21e61b70ad15642f11901975d58658"
+const PinnedDescriptorSHA256 = "fc17a2101b676bdf894f00f38b969cb4b258b9f0205f71bbc1cc505dd500f9d3"
 
 // PinnedSchemaVersion is the schema version understood by this engine build.
 const PinnedSchemaVersion = "2.1.0"
