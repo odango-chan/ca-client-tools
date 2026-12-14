@@ -336,6 +336,36 @@ separately in PR #62; it is not conflated with the code-head run above. The pinn
 DescriptorSet identity used by CI is unchanged
 (`NAS_SCHEMA_COMMIT=ca77838e…`, `NAS_DESCRIPTOR_SHA256=3de8e1eb…8658`).
 
+### 6.3 CI evidence for the P1 cross-repository follow-up head
+
+Code head `f6086cec7bfdd3a42b36ead88c3c7dd44fc67778` (branch
+`feat/issue-60-nas-codec-engine-phase-b-20261214`, Draft PR ca-client-tools#62):
+
+| Workflow | Run | Result |
+|---|---|---|
+| NAS Codec Engine (DescriptorSet-driven) | [49228368937](https://github.com/odango-chan/ca-client-tools/actions/runs/49228368937) | **SUCCESS**: pinned DescriptorSet `fc17a210…f9d3` fetched + SHA-256 verified, 50 test runs (23 tests / 27 subtests) PASS, 0 skips, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| Go CI (repository default) | [49228368847](https://github.com/odango-chan/ca-client-tools/actions/runs/49228368847) | **SUCCESS**: `linux` and `windows` jobs both green |
+
+ca-schemas P1 follow-up PR #41 (`feat/nas-qos-flow-bitrate-presence-20261214`,
+Draft, based on the PR #40 branch):
+
+| Head | Run | Result |
+|---|---|---|
+| content head `f1b028115f0018c05d121c2001758dc563a7cc91` | [49227082846](https://github.com/odango-chan/ca-schemas/actions/runs/49227082846) | **SUCCESS**: `nas-proto-schema` pinned protoc 37.0 + drift gate + validator 101/101 + 173 NAS tests (2 external-DOCX skips); `registry` 272 tests (12 skips) + registry/catalog/lock/standardRef/portal gates |
+| final evidence head `be9e7314dbaf115bbd4116957c017dc807881366` | [49227720543](https://github.com/odango-chan/ca-schemas/actions/runs/49227720543) | **SUCCESS**: same gates on the head whose descriptor is pinned here |
+
+An earlier dispatched run `49226337993` on commit `e1f4693` failed the ca-schemas
+drift gate only because that commit's identity side-car recorded the
+CRLF-normalized generator-script hash of the Windows authoring worktree; `f1b0281`
+regenerated the identity from the LF checkout without changing descriptor bytes,
+generated Python, `conditional-rules.json` or rule coverage, and the same content
+passed. Neither run is a pull_request automatic check: the PR is stacked on the PR
+#39 branch and the repository workflow's `pull_request` trigger only targets
+`main`, so `workflow_dispatch` was used.
+
+The documentation-only commit that records these ids has its own CI run, reported
+separately in PR #62; it is not conflated with the code-head runs above.
+
 ## 7. Delivered answers
 
 **Q1 — Can the engine decode a valid 0xC9 NAS message without Free5GC NAS?**
@@ -372,6 +402,8 @@ the rule id; unimplemented rule kinds return `UNSUPPORTED_RULE`; unknown delegat
 boundaries return `DELEGATION_REQUIRED`; missing context returns
 `MISSING_CONTEXT`. The engine never reports success after skipping unknown content.
 This is proven for the reachable metadata, not for every rule in the registry.
+After the P1 cross-repository follow-up (§11) the shortened GFBR/MFBR parameter
+contents are also rejected with explicit error codes.
 
 ## 8. Known limitations / next work
 
@@ -607,7 +639,10 @@ registry/catalog/lock/standardRef/portal gates. The earlier dispatched run
 CRLF-normalized generator-script hash of the Windows authoring worktree; `f1b0281`
 regenerated the identity from the LF checkout without changing descriptor bytes,
 generated Python, `conditional-rules.json` or rule coverage. The final evidence
-head `be9e731` and its CI run are recorded in PR #62/#41 comments.
+head `be9e731` passed run
+[49227720543](https://github.com/odango-chan/ca-schemas/actions/runs/49227720543);
+see §6.3 for both repository CI tables and PR #62/#41 for the documentation-head
+runs.
 
 ca-client-tools (local, Windows 11, Go 1.26.6, new pinned descriptor
 `fc17a210…f9d3`):
