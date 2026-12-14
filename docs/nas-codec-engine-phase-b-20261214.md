@@ -4,6 +4,14 @@
 published Schema Package. Provider 3.0.0, CA-SL 1.6.0, Compiler /2 and Owner 1.6.0
 are unchanged.
 
+**Independent-review remediation (2026-12-14):** P2 (dropped rule-walk error) is
+fixed in the engine. P1 (shortened GFBR/MFBR parameter contents) is reproduced and
+**blocked on a ca-schemas metadata follow-up**: the pinned DescriptorSet does not
+declare the required presence/value metadata, and this repository is not authorized
+to modify ca-schemas. See §11 for the reproduction evidence, the minimal Schema
+proposal and the test-only proof. The pinned DescriptorSet identity is unchanged
+(§2).
+
 - Tracking: [ca-client-tools#60](https://github.com/odango-chan/ca-client-tools/issues/60)
 - Schema source: [ca-schemas#39](https://github.com/odango-chan/ca-schemas/pull/39)
   and [ca-schemas#40](https://github.com/odango-chan/ca-schemas/pull/40)
@@ -63,6 +71,11 @@ document text and no generated Go protocol model are copied into the repository 
 a release package. The only schema-derived facts in the repository are the digest
 pin, the option vocabulary the interpreter understands, and the independent test
 vectors.
+
+The independent-review remediation does **not** change this identity. The P1 proof
+test (§11.2) builds a **test-only, in-memory** copy of the pinned descriptor with
+the proposed ca-schemas metadata added and loads it under its own digest; it is
+never used as, or substituted for, the pinned identity or the CI artifact.
 
 ## 3. Component map
 
@@ -224,13 +237,25 @@ bit regions and canonical IE ordering.
 ## 6. Test evidence (local)
 
 Environment: Windows 11, Go 1.26.6, `google.golang.org/protobuf v1.36.10`,
-pinned DescriptorSet SHA-256 `3de8e1eb…8658`.
+pinned DescriptorSet SHA-256 `3de8e1eb…8658` (verified locally with SHA-256 before
+use; the artifact is not committed).
 
-Commands and results:
+Commands and results (2026-12-14 remediation head, Windows PowerShell; the CI
+workflow runs the equivalent Linux commands):
 
 ```
-$ CA_NAS_DESCRIPTOR_SET=... go test ./protocol/nasengine/ -count=1 -v
-PASS  (25 tests / 39 subtests; 0 failures)
+# descriptor: packages/ca/protocol/nas/v1/evidence/nas_schema.descriptor.pb at
+# ca77838e…, copied to %TEMP%\nas_schema.descriptor.pb and SHA-256-verified
+$Env:GOWORK = 'off'
+$Env:CA_NAS_DESCRIPTOR_SET = "$Env:TEMP\nas_schema.descriptor.pb"
+go test ./protocol/nasengine/ -count=1 -v        # PASS (23 tests / 28 subtests)
+go test -race ./protocol/nasengine/ -count=1     # PASS
+go vet ./protocol/nasengine/                     # PASS
+gofmt -l protocol/nasengine/                     # empty
+go test ./... -count=1                           # PASS (repository default suite)
+
+# Without the provisioned descriptor the schema-dependent tests skip:
+go test ./protocol/nasengine/ -count=1           # PASS (skips only)
 ```
 
 Coverage of the required test matrix:
@@ -260,6 +285,11 @@ Coverage of the required test matrix:
 | schema/registry version rejection | `TestLoadIdentityFailsClosed` |
 | spare/reserved bits | `spare bits not zero` |
 | direction-dependent rule | `direction-forbidden EPS bearer identity` |
+| rule-walk error propagation (review P2) | `TestRuleWalkPropagatesUnresolvedNestedRule` |
+| shortened GFBR/MFBR contents (review P1, proposed metadata proof) | `TestProposedGFBRMetadataRejectsShortenedContents` (exact review reproducer + unit-only, truncated, oversized and MFBR cases) |
+| legal zero bit-rate value is not rejected (review P1) | `TestProposedGFBRMetadataAcceptsLegalZeroValue` |
+| encoder never emits a shortened GFBR parameter (review P1) | `TestProposedGFBRMetadataEncodeRequiresContent` |
+| proposed metadata keeps both golden vectors byte-identical | `TestProposedGFBRMetadataKeepsGoldenVectors` |
 | wire primitives | `wire_test.go` (bit coordinates, framing, bounds) |
 | no Free5GC NAS runtime | CI step `go list -deps ./protocol/nasengine` |
 
@@ -334,6 +364,18 @@ This is proven for the reachable metadata, not for every rule in the registry.
 6. **Security** is out of scope: only plain/unprotected 5GSM messages are accepted,
    and a structurally decoded message is never claimed integrity-verified.
 7. **No Provider integration**: no Capability/Callable/output-slot change.
+8. **Shortened GFBR/MFBR parameter contents (independent review P1, open /
+   blocking).** With the pinned DescriptorSet, decode still accepts a QoS flow
+   parameter whose declared contents are shorter than the parameter structure — for
+   example GFBR uplink with contents length 0 — because `QosFlowBitRate.unit` and
+   `QosFlowBitRate.value` declare no `presence: MANDATORY` and
+   `R-LENGTH-QOS-FLOW-PARAMETER-CONTENTS` only measures the following octets. The
+   engine follows the descriptor instead of inventing per-IE presence. The same
+   missing metadata makes the encoder emit a one-octet GFBR content
+   (`02 01 00`) for an empty `QosFlowBitRate` value. Closing this needs the
+   ca-schemas metadata change proposed in §11.2; this repository is not authorized
+   to modify ca-schemas in this round. §11.2 proves the generic engine rejects the
+   invalid encodings once exactly that metadata is present.
 
 ## 9. Schema feedback (for ca-schemas, not modified here)
 
@@ -347,11 +389,23 @@ Findings from implementing the engine against registry v4:
    is not executable as written for decoding. Suggested fix: express the gate on
    the wire-visible type octet, or give the engine an explicit "presence-pairing
    decoded together" semantic. Reproduce with `0x66` in 0xC9.
-2. **Presence of mandatory value fields (P3).** Several IE value fields with a
-   normative mandatory meaning (for example `QosFlowBitRate.unit`/`value`) carry no
-   `presence: MANDATORY`, so a zero-length parameter contents is structurally
-   accepted. The engine follows the descriptor rather than inventing presence; a
-   schema-side presence classification would make the check executable.
+2. **Presence and required length of mandatory value fields (independent review
+   P1 — blocking, open).** Several IE value fields with a normative mandatory
+   meaning carry no `presence: MANDATORY`, and no per-discriminator content length,
+   so shorter-than-required parameter contents are structurally accepted. Example:
+   `QosFlowBitRate.unit` (8 bits) and `QosFlowBitRate.value` (16 bits) are always
+   present in a GFBR/MFBR parameter per TS 24.501 §9.11.4.12, but the pinned
+   descriptor does not say so; `R-LENGTH-QOS-FLOW-PARAMETER-CONTENTS` just measures
+   "following octets". Minimal proposal (exactly what §11.2 proves sufficient):
+   - `QosFlowBitRate.unit`: `presence: NAS_IE_PRESENCE_MANDATORY`, and
+     `value_min: 1` because table 9.11.4.12.1 states unit coding 0 is not used.
+   - `QosFlowBitRate.value`: `presence: NAS_IE_PRESENCE_MANDATORY` (value 0 itself
+     stays legal; no `value_min` is proposed).
+   No new rule, rule kind or field is needed; the engine already executes
+   `presence` and `value_min` generically. Applying it changes the descriptor bytes,
+   so the ca-schemas descriptor artifact, SHA-256 pin, `PinnedSchemaVersion` (if the
+   Schema version is bumped) and this document must change together — not done here
+   because this repository is not authorized to modify ca-schemas in this round.
 3. No missing wire metadata was found for the seven implemented IEs; the
    INCOMPLETE Non-3GPP delay-budget rule was not needed and correctly fails closed.
 
@@ -370,3 +424,171 @@ go test ./protocol/nasengine/ -count=1
 
 The `provision-descriptor.sh` script is the only path by which schema bytes reach
 the test process; the CI workflow is the authoritative execution record.
+
+## 11. Independent review remediation (2026-12-14)
+
+### 11.1 Baseline and scope
+
+- Reviewed head: `dcb45e585a7a6de31360946abf7f6f4c43c90902` (implementation
+  `a239c1e156295deab2cb0d70de61da8bd53cf27f`, branch
+  `feat/issue-60-nas-codec-engine-phase-b-20261214`, PR #62 OPEN / Draft).
+- Independent review:
+  [PR #62 comment 7688068889](https://github.com/odango-chan/ca-client-tools/pull/62#issuecomment-7688068889),
+  conclusion `CHANGES_REQUIRED`, with two findings: P1 (shortened GFBR/MFBR
+  parameter accepted) and P2 (dropped rule-walk error).
+- Remediation scope is limited to P1/P2. No Phase C work, no additional NAS
+  message, no additional 0xC9 IE, no 5GMM, no Provider/Interface Package/
+  Capability/Callable change, no Free5GC NAS dependency, no Python Codec Engine, no
+  ca-schemas modification. The pinned DescriptorSet identity is unchanged.
+
+### 11.2 P1 — shortened GFBR/MFBR parameter contents
+
+**Reproducer.** `2e0601c97900050160410200`:
+
+| Octets | Meaning |
+|---|---|
+| `2e 06 01 c9` | valid plain 5GSM header (EPD 0x2E, PSI 6, PTI 1, message type 0xC9) |
+| `79 00 05` | Requested QoS flow descriptions (TLV-E), value length 5 |
+| `01 60 41` | QFI 1, operation 3, E=1, parameter count 1 |
+| `02 00` | parameter id 0x02 (GFBR uplink), contents length 0 |
+
+**Observed with the pinned DescriptorSet (before any change).** Decode succeeds and
+returns a ProtoBuf message containing `QosFlowBitRate {}` for `gfbr_uplink`; the
+field is empty because `QosFlowBitRate.unit`/`value` are absent. Re-encoding that
+decoded message produces `2e0601c9790006016041020100` (a one-octet GFBR content
+`00`), so the encode path is affected by the same gap. This confirms the review's
+P1 is real.
+
+**Root cause (descriptor, not interpreter).** The pinned DescriptorSet declares no
+`presence` (NasFieldMetadata field 5) and no `value_min_octets`/`value_min`
+metadata for `QosFlowBitRate.unit`/`value`; verified by decoding the artifact with
+`libprotoc 37.0`. `decodeValueFields` therefore correctly treats both fields as
+non-mandatory and skips them when their start bit lies beyond the present value
+octets, and `R-LENGTH-QOS-FLOW-PARAMETER-CONTENTS` only measures the following
+octets. There is no generic descriptor fact from which the engine could derive
+"unit and value are required"; adding a Go-side GFBR/0xC9 check would be exactly
+the message-specific logic this design forbids and would duplicate protocol
+knowledge outside the Schema.
+
+**Minimal Schema follow-up proposed to ca-schemas** (no new rule, rule kind or
+field; the engine already executes both metadata generically):
+
+```proto
+message QosFlowBitRate {
+  uint32 unit = 1 [(nas) = {
+    // ... existing metadata unchanged ...
+    presence: NAS_IE_PRESENCE_MANDATORY
+    value_min: 1   // table 9.11.4.12.1: unit coding 0 is not used
+  }];
+  uint32 value = 2 [(nas) = {
+    // ... existing metadata unchanged ...
+    presence: NAS_IE_PRESENCE_MANDATORY   // value 0 stays legal
+  }];
+}
+```
+
+Applying it changes the descriptor artifact bytes; the ca-schemas artifact digest,
+the ca-client-tools SHA-256 pin, the workflow env, this document and (if the Schema
+version is bumped) `PinnedSchemaVersion` must be updated together. That is a
+separate ca-schemas follow-up and is **not** done here: this repository is not
+authorized to modify ca-schemas in this round, and ca-schemas PR #39/#40 are
+untouched.
+
+**Test-only proof that the proposal is sufficient.** `proposedGFBRMetadataSchema`
+in `review_remediation_test.go` loads the pinned descriptor bytes, adds exactly the
+metadata above **in memory**, and reloads it through the real `Load` path under its
+own digest (never the pinned identity). Results against that copy of the schema:
+
+| Input | Result |
+|---|---|
+| P1 reproducer `2e0601c97900050160410200` | `MISSING_MANDATORY` (`QosFlowBitRate` unit starts beyond the content) |
+| unit-only GFBR contents (`...020105`) | `MISSING_MANDATORY` |
+| truncated 16-bit value (`...020205a0`) | `TRUNCATED` |
+| one octet too many (`...02040100c800`) | `TRAILING_OCTETS` |
+| MFBR downlink zero-length (`...410500`) | `MISSING_MANDATORY` |
+| legal zero value, unit 1 value 0 (`...0203010000`) | decodes and re-encodes byte-for-byte |
+| encode with empty/zero unit | `VALUE_RANGE` (`value 0 is below the declared minimum 1`) |
+| encode with unit 1 / value 0 | succeeds, GFBR content `02 03 01 00 00` (3 octets) |
+| both existing golden vectors | unchanged byte-for-byte Decode → Encode |
+
+This distinguishes field absence from a legal zero value: `unit` 0 is rejected
+because table 9.11.4.12.1 does not use it, while `value` 0 is legal and is encoded,
+not omitted. No message- or IE-specific branch is added to the engine.
+
+**Status: blocking / open.** P1 cannot be closed against the pinned DescriptorSet
+without either a ca-schemas metadata change (not authorized in this round) or
+message-specific hardcoding (forbidden). The review's alternative — record a small
+separate Schema follow-up — is this section plus the PR #62 comment.
+
+### 11.3 P2 — dropped nested rule-walk error
+
+`Schema.ieRules` builds the reachable rule cache for an IE value structure. Its
+`walkLayout` helper executed `_ = walkSteps(rule.ElementLayout.Steps)` and dropped
+any error from a nested layout step that references an unregistered or
+kind-mismatched rule. `checkIEExecutable` could then accept a partial rule set, so
+an unexecutable nested rule could escape the pre-validation fail-closed gate.
+
+Fix: `walkLayout` now returns the error from `walkSteps`, and every call site
+(element-layout steps, `(nas_wire).layout_rule_id`, `(nas_ie).value_layout_rule_id`,
+field `element_layout_rule_id`) propagates it. No rule interpreter redesign and no
+change to valid DescriptorSets; the pinned descriptor still loads and all positive
+tests pass.
+
+Evidence: `TestRuleWalkPropagatesUnresolvedNestedRule` injects a synthetic
+element-layout rule whose conditional block references
+`R-TEST-RULE-THAT-DOES-NOT-EXIST` and asserts `ieRules` returns
+`INVALID_DESCRIPTOR` naming that rule. Verified to fail with the pre-fix
+`message.go` (`ieRules accepted a nested rule reference that does not resolve`) and
+to pass after the fix. The test is synthetic in-memory rule injection only; the
+pinned descriptor is not modified.
+
+### 11.4 Changed files
+
+| File | Change |
+|---|---|
+| `protocol/nasengine/message.go` | `ieRules().walkLayout` returns and propagates nested rule-reference errors |
+| `protocol/nasengine/review_remediation_test.go` | P2 negative test; P1 test-only metadata proof, legal-zero, encode and golden-vector regression tests |
+| `docs/nas-codec-engine-phase-b-20261214.md` | this remediation record and Schema follow-up proposal |
+
+No wire format, ProtoBuf message definition, public API, Provider contract or
+Schema identity changed.
+
+### 11.5 Local verification
+
+Windows 11, Go 1.26.6, pinned DescriptorSet SHA-256
+`3de8e1eb0182d4294b7fdf9ada8fd2c2cb21e61b70ad15642f11901975d58658` (unchanged):
+
+```
+$Env:GOWORK = 'off'
+$Env:CA_NAS_DESCRIPTOR_SET = "$Env:TEMP\nas_schema.descriptor.pb"
+go test ./protocol/nasengine/ -count=1 -v        # PASS 23 tests / 28 subtests, 0 skip
+go test -race ./protocol/nasengine/ -count=1     # PASS
+go vet ./protocol/nasengine/                     # PASS
+gofmt -l protocol/nasengine/                     # empty
+go test ./... -count=1                           # PASS
+```
+
+CI run ids for the remediation head are recorded in the PR #62 self-review comment
+(and in §6.1 once the run exists), keeping them distinct from the implementation
+head runs.
+
+### 11.6 Answers
+
+- **A. Can illegal GFBR/MFBR parameters be reliably rejected?** Not yet against the
+  pinned DescriptorSet. The gap is descriptor metadata, not interpreter logic; the
+  proposed two-field metadata change is proven sufficient by the test-only copy.
+  Closing it requires the ca-schemas follow-up and a new verified pin.
+- **B. Does the existing valid 0xC9 two-way loop still pass?** Yes: both golden
+  vectors decode, encode byte-for-byte, ProtoBuf-exchange and round-trip, including
+  under the proposed metadata copy.
+- **C. Is there still only one authoritative NAS Schema?** Yes. No second protocol
+  model or message-specific parser was added; the test-only patched descriptor is a
+  proposed Schema change expressed with the existing metadata vocabulary and is
+  never used as a runtime identity.
+- **D. Can Python consume the Go engine's ProtoBuf binary without a Python Codec
+  Engine?** Design-wise yes: the engine returns standard `dynamicpb` ProtoBuf
+  messages whose serialization relies on the same `ca.protocol.nas.v1` message
+  descriptors that ca-schemas generates Python bindings for; the contract is the
+  ProtoBuf binary plus the pinned descriptor identity. No cross-language test was
+  executed in this round, so this is a contract-based feasibility assessment, not
+  proven interoperability.

@@ -297,7 +297,7 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 		seenRule[r.ID] = true
 		out = append(out, r)
 	}
-	var walkLayout func(rule *Rule)
+	var walkLayout func(rule *Rule) error
 	var walkMessage func(desc protoreflect.MessageDescriptor) error
 	var walkSteps func(steps []LayoutStep) error
 	walkSteps = func(steps []LayoutStep) error {
@@ -336,7 +336,9 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 					return err
 				}
 				addRule(r)
-				walkLayout(r)
+				if err := walkLayout(r); err != nil {
+					return err
+				}
 			}
 			if len(step.Steps) > 0 {
 				if err := walkSteps(step.Steps); err != nil {
@@ -346,14 +348,14 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 		}
 		return nil
 	}
-	walkLayout = func(rule *Rule) {
+	walkLayout = func(rule *Rule) error {
 		if rule == nil || rule.ElementLayout == nil {
-			return
+			return nil
 		}
-		_ = walkSteps(rule.ElementLayout.Steps)
-		// The element message is walked by the caller through the field that
-		// referenced the layout; nested walkSteps already covers the layout
-		// program itself.
+		// A layout program is executable only when every rule it references
+		// resolves. The error must not be dropped: a partial rule set would let
+		// checkIEExecutable accept a structure the interpreter cannot execute.
+		return walkSteps(rule.ElementLayout.Steps)
 	}
 	walkMessage = func(desc protoreflect.MessageDescriptor) error {
 		if seenMsg[desc.FullName()] {
@@ -366,7 +368,9 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 				return err
 			}
 			addRule(r)
-			walkLayout(r)
+			if err := walkLayout(r); err != nil {
+				return err
+			}
 		}
 		if im, ok := s.ieMeta[desc.FullName()]; ok && im.ValueLayoutRuleID != "" {
 			r, err := s.resolveRule(im.ValueLayoutRuleID, ruleKindElementLayout)
@@ -374,7 +378,9 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 				return err
 			}
 			addRule(r)
-			walkLayout(r)
+			if err := walkLayout(r); err != nil {
+				return err
+			}
 		}
 		fields := desc.Fields()
 		for i := 0; i < fields.Len(); i++ {
@@ -454,7 +460,9 @@ func (s *Schema) ieRules(md protoreflect.MessageDescriptor) ([]*Rule, error) {
 					return err
 				}
 				addRule(r)
-				walkLayout(r)
+				if err := walkLayout(r); err != nil {
+					return err
+				}
 				if layout := r.ElementLayout; layout != nil {
 					if elementDesc, err := s.resolveMessage(layout.ElementMessage); err == nil && elementDesc != nil {
 						if err := walkMessage(elementDesc); err != nil {
