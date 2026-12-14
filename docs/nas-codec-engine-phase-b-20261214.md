@@ -608,7 +608,40 @@ SUCCESS (Linux + Windows); see §6.2, which also records the earlier remediation
 code-head runs. CI run ids for the documentation-only head that records them are in
 the PR #62 comment, keeping them distinct from the code-head run.
 
-### 11.6 Answers
+### 11.6 Round-2 integration check
+
+A second, integration-focused check re-verified the whole delivered slice against
+the final head after the remediation commits:
+
+| Item | Result |
+|---|---|
+| Schema identity | ca-schemas commit `ca77838e…`; descriptor artifact SHA-256 measured `3de8e1eb…8658`; `PinnedDescriptorSHA256`, `PinnedSchemaVersion` (`2.1.0`), `PinnedRulesRegistryVersion` (`4`), the workflow env and the provision-script defaults all agree |
+| DescriptorSet | unchanged; the CI and local runs use the same verified artifact |
+| Go Codec Engine | diff vs the review head is limited to `message.go` (unexported rule-walk error propagation), the new test file and this document; no exported API, Provider, workflow, script, contract or `cmd`/`internal` change |
+| Golden vectors | OpenAMSM C-oracle and the CA hand-assembled vector both decode, encode byte-for-byte, ProtoBuf-serialize/deserialize and round-trip |
+| ProtoBuf Binary | the engine's ProtoBuf binary is standard ProtoBuf (see the Python consumption check below), not a private framing |
+| Negative tests | P1 shortened-content proof cases and P2 rule-walk propagation case all pass and are proven to distinguish the pre-fix behaviour (P2 fails on the review-head code) |
+| CI | final head runs are green (NAS Codec Engine and Go CI Linux + Windows); see §6.2 and the PR #62 comment |
+| Documentation | test counts, error codes and file lists in this document were cross-checked against the executed runs; the earlier implementation-head count claim was corrected to 39 test runs (18 tests / 21 subtests) |
+
+**Python ProtoBuf consumption (one-off local check, not committed).** The goal asks
+only whether the Go side introduces a private format that would block Python
+consumption, and explicitly asks not to add a Python project, wrapper, CLI, service
+or cross-language test framework. A throwaway local check therefore did exactly
+that: the engine decoded the OpenAMSM vector and wrote its standard Protobuf binary
+(73 bytes) to a temporary file; the existing `ca-schemas`
+`packages/ca/protocol/nas/v1/generated/python` bindings
+(`nas_5gsm_pb2.PduSessionModificationRequest`) parsed it and reported the expected
+header (`EPD=0x2E`, PSI=6, PTI=1, message type `0xC9`), one QoS flow description
+(QFI 1, operation 3, E bit set, 4 parameters) and all four GFBR/MFBR parameter
+values (unit 1, values 200/400/500/1000, derived length 3); Python re-serialized
+the message back to the same 73 bytes and re-parsed it successfully. Nothing was
+added to the repository for this check and no Python NAS wire codec was used. This
+demonstrates the documented ProtoBuf contract is consumable by the existing Python
+bindings; it is not a committed cross-language test and does not prove any
+Python-side NAS wire handling.
+
+### 11.7 Answers
 
 - **A. Can illegal GFBR/MFBR parameters be reliably rejected?** Not yet against the
   pinned DescriptorSet. The gap is descriptor metadata, not interpreter logic; the
@@ -625,6 +658,8 @@ the PR #62 comment, keeping them distinct from the code-head run.
   Engine?** Design-wise yes: the engine returns standard `dynamicpb` ProtoBuf
   messages whose serialization relies on the same `ca.protocol.nas.v1` message
   descriptors that ca-schemas generates Python bindings for; the contract is the
-  ProtoBuf binary plus the pinned descriptor identity. No cross-language test was
-  executed in this round, so this is a contract-based feasibility assessment, not
-  proven interoperability.
+  ProtoBuf binary plus the pinned descriptor identity. A one-off local check (§11.6)
+  confirmed that the existing ca-schemas Python bindings parse the engine's Protobuf
+  binary with the expected field values. That check is not a committed
+  cross-language test framework, and it does not prove Python-side NAS wire handling
+  or a Python codec; it is direct evidence for ProtoBuf-contract consumption only.
