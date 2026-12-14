@@ -368,12 +368,37 @@ drift gate only because that commit's identity side-car recorded the
 CRLF-normalized generator-script hash of the Windows authoring worktree; `f1b0281`
 regenerated the identity from the LF checkout without changing descriptor bytes,
 generated Python, `conditional-rules.json` or rule coverage, and the same content
-passed. Neither run is a pull_request automatic check: the PR is stacked on the PR
-#39 branch and the repository workflow's `pull_request` trigger only targets
-`main`, so `workflow_dispatch` was used.
+passed. Neither run is a pull_request automatic check: the follow-up PR is based
+on the PR #40 branch, and the repository workflow's `pull_request` trigger only
+targets `main`, so `workflow_dispatch` was used.
 
 The documentation-only commit that records these ids has its own CI run, reported
 separately in PR #62; it is not conflated with the code-head runs above.
+
+### 6.4 CI evidence for the unit=0 receive-semantics correction head
+
+Code head `5f22e0bbffdad8c88789b831d187032bfb2e1a51` (branch
+`feat/issue-60-nas-codec-engine-phase-b-20261214`, Draft PR ca-client-tools#62):
+
+| Workflow | Run | Result |
+|---|---|---|
+| NAS Codec Engine (DescriptorSet-driven) | [49233401811](https://github.com/odango-chan/ca-client-tools/actions/runs/49233401811) | **SUCCESS**: pinned DescriptorSet `fc032a71…61fa` fetched from ca-schemas content commit `2d31ebd` + SHA-256 verified, 51 test runs (25 tests / 26 subtests) PASS, 0 skips, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| Go CI (repository default) | [49233401714](https://github.com/odango-chan/ca-client-tools/actions/runs/49233401714) | **SUCCESS**: `linux` and `windows` jobs both green |
+
+ca-schemas P1 follow-up PR #41 (`feat/nas-qos-flow-bitrate-presence-20261214`,
+Draft, based on the PR #40 branch; GitHub base retargeted from the PR #39 branch
+to `feat/nas-phase-a-executable-rules-20261211` without rewriting commits):
+
+| Head | Run | Result |
+|---|---|---|
+| correction content head `2d31ebdfc7157f27525d50dbc388474c32918e53` | [49232579686](https://github.com/odango-chan/ca-schemas/actions/runs/49232579686) | **SUCCESS**: `nas-proto-schema` pinned protoc 37.0 + drift gate + validator 101/101 + 173 NAS tests (2 external-DOCX skips); `registry` 272 tests (12 skips) + registry/catalog/lock/standardRef/portal gates, RESOLUTION/CAPABILITY_CALLABLE NOT_RUN |
+| final evidence head `8972b905cb92c94d18e2f8cca81d332c867b244c` | [49233629616](https://github.com/odango-chan/ca-schemas/actions/runs/49233629616) | **SUCCESS**: same gates on the head whose descriptor is pinned here; the evidence-only commit does not change the descriptor |
+
+The correction-head CI is an automatic `pull_request` run for ca-client-tools #62
+(path filters match), while the stacked ca-schemas PR still requires
+`workflow_dispatch` because its base is not `main`. The client-tools evidence-only
+commit that records these ids has its own run, reported in PR #62 and not
+conflated with the code-head runs above.
 
 ## 7. Delivered answers
 
@@ -702,8 +727,9 @@ go test ./... -count=1                           # PASS
 go list -deps ./protocol/nasengine               # no free5gc package
 ```
 
-CI run ids for the final heads of both repositories are recorded in the PR
-comments and §6.3.
+CI run ids for both repositories are recorded in §6.4 (correction head), in the
+PR comments and in the evidence commits; the content-head runs are distinct from
+the evidence-only-head runs and are not conflated.
 
 ### 11.7 Python ProtoBuf consumption (one-off local check, not committed)
 
