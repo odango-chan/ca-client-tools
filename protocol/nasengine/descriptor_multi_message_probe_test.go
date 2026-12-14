@@ -80,7 +80,6 @@ func TestDescriptorDrivenTwoMessageProbe(t *testing.T) {
 		synthetic.OneofDecl = nil
 	}
 
-
 	// Conditional occurrence rules are message-scoped: the original 0xC9
 	// 5GSM Cause condition names its target message. This test fixture has a
 	// different message, so it deliberately declares Cause as a plain optional
