@@ -248,7 +248,7 @@ workflow runs the equivalent Linux commands):
 # ca77838e…, copied to %TEMP%\nas_schema.descriptor.pb and SHA-256-verified
 $Env:GOWORK = 'off'
 $Env:CA_NAS_DESCRIPTOR_SET = "$Env:TEMP\nas_schema.descriptor.pb"
-go test ./protocol/nasengine/ -count=1 -v        # PASS (23 tests / 28 subtests)
+go test ./protocol/nasengine/ -count=1 -v        # PASS (24 tests / 28 subtests)
 go test -race ./protocol/nasengine/ -count=1     # PASS
 go vet ./protocol/nasengine/                     # PASS
 gofmt -l protocol/nasengine/                     # empty
@@ -286,7 +286,8 @@ Coverage of the required test matrix:
 | spare/reserved bits | `spare bits not zero` |
 | direction-dependent rule | `direction-forbidden EPS bearer identity` |
 | rule-walk error propagation (review P2) | `TestRuleWalkPropagatesUnresolvedNestedRule` |
-| shortened GFBR/MFBR contents (review P1, proposed metadata proof) | `TestProposedGFBRMetadataRejectsShortenedContents` (exact review reproducer + unit-only, truncated, oversized and MFBR cases) |
+| shortened GFBR/MFBR contents (review P1, proposed metadata proof) | `TestProposedGFBRMetadataRejectsShortenedContents` (exact review reproducer + unit-only, truncated, oversized and MFBR cases, exact error codes) |
+| pinned DescriptorSet P1 metadata gap is tracked, not silently accepted | `TestPinnedDescriptorGFBRMetadataGapIsTracked` (fails if the pin changes without promoting the regression) |
 | legal zero bit-rate value is not rejected (review P1) | `TestProposedGFBRMetadataAcceptsLegalZeroValue` |
 | encoder never emits a shortened GFBR parameter (review P1) | `TestProposedGFBRMetadataEncodeRequiresContent` |
 | proposed metadata keeps both golden vectors byte-identical | `TestProposedGFBRMetadataKeepsGoldenVectors` |
@@ -300,7 +301,7 @@ Code head `a239c1e156295deab2cb0d70de61da8bd53cf27f` (branch
 
 | Workflow | Run | Result |
 |---|---|---|
-| NAS Codec Engine (DescriptorSet-driven) | [49209349532](https://github.com/odango-chan/ca-client-tools/actions/runs/49209349532) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 25 tests / 39 subtests PASS, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| NAS Codec Engine (DescriptorSet-driven) | [49209349532](https://github.com/odango-chan/ca-client-tools/actions/runs/49209349532) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 39 test runs (18 tests / 21 subtests) PASS, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
 | Go CI (repository default) | [49209349413](https://github.com/odango-chan/ca-client-tools/actions/runs/49209349413) | **SUCCESS**: `linux` and `windows` jobs both green |
 
 The CI run and the local run are reported as distinct facts. The evidence commit
@@ -530,6 +531,13 @@ This distinguishes field absence from a legal zero value: `unit` 0 is rejected
 because table 9.11.4.12.1 does not use it, while `value` 0 is legal and is encoded,
 not omitted. No message- or IE-specific branch is added to the engine.
 
+`TestPinnedDescriptorGFBRMetadataGapIsTracked` pins the current blocked state: it
+asserts the pinned DescriptorSet still omits the metadata and that the engine still
+accepts the review reproducer, and it fails deliberately once a re-pinned descriptor
+declares the metadata, so the shortened-content regression must then be promoted to
+the pinned identity and this remediation record updated rather than silently
+dropped.
+
 **Status: blocking / open.** P1 cannot be closed against the pinned DescriptorSet
 without either a ca-schemas metadata change (not authorized in this round) or
 message-specific hardcoding (forbidden). The review's alternative — record a small
@@ -576,7 +584,7 @@ Windows 11, Go 1.26.6, pinned DescriptorSet SHA-256
 ```
 $Env:GOWORK = 'off'
 $Env:CA_NAS_DESCRIPTOR_SET = "$Env:TEMP\nas_schema.descriptor.pb"
-go test ./protocol/nasengine/ -count=1 -v        # PASS 23 tests / 28 subtests, 0 skip
+go test ./protocol/nasengine/ -count=1 -v        # PASS 24 tests / 28 subtests, 0 skip
 go test -race ./protocol/nasengine/ -count=1     # PASS
 go vet ./protocol/nasengine/                     # PASS
 gofmt -l protocol/nasengine/                     # empty

@@ -234,6 +234,41 @@ func patchedFieldMetadata(t *testing.T, raw []byte, values []nasOptionValue) []b
 	return out
 }
 
+// TestPinnedDescriptorGFBRMetadataGapIsTracked pins the current blocking
+// condition: the pinned DescriptorSet does not declare the presence metadata, and
+// the engine therefore follows the descriptor and cannot reject the review's
+// shortened GFBR parameter. When the ca-schemas follow-up lands and this
+// repository re-pins the descriptor, this test fails on purpose so that the
+// shortened-content regression is promoted to the pinned schema instead of the
+// gap silently disappearing from the record.
+func TestPinnedDescriptorGFBRMetadataGapIsTracked(t *testing.T) {
+	schema := testSchema(t)
+	md, err := schema.resolveMessage("ca.protocol.nas.v1.QosFlowBitRate")
+	if err != nil {
+		t.Fatalf("resolve QosFlowBitRate: %v", err)
+	}
+	plan, err := schema.fieldPlan(md)
+	if err != nil {
+		t.Fatalf("field plan for QosFlowBitRate: %v", err)
+	}
+	for _, field := range plan {
+		switch field.Desc.Name() {
+		case "unit", "value":
+			if field.Meta.Presence == presenceMandatory {
+				t.Fatalf("pinned DescriptorSet now declares presence MANDATORY on QosFlowBitRate.%s: promote TestProposedGFBRMetadataRejectsShortenedContents to the pinned identity, update the descriptor pin and re-record the remediation", field.Desc.Name())
+			}
+		}
+	}
+	// Negative control for the tracked gap (not a supported behaviour): the
+	// DescriptorSet-driven engine accepts the review reproducer while the pinned
+	// descriptor omits the metadata. See docs/nas-codec-engine-phase-b-20261214.md
+	// §11.2 for the recorded reproduction and the proposed Schema fix.
+	_, err = schema.Decode(mustHex(t, "2e0601c97900050160410200"), DecodeOptions{})
+	if err != nil {
+		t.Fatalf("pinned DescriptorSet now rejects the shortened GFBR reproducer (%v): promote the regression to the pinned identity and re-record the remediation", err)
+	}
+}
+
 // TestProposedGFBRMetadataRejectsShortenedContents proves that the proposed
 // Schema metadata is sufficient for the generic engine to reject the independent
 // review's shortened GFBR/MFBR parameter encodings, including the exact P1
@@ -243,18 +278,18 @@ func TestProposedGFBRMetadataRejectsShortenedContents(t *testing.T) {
 	cases := []struct {
 		name string
 		wire string
-		want []ErrorCode
+		want ErrorCode
 	}{
 		// Independent review P1 reproducer: GFBR uplink with zero content octets.
-		{"gfbr uplink zero-length contents", "2e0601c97900050160410200", []ErrorCode{ErrMissingMandatory, ErrInvalidLength}},
+		{"gfbr uplink zero-length contents", "2e0601c97900050160410200", ErrMissingMandatory},
 		// GFBR uplink contents carry only the unit octet.
-		{"gfbr uplink unit-only contents", "2e0601c9790006016041020105", []ErrorCode{ErrMissingMandatory, ErrInvalidLength}},
+		{"gfbr uplink unit-only contents", "2e0601c9790006016041020105", ErrMissingMandatory},
 		// GFBR uplink contents carry a partial 16-bit value.
-		{"gfbr uplink truncated value", "2e0601c9790007016041020205a0", []ErrorCode{ErrMissingMandatory, ErrInvalidLength, ErrTruncated}},
+		{"gfbr uplink truncated value", "2e0601c9790007016041020205a0", ErrTruncated},
 		// GFBR uplink contents carry one octet too many.
-		{"gfbr uplink oversized contents", "2e0601c979000901604102040100c800", []ErrorCode{ErrTrailingOctets, ErrInvalidLength}},
+		{"gfbr uplink oversized contents", "2e0601c979000901604102040100c800", ErrTrailingOctets},
 		// MFBR downlink (0x05) zero-length contents: the same parameter class.
-		{"mfbr downlink zero-length contents", "2e0601c97900050160410500", []ErrorCode{ErrMissingMandatory, ErrInvalidLength}},
+		{"mfbr downlink zero-length contents", "2e0601c97900050160410500", ErrMissingMandatory},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -262,12 +297,9 @@ func TestProposedGFBRMetadataRejectsShortenedContents(t *testing.T) {
 			if err == nil {
 				t.Fatalf("decode unexpectedly accepted shortened contents")
 			}
-			for _, want := range tc.want {
-				if IsCode(err, want) {
-					return
-				}
+			if !IsCode(err, tc.want) {
+				t.Fatalf("decode error = %v (code %s), want %s", err, CodeOf(err), tc.want)
 			}
-			t.Fatalf("decode error = %v (code %s), want one of %v", err, CodeOf(err), tc.want)
 		})
 	}
 }
@@ -284,7 +316,17 @@ func TestProposedGFBRMetadataAcceptsLegalZeroValue(t *testing.T) {
 		t.Fatalf("decode GFBR with legal zero value: %v", err)
 	}
 	flow := repeatedField(subMessageField(decoded.Message.ProtoReflect(), "requested_qos_flow_descriptions"), "qos_flow_descriptions").Get(0).Message()
-	rates := subMessageField(repeatedField(flow, "parameters").Get(0).Message(), "gfbr_uplink")
+	parameter := repeatedField(flow, "parameters").Get(0).Message()
+	// The derived parameter length must be three octets: this proves value=0 was
+	// decoded from a present 16-bit field, not omitted as an absent optional.
+	if got := messageField(parameter, "length").Uint(); got != 3 {
+		t.Errorf("GFBR parameter length = %d, want 3", got)
+	}
+	oneof := parameter.Descriptor().Oneofs().ByName("value")
+	if got := parameter.WhichOneof(oneof); got == nil || got.Name() != "gfbr_uplink" {
+		t.Fatalf("GFBR oneof selection = %v, want gfbr_uplink", got)
+	}
+	rates := subMessageField(parameter, "gfbr_uplink")
 	if got := messageField(rates, "unit").Uint(); got != 1 {
 		t.Errorf("unit = %d, want 1", got)
 	}
