@@ -1,5 +1,40 @@
 # Work
 
+## Issue #60 Phase B generic NAS Codec Engine (IMPLEMENTED CANDIDATE / NOT RELEASED)
+
+`ca-client-tools#60` ([ca-agent-next#197] tracking) Phase B first vertical slice is
+implemented on branch `feat/issue-60-nas-codec-engine-phase-b-20261214`, based on
+`main@5ba1f490b2364f0216937b9ab78cc8b0400f506f`. It is a Draft PR only.
+
+Implemented:
+
+- `protocol/nasengine` is a DescriptorSet-driven 5GS NAS Codec Engine. It loads a
+  pinned ProtoBuf `FileDescriptorSet`, verifies its SHA-256 and schema/registry
+  versions, decodes typed custom options dynamically from the descriptor set, and
+  interprets the embedded rule registry with reusable wire primitives.
+- Decode and Encode are implemented for the four mandatory 0xC9 header fields and
+  seven optional IEs: 5GSM capability, 5GSM cause, maximum number of supported
+  packet filters, always-on PDU session requested, integrity protection maximum
+  data rate, requested QoS flow descriptions and Ethernet header compression
+  configuration. Other 0xC9 IEs fail closed.
+- Proven closed loop on two independent vectors: `NAS binary → ProtoBuf message →
+  ProtoBuf binary → message → NAS binary`, byte-for-byte, with the OpenAMSM
+  C-oracle fixture on `main` as one of the vectors.
+- No Free5GC NAS runtime dependency and no generated/ hand-written per-message NAS
+  structs; the engine uses `google.golang.org/protobuf` dynamic messages.
+- Tests, CI workflow `.github/workflows/nas-codec-engine.yml`, and
+  [the Phase B document](nas-codec-engine-phase-b-20261214.md).
+
+Non-claims:
+
+- Provider 3.0.0, CA-SL 1.6.0, Compiler /2 and Owner 1.6.0 are unchanged; no
+  Capability/Callable or Interface Package change.
+- ca-schemas PR #39/#40 remain OPEN / Draft, unregistered and unpublished. The
+  descriptor set is fetched at a pinned commit and digest-verified at test time; it
+  is not committed or redistributed here.
+- Placement / length-width / alternate-IEI / consistency rules, 5GMM messages,
+  security processing and unknown-IE preservation are not implemented.
+
 ## Issue #55 Provider 3.0.0 Codec candidate (IMPLEMENTED CANDIDATE / NOT RELEASED)
 
 `ca-client-tools#55` ([SR-026][T2]) implements the unified PDU Session lifecycle
