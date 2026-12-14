@@ -2,7 +2,8 @@ name: NAS Codec Engine (DescriptorSet-driven)
 
 # Phase B proof gate for the generic CA NAS Codec Engine (ca-client-tools#60).
 #
-# The ProtoBuf NAS schema lives in ca-schemas PR #39 / PR #40, which are OPEN /
+# The ProtoBuf NAS schema lives in ca-schemas PR #39 / PR #40 and the P1
+# follow-up correction PR #41 (based on the PR #40 branch). Those PRs are OPEN /
 # Draft, unregistered and unpublished. This workflow therefore fetches the
 # FileDescriptorSet artifact at the exact pinned commit and verifies its SHA-256
 # before running the engine tests. No schema bytes are committed to this
@@ -31,8 +32,8 @@ jobs:
     name: DescriptorSet-driven engine (pinned schema)
     runs-on: ubuntu-latest
     env:
-      NAS_SCHEMA_COMMIT: be9e7314dbaf115bbd4116957c017dc807881366
-      NAS_DESCRIPTOR_SHA256: fc17a2101b676bdf894f00f38b969cb4b258b9f0205f71bbc1cc505dd500f9d3
+      NAS_SCHEMA_COMMIT: 2d31ebdfc7157f27525d50dbc388474c32918e53
+      NAS_DESCRIPTOR_SHA256: fc032a71e96dab7a2268b8d28cce2550d2c0da20561e97d7df7994ea520461fa
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
