@@ -80,8 +80,31 @@ func TestDescriptorDrivenTwoMessageProbe(t *testing.T) {
 		synthetic.OneofDecl = nil
 	}
 
-	// The nested NAS Custom Option is the only registry fact changed. It is
-	// decoded via the exact extension descriptor that the Engine already uses.
+
+	// Conditional occurrence rules are message-scoped: the original 0xC9
+	// 5GSM Cause condition names its target message. This test fixture has a
+	// different message, so it deliberately declares Cause as a plain optional
+	// IE rather than inheriting an invalid 0xC9-only rule binding.
+	causeOption, hasCauseOption, err := decodeOption(cause.GetOptions(), base.exts.field)
+	if err != nil || !hasCauseOption {
+		t.Fatalf("decode Cause NAS field option: %v, found=%v", err, hasCauseOption)
+	}
+	conditionID := causeOption.Descriptor().Fields().ByName("condition_rule_id")
+	if conditionID == nil {
+		t.Fatal("missing condition_rule_id field in NAS option")
+	}
+	causeOption.Clear(conditionID)
+	causePayload, err := proto.Marshal(causeOption.Interface())
+	if err != nil {
+		t.Fatal(err)
+	}
+	newCauseUnknown, err := replaceProbeExtension(cause.Options.ProtoReflect().GetUnknown(), protowire.Number(base.exts.field.Number()), causePayload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cause.Options.ProtoReflect().SetUnknown(newCauseUnknown)
+
+	// The message-level NAS option is decoded and updated dynamically.
 	mm, ok, err := decodeOption(synthetic.GetOptions(), base.exts.message)
 	if err != nil || !ok {
 		t.Fatalf("decode NAS message option: %v, found=%v", err, ok)
