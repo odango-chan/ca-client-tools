@@ -263,10 +263,20 @@ Coverage of the required test matrix:
 | wire primitives | `wire_test.go` (bit coordinates, framing, bounds) |
 | no Free5GC NAS runtime | CI step `go list -deps ./protocol/nasengine` |
 
-CI evidence is recorded in the PR description and the author self-review comment;
-the workflow is `.github/workflows/nas-codec-engine.yml`. The exact run id and head
-SHA are also recorded in the PR body (this document is updated by the evidence
-commit after the first green run).
+### 6.1 CI evidence for the implementation head
+
+Code head `a239c1e156295deab2cb0d70de61da8bd53cf27f` (branch
+`feat/issue-60-nas-codec-engine-phase-b-20261214`, Draft PR ca-client-tools#62):
+
+| Workflow | Run | Result |
+|---|---|---|
+| NAS Codec Engine (DescriptorSet-driven) | [49209349532](https://github.com/odango-chan/ca-client-tools/actions/runs/49209349532) | **SUCCESS**: pinned descriptor fetched + SHA-256 verified, 25 tests / 39 subtests PASS, no Free5GC package in the engine dependency graph, vet + gofmt, race PASS |
+| Go CI (repository default) | [49209349413](https://github.com/odango-chan/ca-client-tools/actions/runs/49209349413) | **SUCCESS**: `linux` and `windows` jobs both green |
+
+The CI run and the local run are reported as distinct facts. The evidence commit
+that records these run ids is documentation-only; its own CI run is recorded in the
+PR and the author self-review comment, not silently conflated with the
+implementation-head run above.
 
 ## 7. Delivered answers
 
